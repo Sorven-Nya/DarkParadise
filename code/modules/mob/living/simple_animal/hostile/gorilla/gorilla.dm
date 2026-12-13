@@ -176,7 +176,19 @@
 		parts += bodypart
 	return parts
 
-/mob/living/simple_animal/hostile/gorilla/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
+/mob/living/simple_animal/hostile/gorilla/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
 	. = ..()
 	if(.)
 		oogaooga(100, rand(30, 100))
@@ -350,7 +362,7 @@
 	is_bipedal = TRUE
 	update_icon()
 	movable_target.forceMove(src)
-	playsound(loc, 'sound/items/handling/pickup/toolbox_pickup.ogg', 80)
+	playsound(loc, 'sound/items/handling/toolbox/toolbox_pickup.ogg', 80)
 	if(master)
 		custom_emote(EMOTE_VISIBLE, "хвата%(ет,ют)% [target_object] в лапы.", intentional = TRUE)
 	return TRUE
@@ -366,7 +378,7 @@
 	held_crate.forceMove(drop_to)
 	LAZYREMOVE(crates_in_hand, held_crate)
 	update_icon()
-	playsound(loc, 'sound/items/handling/drop/toolbox_drop.ogg', 100)
+	playsound(loc, 'sound/items/handling/toolbox/toolbox_drop.ogg', 100)
 	if(master)
 		oogaooga(100)
 		custom_emote(EMOTE_VISIBLE, "броса%(ет,ют)% ящик на пол.", intentional = TRUE)
@@ -382,10 +394,10 @@
 		held_crate.forceMove(drop_to)
 		LAZYREMOVE(crates_in_hand, held_crate)
 	update_icon()
-	playsound(loc, 'sound/items/handling/drop/toolbox_drop.ogg', 100)
+	playsound(loc, 'sound/items/handling/toolbox/toolbox_drop.ogg', 100)
 	if(master)
 		oogaooga(100)
-		custom_emote(EMOTE_VISIBLE, "броса%(ет,ют)% все ящики на пол.", intentional = TRUE)
+		start_custom_emote(EMOTE_VISIBLE, "броса%(ет,ют)% все ящики на пол.", intentional = TRUE)
 
 /mob/living/simple_animal/hostile/gorilla/add_collar(obj/item/clothing/accessory/petcollar/collar, mob/user)
 	. = ..()
@@ -420,8 +432,11 @@
 
 /mob/living/simple_animal/hostile/gorilla/cargo_domestic/Login()
 	. = ..()
-	to_chat(src, span_boldnotice("Вы \"[name]\" - одомашненная горилла и питомец отдела грузоперевозок. Вы преданная и трудолюбивая горилла и любите свою работу. Вы хорошая горилла, и карго любит Вас."))
-	to_chat(src, span_boldnotice("В интенте \"HELP\" Вы можете подбирать ящики, щёлкнув по ним, и бросить их, щелкнув по открытому полу. Вы можете переносить [crate_limit] [declension_ru(crate_limit, "ящик", "ящика", "ящиков")] единовременно. В интенте \"HARM\" Вы можете толкать ящики, но не ломать их. Также Вы можете закрывать или открывать ящики используя Alt+Click."))
+	to_chat(src, span_boldnotice("Вы \"[name]\" - одомашненная горилла и питомец отдела грузоперевозок. \
+			Вы преданная и трудолюбивая горилла и любите свою работу. Вы хорошая горилла, и карго любит Вас."))
+	to_chat(src, span_boldnotice("В интенте \"HELP\" Вы можете подбирать ящики, щёлкнув по ним, и бросить их, щелкнув по открытому полу. \
+			Вы можете переносить [crate_limit] ящик[DECL_0_A_OV(crate_limit)] единовременно. \
+			В интенте \"HARM\" Вы можете толкать ящики, но не ломать их. Также Вы можете закрывать или открывать ящики используя Alt+Click."))
 	to_chat(src, span_boldnotice("Легенды гласят, что бананы заключают в себе просвещение..."))
 
 /mob/living/simple_animal/hostile/gorilla/cargo_domestic/get_access()

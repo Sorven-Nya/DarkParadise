@@ -282,6 +282,18 @@ def check_can_perform_action(idx, line):
     if CAN_PERFORM_ACTION_IMPROPER.search(line):
         return [(idx + 1, "Found a can_perform_action() proc with improper arguments.")]
 
+LASSAILANT_ASSIGNMENT = re.compile(r'\bLAssailant\s*(?:\|\|)?=(?!=)\s*(.+)')
+LASSAILANT_SAFE_VALUE = re.compile(r'WEAKREF\s*\(.*\)|null|[\w.]*\bLAssailant')
+def check_lassailant_weakref(idx, line):
+    assignment = LASSAILANT_ASSIGNMENT.search(line.split('//', 1)[0])
+    if not assignment:
+        return
+    value = assignment.group(1).strip().rstrip(';').strip()
+    branches = value.split('?', 1)[1].split(':') if '?' in value else [value]
+    if all(LASSAILANT_SAFE_VALUE.fullmatch(branch.strip()) for branch in branches):
+        return
+    return [(idx + 1, "LAssailant must be WEAKREF(mob) or null. A plain mob reference keeps a deleted attacker alive and ends in a hard delete.")]
+
 AS_ANYTHING_TYPELESS = re.compile(r'var/[^/]+ as anything')
 AS_ANYTHING_INTERNAL = re.compile(r'var\/(turf|mob|obj|atom\/movable).+ as anything in o?(view|range|hearers)\(')
 def check_as_anything(idx, line):
@@ -317,6 +329,8 @@ def check_dash_usage(idx, line):
     if DASH_USAGE_RE.search(line):
         if 'UNLINT' not in line:
             return [(idx + 1, "Found hyphen or en dash, which should be replaced with em dash (—).")]
+
+CHECK_PLAYSOUND_IMPROPER_CALL_IGNORE = ['code/modules/asset_cache/assets']
 
 PLAYSOUND_IMPROPER_CALL = re.compile(r'playsound\(([^,]*), "(sound\/[^\[]+)"')
 SOUND_IMPROPER_PATH = re.compile(r'"(sound\/[^\[]+)(.ogg)"')
@@ -355,6 +369,13 @@ def check_capitalized_declent_ru_usage(idx, line):
     if CAPITALIZED_DECLENT_RU.search(line):
         return [(idx + 1, "Do not use `capitalize(declent_ru)` construction directly. Use the ready-made macros in code/__HELPERS/localization/")]
 
+CHECK_MANUAL_VERB_RE_EXCLUDED_PATHS = ['code/__DEFINES/', 'code/__HELPERS/', 'tools/']
+
+CHECK_MANUAL_VERB_RE = re.compile(r'\tset\s*(name|desc|category|hidden|popup_menu|instant)\s*=\s*(.*)\s')
+def check_manual_verb(idx, line):
+    if CHECK_MANUAL_VERB_RE.search(line):
+        return [(idx + 1, "Manual verb attribute detected. Use GAME_VERB() or ADMIN_VERB() instead.")]
+
 CODE_CHECKS = [
     check_space_indentation,
     check_mixed_indentation,
@@ -379,13 +400,13 @@ CODE_CHECKS = [
     check_timer_flags,
     check_force_move_syntax,
     check_can_perform_action,
+    check_lassailant_weakref,
     check_as_anything,
     check_ie_typo,
     check_define_formatting,
     check_duplicate_spans,
     check_html_tags_case,
     check_dash_usage,
-    check_playsound_improper_call,
     check_apostrophe_name,
     check_rand_floating_point,
     check_bitwise_operator_order,
@@ -500,6 +521,10 @@ def lint_file(code_filepath: str) -> list[Failure]:
             extra_checks.append(check_manual_icon_updates)
         if filename == FAST_LOAD_FILENAME:
             extra_checks.append(check_fast_load_define)
+        if not any(excluded in code_filepath for excluded in CHECK_MANUAL_VERB_RE_EXCLUDED_PATHS):
+            extra_checks.append(check_manual_verb)
+        if not any(excluded in code_filepath for excluded in CHECK_PLAYSOUND_IMPROPER_CALL_IGNORE):
+            extra_checks.append(check_playsound_improper_call)
         if os.path.dirname(code_filepath) != IGNORE_LOCALIZATION_HELPERS_DIR:
             extra_checks.append(check_localization_macro_usage)
             extra_checks.append(check_capitalized_declent_ru_usage)

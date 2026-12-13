@@ -226,6 +226,14 @@
 	build_path = /obj/item/circuitboard/solar_control
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
 
+/datum/design/radiation_monitor
+	id = "radiation_monitor"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_POWERSTORAGE = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/radiation_monitor
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
+
 /datum/design/sm_monitor
 	id = "sm_monitor"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_POWERSTORAGE = 2)
@@ -266,12 +274,28 @@
 	build_path = /obj/item/circuitboard/supplycomp
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
 
+/datum/design/civilian_bounty
+	id = "civilian_bounty"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/civilian_bounty
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
+
 /datum/design/supplyquest
 	id = "supplyquest"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3)
 	build_type = IMPRINTER
 	materials = list(MAT_GLASS = 1000)
 	build_path = /obj/item/circuitboard/supplyquest
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
+
+/datum/design/logistics_core
+	id = "logistics_core"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 6, RESEARCH_TREE_ENGINEERING = 6)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/logistics_core
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
 
 /datum/design/questcons
@@ -320,4 +344,12 @@
 	build_type = IMPRINTER
 	materials = list(MAT_GLASS = 2000)
 	build_path = /obj/item/circuitboard/HONKputer
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
+
+/datum/design/ai_resource_console
+	id = "ai_resource_console"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 5)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/ai_resource_console
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)

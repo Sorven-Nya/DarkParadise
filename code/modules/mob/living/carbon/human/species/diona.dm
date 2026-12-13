@@ -1,9 +1,10 @@
 /datum/species/diona
 	name = SPECIES_DIONA
 	name_plural = "Dionaea"
+	ru_genitive = "дионы"
 	icobase = 'icons/mob/human_races/r_diona.dmi'
 	deform = 'icons/mob/human_races/r_def_plant.dmi'
-	language = LANGUAGE_DIONA
+	species_language_holder = /datum/language_holder/diona
 	speech_sounds = list('sound/voice/dionatalk1.ogg') //Credit https://www.youtube.com/watch?v=ufnvlRjsOTI [0:13 - 0:16]
 	speech_chance = 20
 	unarmed_type = /datum/unarmed_attack/diona
@@ -13,13 +14,15 @@
 	heatmod = 1.5
 	var/pod = FALSE //did they come from a pod? If so, they're stronger than normal Diona.
 
-	blurb = "Commonly referred to (erroneously) as 'plant people', the Dionaea are a strange space-dwelling collective \
-	species hailing from Epsilon Ursae Minoris. Each 'diona' is a cluster of numerous cat-sized organisms called nymphs; \
-	there is no effective upper limit to the number that can fuse in gestalt, and reports exist	of the Epsilon Ursae \
-	Minoris primary being ringed with a cloud of singing space-station-sized entities.<br/><br/>The Dionaea coexist peacefully with \
-	all known species, especially the Skrell. Their communal mind makes them slow to react, and they have difficulty understanding \
-	even the simplest concepts of other minds. Their alien physiology allows them survive happily off a diet of nothing but light, \
-	water and other radiation."
+	blurb = "Дионы — растительные существа, каждое из которых представляет собой гештальт из множества нимф. На свету они \
+	питаются и залечивают раны, но в темноте голодают, плохо переносят жар и огонь и не принимают ни протезов, ни \
+	имплантов.<br/><br/>Каждая диона — скопление множества мелких организмов-нимф. Гештальт может принимать самые \
+	разные формы, пытаясь вписаться в общество других разумных видов, а его размер ничем не ограничен: от \
+	насекомого до планетоида.<br/><br/>Впервые дионы упоминаются в 2204 году, когда на них наткнулся скреллианский \
+	исследовательский корабль. Родного мира и государства у дион нет: они кочуют между обществами других видов или \
+	мирно проживают свой цикл на «лунах», где всегда рады гостям. Особенно тёплые отношения у них сложились со \
+	скреллами.<br/><br/>Главная цель дион — собирать знания и заботиться о сородичах, а их философия не одобряет \
+	бесцельного насилия. Между собой они общаются на Песни корней."
 
 	inherent_traits = list(
 		TRAIT_NO_BLOOD_RESTORE,
@@ -88,43 +91,30 @@
 		JOB_MIN_AGE_COMMAND = 26,
 	)
 
-	max_select_skills = list(
-		/datum/skill/general/mech_drive = 0,
-		/datum/skill/service/botany = 5,
-		/datum/skill/research/robotics = 0,
-	)
-
-/datum/species/diona/can_understand(mob/other)
-	if(isnymph(other))
-		return TRUE
-
-	return FALSE
 
 /datum/species/diona/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
 	H.gender = NEUTER
-	add_verb(H, /mob/living/carbon/human/proc/emote_creak)
 
 /datum/species/diona/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
-	remove_verb(H, /mob/living/carbon/human/proc/emote_creak)
 	H.clear_alert("nolight")
 
 /datum/species/diona/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
 
-	switch(R.id)
+	switch(R.type)
 
-		if("glyphosate", "atrazine")
+		if(/datum/reagent/glyphosate, /datum/reagent/glyphosate/atrazine)
 			H.adjustToxLoss(3) //Deal additional damage
 			return TRUE
-		if("iron")
-			H.reagents.remove_reagent(R.id, R.metabolization_rate * H.metabolism_efficiency * H.digestion_ratio)
+		if(/datum/reagent/iron)
+			H.reagents.remove_reagent(R.type, R.metabolization_rate * H.metabolism_efficiency * H.digestion_ratio)
 			return FALSE
-		if("salglu_solution")
+		if(/datum/reagent/medicine/salglu_solution)
 			if(prob(33))
 				H.adjustBruteLoss(-1, FALSE, affect_robotic = FALSE)
 				H.adjustFireLoss(-1, affect_robotic = FALSE)
-			H.reagents.remove_reagent(R.id, R.metabolization_rate * H.metabolism_efficiency * H.digestion_ratio)
+			H.reagents.remove_reagent(R.type, R.metabolization_rate * H.metabolism_efficiency * H.digestion_ratio)
 			return FALSE
 
 	return ..()
@@ -153,7 +143,7 @@
 			update |= H.heal_damages(tox = 1, oxy = 1, updating_health = FALSE)
 			if(update)
 				H.updatehealth()
-			if(H.blood_volume < BLOOD_VOLUME_NORMAL)
+			if(H.blood_volume < H.max_blood)
 				H.AdjustBlood(0.5)
 
 	if(!is_vamp && H.nutrition < NUTRITION_LEVEL_STARVING + 50)

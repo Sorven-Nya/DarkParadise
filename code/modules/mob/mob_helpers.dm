@@ -183,9 +183,19 @@
 /proc/stars(text, probability = 25)
 	return RUSTLIB_CALL(random_replace, text, probability, "*")
 
-/proc/stars_all(list/message_pieces, probability = 25)
-	for(var/datum/multilingual_say_piece/piece in message_pieces)
-		piece.message = stars(trim_strip_html_properly(piece.message), probability)
+/mob/proc/get_perception_distortion()
+	return 0
+
+/mob/proc/get_word_distortion()
+	return 0
+
+/mob/proc/distort_perceived_text(text)
+	if(stat == DEAD)
+		return text
+	var/probability = min(get_perception_distortion(), PERCEPTION_DISTORTION_MAX)
+	if(probability <= 0)
+		return text
+	return garble_html(text, probability, get_word_distortion())
 
 /proc/slur(phrase, list/slurletters = ("'"))//use a different list as an input if you want to make robots slur with $#@%! characters
 	phrase = html_decode(phrase)
@@ -240,6 +250,16 @@
 		p++//for each letter p is increased to find where the next letter will be.
 	return sanitize(copytext_char(t,1,MAX_MESSAGE_LEN))
 
+/proc/unintelligize(phrase)
+	var/static/regex/word_boundaries = regex(@"\b[\S]+\b", "g")
+	var/list/rearranged = list()
+	while(word_boundaries.Find(phrase))
+		if(length(word_boundaries.match))
+			rearranged += word_boundaries.match
+
+	shuffle_inplace(rearranged)
+	return jointext(rearranged, " ")
+
 /proc/robostutter(n) //for robutts
 	var/te = html_decode(n)
 	var/t = ""//placed before the message. Not really sure what it's for.
@@ -281,10 +301,6 @@
 
 	return returntext
 
-/proc/Gibberish_all(list/message_pieces, p)
-	for(var/datum/multilingual_say_piece/S in message_pieces)
-		S.message = Gibberish(S.message, p)
-
 /proc/muffledspeech(phrase)
 	phrase = html_decode(phrase)
 	var/leng=length_char(phrase)
@@ -304,10 +320,6 @@
 		newphrase += "[newletter]"
 		counter -= 1
 	return newphrase
-
-/proc/muffledspeech_all(list/message_pieces)
-	for(var/datum/multilingual_say_piece/S in message_pieces)
-		S.message = muffledspeech(S.message)
 
 #define TILES_PER_SECOND 0.7
 ///Shake the camera of the person viewing the mob SO REAL!
@@ -384,12 +396,9 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 			else			return INTENT_HARM
 
 //change a mob's act-intent. Input the intent as a string such as "help" or use "right"/"left
-/mob/verb/a_intent_change(input as text)
-	set name = "a-intent"
-	set hidden = 1
-
+/mob/proc/a_intent_change(input as text)
 	if(can_change_intents)
-		if(ishuman(src) || isalienadult(src) || isbrain(src) || isdevil(src))
+		if(ishuman(src) || isalienadult(src) || isbrain(src) || isdevil(src) || isswarmer(src))
 			switch(input)
 				if(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM)
 					a_intent = input
@@ -414,9 +423,7 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 				else
 					hud_used.action_intent.icon_state = "help"
 
-/mob/living/verb/mob_sleep()
-	set name = "Спать"
-	set category = VERB_CATEGORY_IC
+GAME_VERB(/mob/living, mob_sleep, "Спать", VERB_CATEGORY_IC)
 
 	if(IsSleeping())
 		to_chat(src, span_notice("Вы уже спите."))
@@ -444,7 +451,7 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 //Direct dead say used both by emote and say
 //It is somewhat messy. I don't know what to do.
 //I know you can't see the change, but I rewrote the name code. It is significantly less messy now
-/proc/say_dead_direct(message, mob/subject = null)
+/proc/say_dead_direct(message, mob/subject = null, runechat_message)
 	var/name
 	var/keyname
 	if(subject?.client)
@@ -463,7 +470,7 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 				name = realname
 
 	for(var/mob/M in GLOB.player_list)
-		if(M.client && ((!isnewplayer(M) && M.stat == DEAD) || check_rights(R_ADMIN|R_MOD, FALSE, M)) && M.get_preference(PREFTOGGLE_CHAT_DEAD))
+		if(M.client && ((!isnewplayer(M) && (M.stat == DEAD || HAS_TRAIT(M, TRAIT_SIXTHSENSE))) || check_rights(R_ADMIN|R_MOD, FALSE, M)) && M.get_preference(PREFTOGGLE_CHAT_DEAD))
 			var/follow
 			var/lname
 			var/display = get_display_key(subject?.client)
@@ -482,7 +489,9 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 				else 										// Everyone else (dead people who didn't ghost yet, etc.)
 					lname = name
 				lname = "[span_name("[lname]")] "
-			to_chat(M, span_deadsay("[follow][lname][message]"))
+			to_chat(M, span_deadsay("[follow][lname][message]"), MESSAGE_TYPE_DEADCHAT)
+			if(runechat_message && subject && (isobserver(M) || M.see_invisible >= subject.invisibility) && (M.client.prefs.toggles2 & PREFTOGGLE_2_RUNECHAT) && !(M.client.prefs.toggles3 & PREFTOGGLE_3_HIDE_DEADCHAT_RUNECHAT))
+				M.create_chat_message(subject, runechat_message, list("italics"), in_character = FALSE)
 
 /proc/notify_ghosts(message, ghost_sound = null, enter_link = null, title = null, atom/source = null, image/alert_overlay = null, flashwindow = TRUE, action = NOTIFY_JUMP) //Easy notification of ghosts.
 	for(var/mob/dead/observer/ghost in GLOB.player_list)
@@ -498,8 +507,8 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 					type = /atom/movable/screen/alert/notify_action,
 				)
 				if(toast)
-					if(ghost.client.prefs && ghost.client.prefs.UI_style)
-						toast.icon = ui_style2icon(ghost.client.prefs.UI_style)
+					if(ghost.client.prefs && ghost.client.prefs.read_preference(/datum/preference/choiced/ui_style))
+						toast.icon = ui_style2icon(ghost.client.prefs.read_preference(/datum/preference/choiced/ui_style))
 					if(title)
 						toast.name = title
 					toast.desc = message
@@ -530,7 +539,7 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 	return TRUE
 
 /mob/proc/switch_to_camera(obj/machinery/camera/C)
-	if(!C.can_use() || incapacitated() || (get_dist(C, src) > 1 || machine != src || !has_vision()))
+	if(!C.can_use() || incapacitated || (get_dist(C, src) > 1 || machine != src || !has_vision()))
 		return FALSE
 	check_eye(src)
 	return TRUE
@@ -590,36 +599,38 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 	return 1
 
 /mob/proc/rename_self(role, allow_numbers = FALSE, force = FALSE)
-	spawn(0)
-		var/oldname = real_name
+	INVOKE_ASYNC(src, PROC_REF(prompt_rename), role, allow_numbers, force)
 
-		var/time_passed = world.time
-		var/newname
+/mob/proc/prompt_rename(role, allow_numbers = FALSE, force = FALSE)
+	var/oldname = real_name
 
-		for(var/i=1,i<=3,i++)	//we get 3 attempts to pick a suitable name.
-			if(force)
-				newname = tgui_input_text(src, "Выберите новое имя.", "Смена имени", oldname)
-			else
-				newname = tgui_input_text(src, "Вы [role]. Не хотите поменять своё имя на другое? У вас есть 3 минуты для выбора нового имени.", "Смена имени", oldname, timeout = 3 MINUTES)
-			if(((world.time - time_passed) > 1800) && !force)
-				tgui_alert(src, "К сожалению, время для выбора имени кончилось. Если вы киборг, используйте команду «Namepick»; иначе — «Adminhelp».", "Смена имени")
-				return	//took too long
-			newname = reject_bad_name(newname,allow_numbers)	//returns null if the name doesn't meet some basic requirements. Tidies up a few other things like bad-characters.
+	var/time_passed = world.time
+	var/newname
 
-			for(var/mob/living/M in GLOB.player_list)
-				if(M == src)
-					continue
-				if(!newname || M.real_name == newname)
-					newname = null
-					break
-			if(newname)
-				break	//That's a suitable name!
-			to_chat(src, "Извините, но это имя не подходит для роли «[role]». Возможно, оно слишком длинное или короткое, содержит неподходящие символы, либо уже занято.")
+	for(var/i=1,i<=3,i++)	//we get 3 attempts to pick a suitable name.
+		if(force)
+			newname = tgui_input_text(src, "Выберите новое имя.", "Смена имени", oldname)
+		else
+			newname = tgui_input_text(src, "Вы [role]. Не хотите поменять своё имя на другое? У вас есть 3 минуты для выбора нового имени.", "Смена имени", oldname, timeout = 3 MINUTES)
+		if(((world.time - time_passed) > 1800) && !force)
+			tgui_alert(src, "К сожалению, время для выбора имени кончилось. Если вы киборг, используйте команду «Namepick»; иначе — «Adminhelp».", "Смена имени")
+			return	//took too long
+		newname = reject_bad_name(newname,allow_numbers)	//returns null if the name doesn't meet some basic requirements. Tidies up a few other things like bad-characters.
 
-		if(!newname)	//we'll stick with the oldname then
-			return
+		for(var/mob/living/M in GLOB.player_list)
+			if(M == src)
+				continue
+			if(!newname || M.real_name == newname)
+				newname = null
+				break
+		if(newname)
+			break	//That's a suitable name!
+		to_chat(src, "Извините, но это имя не подходит для роли «[role]». Возможно, оно слишком длинное или короткое, содержит неподходящие символы, либо уже занято.")
 
-		rename_character(oldname, newname)
+	if(!newname)	//we'll stick with the oldname then
+		return
+
+	rename_character(oldname, newname)
 
 /proc/cultslur(n) // Inflicted on victims of a stun talisman
 	var/phrase = html_decode(n)
@@ -817,7 +828,7 @@ GLOBAL_LIST_INIT(intents, list(INTENT_HELP,INTENT_DISARM,INTENT_GRAB,INTENT_HARM
 /mob/proc/has_valid_preferences()
 	if(!client)
 		return FALSE //Not sure how this would get run without the mob having a client, but let's just be safe.
-	if(client.prefs.alternate_option != RETURN_TO_LOBBY)
+	if(client.prefs.read_preference(/datum/preference/choiced/alternate_option) != RETURN_TO_LOBBY)
 		return TRUE
 	// If they have antags enabled, they're potentially doing this on purpose instead of by accident. Notify admins if so.
 	var/has_antags = FALSE

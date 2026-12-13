@@ -1,5 +1,5 @@
+import { Button, DmIcon, Section, Table } from 'tgui-core/components';
 import { useBackend } from '../../backend';
-import { Button, Section, Table, DmIcon } from '../../components';
 import { LatheMaterials } from './index';
 
 type LatheCategoryData = {
@@ -70,11 +70,22 @@ export const LatheCategory = (properties) => {
                     </Button>
                   ) : null}
                 </Table.Cell>
+                <Table.Cell collapsing>
+                  {lathe && (
+                    <Button
+                      disabled={can_build < 1}
+                      tooltip={`Указать количество (максимум: ${can_build})`}
+                      onClick={() => act(action, { id, amount: 'custom' })}
+                    >
+                      Custom
+                    </Button>
+                  )}
+                </Table.Cell>
                 <Table.Cell>
                   {materials.map(({ name, amount, is_red }) => (
                     <>
                       {' | '}
-                      <span className={is_red ? 'color-red' : null}>
+                      <span className={is_red ? 'color-red' : ''}>
                         {amount} {name}
                       </span>
                     </>
@@ -82,7 +93,7 @@ export const LatheCategory = (properties) => {
                 </Table.Cell>
               </Table.Row>
             );
-          }
+          },
         )}
       </Table>
     </Section>

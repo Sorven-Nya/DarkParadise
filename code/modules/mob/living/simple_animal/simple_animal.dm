@@ -5,7 +5,7 @@
 	maxHealth = 20
 	gender = MALE // Placeholder.
 
-	universal_understand = 1
+	initial_language_holder = /datum/language_holder/understand_all
 	status_flags = CANPUSH
 
 	hud_type = /datum/hud/simple_animal
@@ -128,7 +128,7 @@
 
 	var/allow_movement_on_non_turfs = FALSE
 
-	var/attacked_sound = SFX_PUNCH
+	var/attacked_sound
 
 	/// The Status of our AI, can be set to AI_ON (On, usual processing), AI_IDLE (Will not process, but will return to AI_ON if an enemy comes near), AI_OFF (Off, Not processing ever).
 	var/AIStatus = AI_ON
@@ -179,7 +179,7 @@
 
 /mob/living/simple_animal/Initialize(mapload)
 	. = ..()
-	GLOB.simple_animals[AIStatus] += src
+	GLOB.simple_animals[AIStatus] |= src
 	if(gender == PLURAL)
 		gender = pick(MALE, FEMALE)
 	if(!real_name)
@@ -213,7 +213,8 @@
 /mob/living/simple_animal/Destroy()
 	QDEL_NULL(pcollar)
 	master_commander = null
-	GLOB.simple_animals[AIStatus] -= src
+	for(var/list/status_list as anything in GLOB.simple_animals)
+		status_list -= src
 	SSnpcpool.currentrun -= src
 	SSidlenpcpool.currentrun -= src
 	walk(src, NONE)
@@ -421,8 +422,8 @@
 		pcollar = null
 	..()
 
-/mob/living/simple_animal/say_quote(message)
-	if(length(speak_emote))
+/mob/living/simple_animal/say_mod(input, list/message_mods = list(), datum/language/language)
+	if(!message_mods[WHISPER_MODE] && length(speak_emote))
 		return get_verb(speak_emote)
 	return ..()
 
@@ -547,7 +548,7 @@
 
 	if(check_if_child(src)) // Children aren't fertile enough
 		return FALSE
-	next_scan_time = world.time + 400
+	next_scan_time = world.time + 40 SECONDS
 
 	var/alone = TRUE
 	var/mob/living/simple_animal/partner
@@ -570,7 +571,10 @@
 		var/childspawn = pickweight(childtype)
 		var/turf/target = get_turf(loc)
 		if(target)
-			return new childspawn(target)
+			var/mob/living/simple_animal/child = new childspawn(target)
+			if(!QDELETED(child))
+				SEND_SIGNAL(src, COMSIG_SIMPLE_ANIMAL_GAVE_BIRTH, child)
+			return child
 
 /mob/living/simple_animal/get_item_by_slot(slot_id)
 	switch(slot_id)
@@ -651,9 +655,8 @@
 		if(A.update_remote_sight(src)) //returns 1 if we override all other sight updates.
 			return
 
-	overlay_fullscreen("see_through_darkness", /atom/movable/screen/fullscreen/see_through_darkness)
 	SEND_SIGNAL(src, COMSIG_MOB_UPDATE_SIGHT)
-	sync_lighting_plane_alpha()
+	sync_lighting_plane_cutoff()
 	return ..()
 
 /mob/living/simple_animal/proc/toggle_ai(togglestatus)
@@ -662,8 +665,9 @@
 	if(!can_have_ai && (togglestatus != AI_OFF))
 		return
 	if(HAS_TRAIT(src, TRAIT_AI_PAUSED))
-		AIStatus = AI_OFF
-		return
+		togglestatus = AI_OFF
+		if(AIStatus == AI_OFF)
+			return
 	var/turf/our_turf = get_turf(src)
 	if(QDELETED(src) || !our_turf)
 		return
@@ -676,7 +680,7 @@
 		else
 			SSidlenpcpool.idle_mobs_by_zlevel[our_turf.z] += src
 	GLOB.simple_animals[AIStatus] -= src
-	GLOB.simple_animals[togglestatus] += src
+	GLOB.simple_animals[togglestatus] |= src
 	AIStatus = togglestatus
 	AI_delay_current = world.time
 
@@ -742,7 +746,19 @@
 	. = ..()
 	toggle_ai(AI_ON)
 
-/mob/living/simple_animal/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
+/mob/living/simple_animal/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
 	. = ..()
 	if(. && length(talk_sound))
 		playsound(src, pick(talk_sound), 75, TRUE)

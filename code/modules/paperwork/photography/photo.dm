@@ -5,12 +5,16 @@
 	w_class = WEIGHT_CLASS_SMALL
 	resistance_flags = FLAMMABLE
 	max_integrity = 50
+	pickup_sound = 'sound/items/handling/paper_pickup.ogg'
+	drop_sound = 'sound/items/handling/paper_drop.ogg'
+	scatter_distance = 8
 	var/blueprints = 0 // Does this have the blueprints?
 	var/icon/img	//Big photo image
 	var/scribble	//Scribble on the back.
 	var/icon/tiny
 	var/photo_size = 3
 	var/log_text = "" //Used for sending to Discord and just logging
+	var/list/mobs_seen
 
 /obj/item/photo/examine(mob/user)
 	. = ..()
@@ -30,7 +34,7 @@
 			to_chat(user, span_warning("You don't know how to write!"))
 			return ATTACK_CHAIN_PROCEED
 		var/txt = tgui_input_text(user, "What would you like to write on the back?", "Photo Writing")
-		if(!txt || !Adjacent(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+		if(!txt || !Adjacent(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 			return ATTACK_CHAIN_PROCEED
 		scribble = txt
 		return ATTACK_CHAIN_PROCEED_SUCCESS
@@ -42,14 +46,14 @@
 	return ..()
 
 /obj/item/photo/click_alt(mob/user)
-	if(user.incapacitated() || !isAI(usr) && HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || !isAI(usr) && HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return NONE
 
 	var/n_name = tgui_input_text(user, "What would you like to label the photo?", "Photo Labelling", name)
 	if(!n_name)
 		return CLICK_ACTION_BLOCKING
 	//loc.loc check is for making possible renaming photos in clipboards
-	if((loc == user || (loc.loc && loc.loc == user)) && !user.incapacitated() && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if((loc == user || (loc.loc && loc.loc == user)) && !user.incapacitated && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		name = "[(n_name ? text("[n_name]") : "photo")]"
 		add_fingerprint(user)
 	return CLICK_ACTION_SUCCESS
@@ -57,7 +61,7 @@
 /obj/item/photo/proc/burnphoto(obj/item/lighter/P, mob/user)
 	var/class = "<span class='warning'>"
 
-	if(P.lit && !user.incapacitated() && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(P.lit && !user.incapacitated && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		if(istype(P, /obj/item/lighter/zippo))
 			class = "<span class='rose'>"
 
@@ -110,6 +114,7 @@
 	photo_size = photo.fields["size"]
 	log_text = photo.fields["log"]
 	blueprints = photo.fields["blueprints"]
+	mobs_seen = photo.fields["mobs_seen"]
 	if(blueprints)
 		AddElement(/datum/element/high_value_item)
 
@@ -123,6 +128,7 @@
 	new_photo.desc = desc
 	new_photo.scribble = scribble
 	new_photo.blueprints = blueprints
+	new_photo.mobs_seen = mobs_seen?.Copy()
 	if(blueprints)
 		new_photo.AddElement(/datum/element/high_value_item)
 

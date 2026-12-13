@@ -1,5 +1,6 @@
 //basic spider mob, these generally guard nests
 /mob/living/simple_animal/hostile/poison/giant_spider
+	initial_language_holder = /datum/language_holder/spider
 	name = "giant spider"
 	desc = "Furry and dark brown, it makes you shudder to look at it. This one has deep red eyes."
 	icon_state = "guard"
@@ -12,7 +13,7 @@
 	speak_chance = 5
 	turns_per_move = 5
 	nightvision = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 	butcher_results = list(/obj/item/reagent_containers/food/snacks/monstermeat/spidermeat= 2, /obj/item/reagent_containers/food/snacks/monstermeat/spiderleg= 8)
 	response_help  = "pets"
 	response_disarm = "gently pushes aside"
@@ -42,6 +43,12 @@
 		heat_damage = 20, \
 		cold_damage = 20, \
 	)
+	AddElement(/datum/element/cliff_walking)
+
+/mob/living/simple_animal/hostile/poison/giant_spider/Initialize(mapload)
+	. = ..()
+	var/datum/action/innate/web_giant_spider/web_action = new()
+	web_action.Grant(src)
 
 /mob/living/simple_animal/hostile/poison/giant_spider/get_spacemove_backup(moving_direction, continuous_move)
 	. = ..()
@@ -70,12 +77,16 @@
 
 	AddElement( \
 		/datum/element/reagent_attack, \
-		"spidertoxin", \
+		/datum/reagent/spider_venom, \
 		30, \
 		FALSE, \
 		null, \
 		list(BODY_ZONE_CHEST, BODY_ZONE_HEAD), \
 		)
+	var/datum/action/innate/wrap_giant_spider/wrap_action = new()
+	wrap_action.Grant(src)
+	var/datum/action/innate/lay_eggs_giant_spider/egg_action = new()
+	egg_action.Grant(src)
 
 //hunters have the most poison and move the fastest, so they can find prey
 /mob/living/simple_animal/hostile/poison/giant_spider/hunter
@@ -93,7 +104,7 @@
 
 	AddElement(
 		/datum/element/reagent_attack, \
-		"spidertoxin", \
+		/datum/reagent/spider_venom, \
 		10, \
 		FALSE, \
 		null, \
@@ -178,11 +189,17 @@
 		busy = 0
 		stop_automated_movement = 0
 
-/mob/living/simple_animal/hostile/poison/giant_spider/verb/Web()
-	set name = "Lay Web"
-	set category = VERB_CATEGORY_SPIDER
-	set desc = "Spread a sticky web to slow down prey."
+/datum/action/innate/web_giant_spider
+	name = "Lay Web"
+	desc = "Spread a sticky web to slow down prey."
+	button_icon = 'icons/effects/effects.dmi'
+	button_icon_state = "stickyweb1"
 
+/datum/action/innate/web_giant_spider/Activate()
+	var/mob/living/simple_animal/hostile/poison/giant_spider/user = owner
+	user.Web()
+
+/mob/living/simple_animal/hostile/poison/giant_spider/proc/Web()
 	var/T = src.loc
 
 	if(busy != SPINNING_WEB)
@@ -195,11 +212,17 @@
 			busy = 0
 			stop_automated_movement = 0
 
-/mob/living/simple_animal/hostile/poison/giant_spider/nurse/verb/Wrap()
-	set name = "Wrap"
-	set category = VERB_CATEGORY_SPIDER
-	set desc = "Wrap up prey to feast upon and objects for safe keeping."
+/datum/action/innate/wrap_giant_spider
+	name = "Wrap"
+	desc = "Wrap up prey to feast upon and objects for safe keeping."
+	button_icon = 'icons/effects/effects.dmi'
+	button_icon_state = "cocoon_large1"
 
+/datum/action/innate/wrap_giant_spider/Activate()
+	var/mob/living/simple_animal/hostile/poison/giant_spider/nurse/user = owner
+	user.Wrap()
+
+/mob/living/simple_animal/hostile/poison/giant_spider/nurse/proc/Wrap()
 	if(!cocoon_target)
 		var/list/choices = list()
 		for(var/mob/living/L in view(1, src))
@@ -265,11 +288,17 @@
 			busy = 0
 			stop_automated_movement = 0
 
-/mob/living/simple_animal/hostile/poison/giant_spider/nurse/verb/LayEggs()
-	set name = "Lay Eggs"
-	set category = VERB_CATEGORY_SPIDER
-	set desc = "Lay a clutch of eggs, but you must wrap a creature for feeding first."
+/datum/action/innate/lay_eggs_giant_spider
+	name = "Lay Eggs"
+	desc = "Lay a clutch of eggs, but you must wrap a creature for feeding first."
+	button_icon = 'icons/effects/effects.dmi'
+	button_icon_state = "eggs"
 
+/datum/action/innate/lay_eggs_giant_spider/Activate()
+	var/mob/living/simple_animal/hostile/poison/giant_spider/nurse/user = owner
+	user.LayEggs()
+
+/mob/living/simple_animal/hostile/poison/giant_spider/nurse/proc/LayEggs()
 	var/obj/structure/spider/eggcluster/E = locate() in get_turf(src)
 	if(E)
 		to_chat(src, span_notice("There is already a cluster of eggs here!"))

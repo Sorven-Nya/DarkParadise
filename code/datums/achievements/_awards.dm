@@ -116,7 +116,7 @@
 
 /datum/award/achievement/get_ui_data(list/award_data, datum/achievement_data/holder)
 	. = ..()
-	.["achieve_info"] = "Получи[declension_ru(times_achieved, "л", "ли", "ло")] [times_achieved] игрок[DECL_CREDIT(times_achieved)]."
+	.["achieve_info"] = "Получил[DECL_0_I_O(times_achieved)] [times_achieved] игрок[DECL_0_A_OV(times_achieved)]."
 
 	if(!SSachievements.most_unlocked_achievement)
 		.["achieve_tooltip"] = "Никто ещё не получил это достижение. Станьте первым за сегодня!"
@@ -136,7 +136,7 @@
 	. = ..()
 	to_chat(user, span_greenannounce(span_bold("Получено достижение: [name]!")))
 
-	var/sound/sound_to_send = LAZYACCESS(GLOB.achievement_sounds, user.client.prefs.achivements_sound)
+	var/sound/sound_to_send = LAZYACCESS(GLOB.achievement_sounds, user.client.prefs.read_preference(/datum/preference/choiced/achievement_sound))
 	if(sound_to_send)
 		SEND_SOUND(user, sound_to_send)
 

@@ -142,7 +142,7 @@
 	if(LAZYIN(extra_classes, "radio"))
 		var/icon/radio_icon = LAZYACCESS(chat_icons, "radio")
 		if(isnull(radio_icon))
-			radio_icon = icon('icons/effects/chat_icons.dmi', "radio")
+			radio_icon = icon('icons/ui/chat/chat_icons.dmi', "radio")
 			radio_icon.Scale(CHAT_MESSAGE_ICON_SIZE, CHAT_MESSAGE_ICON_SIZE)
 			LAZYSET(chat_icons, "radio", radio_icon)
 		LAZYADD(prefixes, "\icon[radio_icon]")
@@ -152,7 +152,7 @@
 	if(emote_message)
 		var/icon/emote_icon = LAZYACCESS(chat_icons, "emote")
 		if(isnull(emote_icon))
-			emote_icon = icon('icons/effects/chat_icons.dmi', "emote")
+			emote_icon = icon('icons/ui/chat/chat_icons.dmi', "emote")
 			emote_icon.Scale(CHAT_MESSAGE_ICON_SIZE, CHAT_MESSAGE_ICON_SIZE)
 			LAZYSET(chat_icons, "emote", emote_icon)
 		LAZYADD(prefixes, "\icon[emote_icon]")
@@ -364,12 +364,15 @@
  * * spans - Additional classes to be added to the message
  * * language - The language that the message is said in
  */
-/mob/proc/create_chat_message(atom/movable/speaker, raw_message, list/spans, datum/language/language)
+/mob/proc/create_chat_message(atom/movable/speaker, raw_message, list/spans, datum/language/language, in_character = TRUE)
 	if(!SStimer.can_fire || !SSrunechat.can_fire)
 		return
 
 	// Ensure the list we are using, if present, is a copy so we don't modify the list provided to us
 	spans = spans ? spans.Copy() : null
+
+	if(in_character)
+		raw_message = distort_perceived_text(raw_message)
 
 	// Display visual above source
 	new /datum/chatmessage(raw_message, speaker, src, language, spans)

@@ -1,6 +1,4 @@
-/client/verb/request_internet_sound()
-	set name = "Заказать музыку"
-	set category = VERB_CATEGORY_OOC
+GAME_VERB(/client, request_internet_sound, "Заказать музыку", VERB_CATEGORY_OOC)
 
 	if(!CONFIG_GET(flag/request_internet_sound))
 		to_chat(src, span_danger("Заказ музыки на этом сервере отключён."), confidential = TRUE)
@@ -26,7 +24,7 @@
 		to_chat(src, span_danger("Недопустимый URL. Используйте ссылку с одного из сайтов: [sites_display]"), confidential = TRUE)
 		return
 
-	if(check_mute(ckey, MUTE_INTERNET_REQUEST))
+	if(check_mute(account_ckey, MUTE_INTERNET_REQUEST))
 		to_chat(src, span_danger("Вы не можете заказывать музыку (заглушено)."), confidential = TRUE)
 		return
 

@@ -9,6 +9,7 @@
 	item_state = "classic_baton"
 	slot_flags = ITEM_SLOT_BELT
 	force = 12
+	sound_vary = TRUE
 	/// Whether this baton is active or not.
 	var/active = TRUE
 	/// Default wait time until can stun again.
@@ -57,7 +58,6 @@
 /obj/item/melee/baton/Initialize(mapload)
 	. = ..()
 	RegisterSignal(src, COMSIG_ITEM_TRY_PUT_IN_HAND, PROC_REF(try_take_baton))
-	add_deep_lore()
 
 /obj/item/melee/baton/Destroy()
 	UnregisterSignal(src, COMSIG_ITEM_TRY_PUT_IN_HAND)
@@ -70,7 +70,7 @@
 	var/list/readout = list()
 
 	if(affect_cyborg)
-		readout += "- При ударе оглушает роботов на [round((stun_time_cyborg/10), 1)] секунд[DECL_SEC_MIN(round((stun_time_cyborg/10), 1))]."
+		readout += "- При ударе оглушает роботов на [round((stun_time_cyborg/10), 1)] секунд[DECL_U_Y_0(round((stun_time_cyborg/10), 1))]."
 
 	readout += "- [active ? span_boldwarning(capitalize("[activated_word] и способна оглушать.")) : span_boldnotice("Не [activated_word] и не способна оглушать.")]"
 
@@ -79,11 +79,8 @@
 		return readout.Join("\n")
 
 	if(active)
-		readout += "- Потребуется примерно [span_warning("[HITS_TO_CRIT(stamina_damage)] удар[DECL_CREDIT(HITS_TO_CRIT(stamina_damage))]")], чтобы <b>[span_blue("нелетально")]</b> обезвредить противника."
+		readout += "- Потребуется примерно [span_warning("[HITS_TO_CRIT(stamina_damage)] удар[DECL_0_A_OV(HITS_TO_CRIT(stamina_damage))]")], чтобы <b>[span_blue("нелетально")]</b> обезвредить противника."
 	return readout.Join("\n")
-
-/obj/item/melee/baton/proc/add_deep_lore()
-	return
 
 /obj/item/melee/baton/proc/try_take_baton(baton, mob/living/carbon/user)
 	SIGNAL_HANDLER
@@ -215,7 +212,7 @@
 	else
 		if(ishuman(target) && prob(force_say_chance))
 			var/mob/living/carbon/human/human_target = target
-			human_target.forcesay(GLOB.hit_appends)
+			human_target.force_say(GLOB.hit_appends)
 		target.apply_damage(stamina_damage, STAMINA)
 		if(!trait_check)
 			target.Knockdown((isnull(stun_override) ? knockdown_time : stun_override))
@@ -254,7 +251,7 @@
 	else
 		if(ishuman(user))
 			var/mob/living/carbon/human/human_user = user
-			human_user.forcesay(GLOB.hit_appends)
+			human_user.force_say(GLOB.hit_appends)
 		if(!trait_check)
 			user.Knockdown(clumsy_knockdown_time)
 		user.apply_damage(stamina_damage, STAMINA)
@@ -338,6 +335,8 @@
 	attack_verb = "ткнул"
 	clumsy_knockdown_time = 15 SECONDS
 	activated_word = "выдвинута"
+	pickup_sound = 'sound/items/baton/telescopic_baton_folded_pickup.ogg'
+	drop_sound = 'sound/items/baton/telescopic_baton_folded_drop.ogg'
 	/// The sound effect played when our baton is extended.
 	var/extend_sound = 'sound/weapons/batonextend.ogg'
 	/// The inhand iconstate used when our baton is extended.
@@ -362,16 +361,19 @@
 		/datum/component/transforming, \
 		force_on = src.extend_force, \
 		hitsound_on = on_stun_sound, \
-		hitsound_off = src.hitsound, \
 		w_class_on = WEIGHT_CLASS_NORMAL, \
-		item_state_on = src.extend_item_state, \
-		clumsy_check_prob = 0, \
+		clumsy_check = FALSE, \
 		attack_verb_on = list("ударил", "вмазал", "врезал"), \
+		manual_item_state_change = TRUE, \
 	)
 
 /obj/item/melee/baton/telescopic/Initialize(mapload)
 	. = ..()
 	RegisterSignal(src, COMSIG_TRANSFORMING_ON_TRANSFORM, PROC_REF(on_transform))
+
+/obj/item/melee/baton/telescopic/Destroy()
+	UnregisterSignal(src, COMSIG_TRANSFORMING_ON_TRANSFORM)
+	return ..()
 
 /*
  * Signal proc for [COMSIG_TRANSFORMING_ON_TRANSFORM].
@@ -385,6 +387,7 @@
 	if(user)
 		balloon_alert(user, "[active ? "разложено" : "сложено"]")
 	playsound(src, extend_sound, 50, TRUE)
+	item_state = active ? extend_item_state : initial(item_state)
 	return COMPONENT_NO_DEFAULT_MESSAGE
 
 // One and only
@@ -412,6 +415,8 @@
 	on_stun_sound = 'sound/weapons/egloves.ogg'
 	on_stun_volume = 50
 	activated_word = "включена"
+	pickup_sound = 'sound/items/baton/stun_baton_inactive_pickup.ogg'
+	drop_sound = 'sound/items/baton/stun_baton_inactive_drop.ogg'
 	/// Time passed between a hit and knockdown effect.
 	var/knockdown_delay_time = 4 SECONDS
 	/// Chance for the baton to stun when thrown at someone.
@@ -617,7 +622,7 @@
 	. = ..()
 
 	var/mob/living/user = usr
-	if(user && active && cell?.charge)
+	if(user?.is_in_hands(src) && active && cell?.charge)
 		flick("baton_active", src)
 		finalize_baton_attack(user, user, in_attack_chain = FALSE)
 		user.visible_message(

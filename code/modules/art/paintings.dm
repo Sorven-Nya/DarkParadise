@@ -169,13 +169,13 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	var/can_edit = TRUE
 
 	var/obj/item/implement = user.get_active_hand()
-	var/implement_color = get_paint_tool_color(implement)
+	var/implement_color = get_paint_tool_color(implement, canvas_color)
 	var/can_change_implement_color = can_change_paint_tool_color(implement)
 
 	if(implement_color)
 		editor_data["serverSelectedColor"] = implement_color
-		editor_data["serverPalette"] = get_paint_tool_palette(implement)
-		editor_data["maxServerColors"] = get_paint_tool_palette_capacity(implement)
+		editor_data["serverPalette"] = get_paint_tool_palette(implement, canvas_color)
+		editor_data["maxServerColors"] = get_paint_tool_palette_capacity(implement, canvas_color)
 		editor_data["onSelectServerColor"] = "onSelectColor"
 		editor_data["onAddServerColor"] = "onAddPaletteColor"
 		editor_data["onRemoveServerColor"] = "onRemovePaletteColor"
@@ -262,7 +262,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	SIGNAL_HANDLER
 	paint_color = copytext(paint_color, 1, 8)
 	var/obj/item/implement = usr.get_active_hand()
-	if(!implement || !((get_paint_tool_color(implement) == paint_color) || (paint_color in get_paint_tool_palette(implement))))
+	if(!implement || !((get_paint_tool_color(implement, canvas_color) == paint_color) || (paint_color in get_paint_tool_palette(implement, canvas_color))))
 		return COLOR_IS_INVALID
 
 /obj/item/canvas/proc/finalize(mob/user)
@@ -432,7 +432,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 	return data.Join("")
 
 //Todo make this element ?
-/obj/item/canvas/proc/get_paint_tool_color(obj/item/painting_implement)
+/proc/get_paint_tool_color(obj/item/painting_implement, cleaning_color)
 	if(!painting_implement)
 		return
 
@@ -452,31 +452,31 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 		var/obj/item/airlock_painter/decal/painter = painting_implement
 		return LOWER_TEXT(painter.selected_custom_color)
 
-	if(issoap(painting_implement) || istype(painting_implement, /obj/item/rag))
-		return LOWER_TEXT(canvas_color)
+	if(cleaning_color && (issoap(painting_implement) || istype(painting_implement, /obj/item/rag)))
+		return LOWER_TEXT(cleaning_color)
 
-/obj/item/canvas/proc/get_paint_tool_palette(obj/item/painting_implement)
+/proc/get_paint_tool_palette(obj/item/painting_implement, cleaning_color)
 	if(!painting_implement)
 		return list()
 	var/datum/component/palette/palette_comp = painting_implement.GetComponent(/datum/component/palette)
 	if(!palette_comp)
-		var/implement_color = get_paint_tool_color(painting_implement)
+		var/implement_color = get_paint_tool_color(painting_implement, cleaning_color)
 		return implement_color ? list(implement_color) : list()
 	return palette_comp.colors
 
-/obj/item/canvas/proc/get_paint_tool_palette_capacity(obj/item/painting_implement)
+/proc/get_paint_tool_palette_capacity(obj/item/painting_implement, cleaning_color)
 	if(!painting_implement)
 		return
 	var/datum/component/palette/palette_comp = painting_implement.GetComponent(/datum/component/palette)
 	if(!palette_comp)
-		return get_paint_tool_color(painting_implement) ? 1 : 0
+		return get_paint_tool_color(painting_implement, cleaning_color) ? 1 : 0
 	return palette_comp.max_colors
 
-/obj/item/canvas/proc/can_change_paint_tool_color(obj/item/painting_implement)
+/proc/can_change_paint_tool_color(obj/item/painting_implement)
 	if(!painting_implement)
 		return
 
-	if(istype(painting_metadata, /obj/item/paint_palette) || istype(painting_implement, /obj/item/airlock_painter/decal))
+	if(istype(painting_implement, /obj/item/paint_palette) || istype(painting_implement, /obj/item/airlock_painter/decal))
 		return TRUE
 
 	if(iscrayon(painting_implement))
@@ -1054,35 +1054,35 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 
 //Presets for art gallery mapping, for paintings to be shared across stations
 /obj/structure/sign/painting/library
-	name = "\improper Public Painting Exhibit mounting"
+	name = "Public Painting Exhibit mounting"
 	desc = "For art pieces hung by the public."
 	desc_with_canvas = "A piece of art (or \"art\"). Anyone could've hung it."
 	persistence_id = PAINTING_ID_LIBRARY
 	buildable_sign = FALSE
 
 /obj/structure/sign/painting/library_secure
-	name = "\improper Curated Painting Exhibit mounting"
+	name = "Curated Painting Exhibit mounting"
 	desc = "For masterpieces hand-picked by the curator."
 	desc_with_canvas = "A masterpiece hand-picked by the curator, supposedly."
 	persistence_id = PAINTING_ID_LIBRARY_SECURE
 	buildable_sign = FALSE
 
 /obj/structure/sign/painting/library_private // keep your smut away from prying eyes, or non-librarians at least
-	name = "\improper Private Painting Exhibit mounting"
+	name = "Private Painting Exhibit mounting"
 	desc = "For art pieces deemed too subversive or too illegal to be shared outside of curators."
 	desc_with_canvas = "A painting hung away from lesser minds."
 	persistence_id = PAINTING_ID_LIBRARY_PRIVATE
 	buildable_sign = FALSE
 
 /obj/structure/sign/painting/large/library
-	name = "\improper Large Painting Exhibit mounting"
+	name = "Large Painting Exhibit mounting"
 	desc = "For the bulkier art pieces, hand-picked by the curator."
 	desc_with_canvas = "A curated, large piece of art (or \"art\"). Hopefully the price of the canvas was worth it."
 	persistence_id = PAINTING_ID_LIBRARY_LARGE
 	buildable_sign = FALSE
 
 /obj/structure/sign/painting/large/library_private
-	name = "\improper Private Painting Exhibit mounting"
+	name = "Private Painting Exhibit mounting"
 	desc = "For the privier and less tasteful compositions that oughtn't to be shown in a parlor nor to the masses."
 	desc_with_canvas = "A painting that oughn't to be shown to the less open-minded commoners."
 	persistence_id = PAINTING_ID_LIBRARY_LARGE_PRIVATE

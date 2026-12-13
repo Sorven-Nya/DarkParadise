@@ -4,9 +4,21 @@
 	tts_seed = "Gman"
 	var/host_resisting = FALSE
 
-/mob/living/captive_brain/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
+/mob/living/captive_brain/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
 	if(client)
-		if(check_mute(client.ckey, MUTE_IC))
+		if(check_mute(client.account_ckey, MUTE_IC))
 			to_chat(src, span_warning("Вы не можете говорить в IC (muted)."))
 			return
 
@@ -30,14 +42,11 @@
 			if(M.mind && isobserver(M))
 				to_chat(M, "<i>Thought-speech, <b>[src]</b> -> <b>[B.truename]:</b> [message]</i>")
 
-/mob/living/captive_brain/say_understands(mob/other, datum/language/speaking = null)
-	var/mob/living/simple_animal/borer/B = loc
-
-	if(!istype(B))
-		. = FALSE
-		CRASH("Trapped mind found without a borer!")
-
-	return B.host.say_understands(other, speaking)
+/mob/living/captive_brain/has_language(language, flags_to_check)
+	var/mob/living/simple_animal/borer/borer = loc
+	if(!istype(borer) || !borer.host)
+		return ..()
+	return borer.host.has_language(language, flags_to_check)
 
 /mob/living/captive_brain/resist()
 	var/mob/living/simple_animal/borer/B = loc
@@ -137,9 +146,6 @@
 	var/datum/action/innate/borer/sneak_mode/sneak_mode_action = new
 	var/datum/action/innate/borer/focus_menu/focus_menu_action = new
 
-	var/obj/effect/proc_holder/spell/borer_infest/infest_spell = new
-	var/obj/effect/proc_holder/spell/borer_dominate/dominate_spell = new
-
 /mob/living/simple_animal/borer/get_ru_names()
 	return alist(
 		NOMINATIVE = "мозговой червь",
@@ -155,7 +161,7 @@
 	. = ..()
 	remove_from_all_data_huds()
 	generation = gen
-	add_language(LANGUAGE_HIVE_BORER)
+	ADD_TRAIT(src, TRAIT_BORER_HIVEMIND, INNATE_TRAIT)
 	notify_ghosts("Мозговой червь появился в [get_area(src)]!", enter_link = "<a href=byond://?src=[UID()];ghostjoin=1>(Click to enter)</a>", source = src, action = NOTIFY_ATTACK)
 	real_name = "Мозговой червь [rand(1000,9999)]"
 	truename = "[borer_names[min(generation, length(borer_names))]] [rand(1000,9999)]"
@@ -164,6 +170,7 @@
 /mob/living/simple_animal/borer/Destroy()
 	detach()
 	host = null
+	QDEL_NULL(antag_datum)
 	return ..()
 
 /mob/living/simple_animal/borer/death(gibbed)
@@ -216,11 +223,23 @@
 	status_tab_data[++status_tab_data.len] = list("Rank", antag_datum.borer_rank?.rankname)
 	status_tab_data[++status_tab_data.len] = list("Evolution points", antag_datum.evo_points)
 
-/mob/living/simple_animal/borer/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
-	var/list/message_pieces = parse_languages(message)
-
-	for(var/datum/multilingual_say_piece/S in message_pieces)
-		if(S.speaking != GLOB.all_languages[LANGUAGE_HIVE_BORER] && loc == host && !talk_inside_host)
+/mob/living/simple_animal/borer/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
+	if(loc == host && !talk_inside_host)
+		var/list/prefix_mods = list()
+		get_message_mods(message, prefix_mods)
+		if(!istype(SSradio.get_available_say_mode(src, prefix_mods[RADIO_KEY]), /datum/saymode/hivemind/borer))
 			Communicate(message)
 			return
 
@@ -258,10 +277,7 @@
 		to_chat(src, span_changeling("<i>[truename] [say_string]:</i> [sended_message]"))
 		talk_to_borer_action.Grant(host)
 
-/mob/living/simple_animal/borer/verb/toggle_silence_inside_host()
-	set name = "Говорить носителю"
-	set category = VERB_CATEGORY_BORER
-	set desc = "Toggle whether you will be able to say audible messages while inside your host."
+GAME_VERB_DESC(/mob/living/simple_animal/borer, toggle_silence_inside_host, "Разрешить говорить носителю", "Toggle whether you will be able to say audible messages while inside your host.", VERB_CATEGORY_BORER)
 
 	if(talk_inside_host)
 		to_chat(src, span_notice("Теперь вы будете говорить в сознание носителя."))
@@ -327,7 +343,7 @@
 
 		if(!stat && host.stat != DEAD)
 
-			if(host.reagents.has_reagent("sugar"))
+			if(host.reagents.has_reagent(/datum/reagent/consumable/sugar))
 
 				if(!docile)
 
@@ -397,7 +413,7 @@
 	content += "<table>"
 
 	for(var/datum/reagent/reagent as anything in subtypesof(/datum/reagent))
-		if(!LAZYIN(GLOB.borer_reagents, reagent.id) || !reagent.name)
+		if(!LAZYIN(GLOB.borer_reagents, reagent) || !reagent.name)
 			continue
 
 		content += "<tr><td><a class='chem-select' href='byond://?_src_=[UID()];src=[UID()];borer_use_chem=[reagent]'>[reagent.name] ([initial(reagent.chemuse)])</a><p>[reagent.chemdesc ? initial(reagent.chemdesc) : initial(reagent.description)]</p></td></tr>"
@@ -435,7 +451,7 @@
 			return
 
 		to_chat(src, span_userdanger("Вы впрыскиваете [reagent.name] из своих резервуаров в кровь [host]."))
-		host.reagents.add_reagent(reagent.id, reagent.quantity)
+		host.reagents.add_reagent(reagent.type, reagent.quantity)
 		chemicals -= reagent.chemuse
 		add_attack_logs(src, host, "injected [reagent.name]")
 
@@ -799,15 +815,16 @@
 	toggle_hide_action.Remove(src)
 
 /mob/living/simple_animal/borer/proc/GrantBorerSpells()
-	mind.AddSpell(infest_spell)
-	mind.AddSpell(dominate_spell)
+	AddSpell(new /datum/action/cooldown/spell/pointed/borer_infest)
+	AddSpell(new /datum/action/cooldown/spell/pointed/borer_dominate)
 
 /mob/living/simple_animal/borer/proc/RemoveBorerSpells()
-	mind.deactivate_spell(infest_spell)
-	mind.deactivate_spell(dominate_spell)
+	RemoveSpell(/datum/action/cooldown/spell/pointed/borer_infest)
+	RemoveSpell(/datum/action/cooldown/spell/pointed/borer_dominate)
 
 /mob/living/simple_animal/borer/proc/GrantInfestActions()
-	mind?.AddSpell(new /obj/effect/proc_holder/spell/borer_force_say)
+	var/datum/action/cooldown/spell/borer_force_say/say_spell = new
+	AddSpell(say_spell)
 	talk_to_host_action.Grant(src)
 	leave_body_action.Grant(src)
 	take_control_action.Grant(src)
@@ -816,7 +833,9 @@
 	torment_action.Grant(src)
 
 /mob/living/simple_animal/borer/proc/RemoveInfestActions()
-	mind?.RemoveSpell(/obj/effect/proc_holder/spell/borer_force_say)
+	var/datum/action/cooldown/spell/borer_force_say/say_spell = locate() in actions
+	RemoveSpell(say_spell)
+	qdel(say_spell)
 	talk_to_host_action.Remove(src)
 	take_control_action.Remove(src)
 	leave_body_action.Remove(src)

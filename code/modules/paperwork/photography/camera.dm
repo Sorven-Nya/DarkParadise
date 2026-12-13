@@ -67,7 +67,7 @@
 	item_state = on ? item_on : item_off
 
 /obj/item/camera/click_alt(mob/user)
-	if(!issilicon(user) && (user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))) // silicons have inbuilt cameras, that' why unique check here
+	if(!issilicon(user) && (user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))) // silicons have inbuilt cameras, that' why unique check here
 		return
 
 	var/new_picture_size = tgui_input_list(user, "Photo Size", "Pick a size of resulting photo.", list(1,3,5,7))
@@ -77,7 +77,7 @@
 	return CLICK_ACTION_SUCCESS
 
 /obj/item/camera/AltShiftClick(mob/user)
-	if(!issilicon(usr) && (usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED)))
+	if(!issilicon(usr) && (usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED)))
 		return
 
 	flashing_lights = !flashing_lights
@@ -221,6 +221,13 @@
 	ic.Blend(small_img,ICON_OVERLAY, 10, 13)
 	pc.Blend(tiny_img,ICON_OVERLAY, 12, 19)
 
+	var/list/mobs_seen = list()
+	for(var/turf/photographed as anything in turfs)
+		for(var/mob/living/subject in photographed)
+			if(subject.stat == DEAD || subject.invisibility)
+				continue
+			mobs_seen |= subject.UID()
+
 	var/datum/picture/P = new()
 	if(istype(src,/obj/item/camera/digital) && ishuman(user))
 		P.fields["name"] = tgui_input_text(user, "Name photo:", "Photo")
@@ -237,6 +244,7 @@
 	P.fields["size"] = picture_size
 	P.fields["log"] = logs
 	P.fields["blueprints"] = have_blueprints
+	P.fields["mobs_seen"] = mobs_seen
 
 	return P
 

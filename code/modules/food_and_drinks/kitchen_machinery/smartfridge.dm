@@ -36,10 +36,14 @@
 	var/list/accepted_items_typecache
 	/// Associative list (/obj/item => /number) representing the items the fridge should initially contain.
 	var/list/starting_items
+	var/fridge_circuit = /obj/item/circuitboard/smartfridge
+	var/starting_matter_bins = 1
 	/// Overlay used to visualize contents for default smartfringe.
 	var/contents_overlay = "smartfridge"
 	/// Overlay used to visualize broken status.
 	var/broken_overlay = "smartfridge_broken"
+	/// Icon state prefix for the overlays. Null = icon_state, which lets a subtype keep its own base spritr.
+	var/status_overlay
 	/// Additional overlay on top, like hazard symbol for smartfringe in virology.
 	var/icon_addon
 	/// Used to calculate smartfridge fullness while updating overlays.
@@ -69,10 +73,13 @@
 	reagents.set_reacting(FALSE)
 	// Components
 	component_parts = list()
-	var/obj/item/circuitboard/smartfridge/board = new(null)
-	board.set_type(null, type)
+	var/obj/item/circuitboard/board = new fridge_circuit(null)
+	if(istype(board, /obj/item/circuitboard/smartfridge))
+		var/obj/item/circuitboard/smartfridge/fridge_board = board
+		fridge_board.set_type(null, type)
 	component_parts += board
-	component_parts += new /obj/item/stock_parts/matter_bin(null)
+	for(var/i in 1 to starting_matter_bins)
+		component_parts += new /obj/item/stock_parts/matter_bin(null)
 	RefreshParts()
 	// Wires
 	if(is_secure)
@@ -87,6 +94,7 @@
 				var/obj/item/newitem = new typekey(src)
 				item_quants[newitem.declent_ru(NOMINATIVE)] += 1
 	update_icon(UPDATE_OVERLAYS)
+	ADD_TRAIT(src, TRAIT_LOGISTICS_COMPATIBLE, INNATE_TRAIT)
 	// Accepted items
 	accepted_items_typecache = typecacheof(list(
 		/obj/item/reagent_containers/food/snacks/grown,
@@ -94,11 +102,73 @@
 		/obj/item/grown,
 		/obj/item/slimepotion,
 	))
+	register_context()
+
+/obj/machinery/smartfridge/add_context(atom/source, list/context, obj/item/held_item, mob/user)
+	. = ..()
+	if(istype(held_item, /obj/item/storage/bag) || istype(held_item, /obj/item/storage/box))
+		context[SCREENTIP_CONTEXT_RMB] = "Загрузить из контейнера"
+	if(accept_check(held_item))
+		context[SCREENTIP_CONTEXT_LMB] = "Загрузить"
+	return CONTEXTUAL_SCREENTIP_SET
 
 /obj/machinery/smartfridge/RefreshParts()
 	max_n_of_items = 0
 	for(var/obj/item/stock_parts/matter_bin/B in component_parts)
 		max_n_of_items += 1500 * B.rating
+
+/obj/machinery/smartfridge/proc/get_stored_item_count()
+	var/stored_count = 0
+	for(var/obj/item/item in contents)
+		if(item in component_parts)
+			continue
+		stored_count++
+	return stored_count
+
+/obj/machinery/smartfridge/proc/is_storage_item(obj/item/item)
+	return item && !(item in component_parts)
+
+/obj/machinery/smartfridge/proc/get_display_quantity(item_name)
+	var/quantity = 0
+	for(var/obj/item/item in contents)
+		if(!is_storage_item(item))
+			continue
+		if(item.declent_ru(NOMINATIVE) != item_name)
+			continue
+		quantity += logistics_item_units(item)
+	return quantity
+
+/obj/machinery/smartfridge/proc/vend_units(item_name, amount, mob/user)
+	if(amount <= 0 || !item_name)
+		return FALSE
+	var/remaining = amount
+	var/try_hands = amount == 1 && user && Adjacent(user) && !issilicon(user)
+	var/turf/drop_loc = get_turf(src)
+	for(var/obj/item/item in contents)
+		if(remaining <= 0)
+			break
+		if(item.declent_ru(NOMINATIVE) != item_name)
+			continue
+		var/units = logistics_item_units(item)
+		var/take = min(units, remaining)
+		if(take <= 0)
+			continue
+		var/obj/item/given = item
+		if(isstack(item) && take < units)
+			var/obj/item/stack/stack = item
+			given = stack.split(null, take)
+		else
+			item_quants[item_name] = max((item_quants[item_name] || 0) - 1, 0)
+		given.forceMove(drop_loc)
+		adjust_item_drop_location(given)
+		if(try_hands)
+			user.put_in_hands(given, ignore_anim = FALSE)
+			try_hands = FALSE
+		remaining -= take
+	if(remaining < amount)
+		update_icon(UPDATE_OVERLAYS)
+		return TRUE
+	return FALSE
 
 /obj/machinery/smartfridge/Destroy()
 	SStgui.close_uis(wires)
@@ -117,7 +187,6 @@
 
 /obj/machinery/smartfridge/extinguish_light(force = FALSE)
 	set_light_on(FALSE)
-	underlays.Cut()
 
 /obj/machinery/smartfridge/obj_break(damage_flag)
 	..()
@@ -135,10 +204,11 @@
 /obj/machinery/smartfridge/update_overlays()
 	. = ..()
 	underlays.Cut()
+	var/status_state = status_overlay || icon_state
 	if(panel_open)
-		. += "[icon_state]_panel"
+		. += "[status_state]_panel"
 	if(stat & (BROKEN|NOPOWER))
-		. += "[icon_state]_off"
+		. += "[status_state]_off"
 		if(icon_addon)
 			. += "[icon_addon]"
 		if(stat & BROKEN)
@@ -151,7 +221,7 @@
 	if(icon_addon)
 		. += "[icon_addon]"
 	if(icon_lightmask && light)
-		underlays += emissive_appearance(icon, "[icon_lightmask]_lightmask", src)
+		. += emissive_appearance(icon, "[icon_lightmask]_lightmask", src)
 
 /obj/machinery/smartfridge/proc/update_fridge_contents()
 	switch(length(contents))
@@ -163,6 +233,12 @@
 			fill_level = 2
 		if(76 to INFINITY)
 			fill_level = 3
+
+/obj/machinery/smartfridge/logistics
+
+/obj/machinery/smartfridge/logistics/Initialize(mapload)
+	. = ..()
+	install_logistics_interface(LOGISTICS_MODE_RECEIVE)
 
 //// broken smartfridge for decorations
 /obj/machinery/smartfridge/broken
@@ -226,8 +302,12 @@
 		update_icon(UPDATE_OVERLAYS)
 		return ATTACK_CHAIN_BLOCKED_ALL
 
-	if(istype(I, /obj/item/storage/bag) || istype(I, /obj/item/storage/box))
-		var/obj/item/storage/storage = I
+	balloon_alert(user, "не подходит!")
+	return ATTACK_CHAIN_PROCEED
+
+/obj/machinery/smartfridge/item_interaction_secondary(mob/living/user, obj/item/tool, list/modifiers)
+	if(istype(tool, /obj/item/storage/bag) || istype(tool, /obj/item/storage/box))
+		var/obj/item/storage/storage = tool
 		var/items_loaded = 0
 		for(var/obj/item/thing as anything in storage.contents)
 			if(load(thing, user))
@@ -243,11 +323,9 @@
 			update_icon(UPDATE_OVERLAYS)
 		var/failed = length(storage.contents)
 		if(failed)
-			to_chat(user, span_notice("[failed] предмет[DECL_CREDIT(failed)] не был[declension_ru(failed, "", "и", "и")] загружен[declension_ru(failed, "", "ы", "ы")]."))
-		return ATTACK_CHAIN_PROCEED_SUCCESS
-
-	balloon_alert(user, "не подходит!")
-	return ATTACK_CHAIN_PROCEED
+			to_chat(user, span_notice("[failed] предмет[DECL_0_A_OV(failed)] не был[DECL_0_I_I(failed)] загружен[DECL_0_Y_Y(failed)]."))
+		return ITEM_INTERACT_SUCCESS
+	return ..()
 
 /obj/machinery/smartfridge/attack_ghost(mob/user)
 	return attack_hand(user)
@@ -262,7 +340,7 @@
 
 //Drag pill bottle to fridge to empty it into the fridge
 /obj/machinery/smartfridge/mouse_drop_receive(obj/over_object, mob/user, params)
-	if(!ishuman(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!ishuman(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(!istype(over_object, /obj/item/storage/pill_bottle)) //Only pill bottles, please
 		return
@@ -289,7 +367,7 @@
 		update_icon(UPDATE_OVERLAYS)
 	var/failed = length(P.contents)
 	if(failed)
-		to_chat(user, span_notice("[failed] предмет[DECL_CREDIT(failed)] не был[declension_ru(failed, "", "и", "и")] загружен[declension_ru(failed, "", "ы", "ы")]."))
+		to_chat(user, span_notice("[failed] предмет[DECL_0_A_OV(failed)] не был[DECL_0_I_I(failed)] загружен[DECL_0_Y_Y(failed)]."))
 
 /obj/machinery/smartfridge/ui_interact(mob/user, datum/tgui/ui = null)
 	user.set_machine(src)
@@ -306,13 +384,18 @@
 	data["secure"] = is_secure
 	data["can_dry"] = can_dry
 	data["drying"] = drying
+	data["logistics_enabled"] = logistics_board_installed()
+
+	var/list/quantities = list()
+	for(var/obj/item/stored in contents)
+		quantities[stored.declent_ru(NOMINATIVE)] += logistics_item_units(stored)
 
 	var/list/items = list()
 	for(var/i in 1 to length(item_quants))
 		var/K = item_quants[i]
 		var/count = item_quants[K]
 		if(count > 0)
-			items.Add(list(list("display_name" = html_encode(capitalize(K)), "vend" = i, "quantity" = count)))
+			items.Add(list(list("display_name" = html_encode(capitalize(K)), "vend" = i, "quantity" = quantities[K])))
 
 	if(length(items))
 		data["contents"] = items
@@ -329,9 +412,12 @@
 
 	add_fingerprint(user)
 
+	if(try_logistics_ui_act(action, user))
+		return
+
 	switch(action)
 		if("vend")
-			if(is_secure && !emagged && scan_id && !allowed(usr)) //secure fridge check
+			if(is_secure && !(obj_flags & EMAGGED) && scan_id && !allowed(usr)) //secure fridge check
 				to_chat(usr, span_warning("Отказано в доступе."))
 				return FALSE
 
@@ -343,29 +429,9 @@
 			var/count = item_quants[K]
 			if(count == 0) // Sanity check, there are probably ways to press the button when it shouldn't be possible.
 				return FALSE
-
-			item_quants[K] = max(count - amount, 0)
-
-			var/i = amount
-			if(i <= 0)
+			if(amount <= 0)
 				return
-			if(i == 1 && Adjacent(user) && !issilicon(user))
-				for(var/obj/O in contents)
-					if(O.declent_ru(NOMINATIVE) == K)
-						O.forceMove(get_turf(src))
-						adjust_item_drop_location(O)
-						user.put_in_hands(O, ignore_anim = FALSE)
-						update_icon(UPDATE_OVERLAYS)
-						break
-			else
-				for(var/obj/O in contents)
-					if(O.declent_ru(NOMINATIVE) == K)
-						O.forceMove(loc)
-						adjust_item_drop_location(O)
-						update_icon(UPDATE_OVERLAYS)
-						i--
-						if(i <= 0)
-							return TRUE
+			vend_units(K, amount, user)
 
 /**
  * Tries to load an item if it is accepted by [/obj/machinery/smartfridge/proc/accept_check].
@@ -378,7 +444,7 @@
 	if(!accept_check(I))
 		return FALSE
 
-	if(length(contents) >= max_n_of_items)
+	if(get_stored_item_count() >= max_n_of_items)
 		balloon_alert(user, "хранилище переполнено!")
 		return FALSE
 
@@ -466,15 +532,20 @@
 /obj/machinery/smartfridge/secure
 	is_secure = TRUE
 
-/obj/machinery/smartfridge/secure/emag_act(mob/user)
-	emagged = TRUE
+/obj/machinery/smartfridge/secure/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
 	if(user)
 		balloon_alert(user, "механизм блокировки взломан!")
+	return TRUE
 
 /obj/machinery/smartfridge/secure/emp_act(severity)
-	if(!emagged && prob(40 / severity))
+	. = ..()
+	if(!(obj_flags & EMAGGED) && prob(40 / severity))
 		playsound(loc, 'sound/effects/sparks4.ogg', 60, TRUE)
-		emagged = TRUE
+		obj_flags |= EMAGGED
 
 /**
  * # Seed Storage
@@ -507,7 +578,6 @@
 /obj/machinery/smartfridge/seeds/update_overlays()
 	. = list()
 
-	underlays.Cut()
 
 	if(panel_open)
 		. += "[base_icon_state]_panel"
@@ -519,10 +589,10 @@
 
 	if(stat & BROKEN)
 		. += "[base_icon_state]_broken"
-		underlays += emissive_appearance(icon, "[base_icon_state]_broken_lightmask", src)
+		. += emissive_appearance(icon, "[base_icon_state]_broken_lightmask", src)
 	else
 		. += base_icon_state
-		underlays += emissive_appearance(icon, "[base_icon_state]_lightmask", src)
+		. += emissive_appearance(icon, "[base_icon_state]_lightmask", src)
 
 /**
  * # Refrigerated Medicine Storage
@@ -546,7 +616,7 @@
 /obj/machinery/smartfridge/medbay/Initialize(mapload)
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
-		/obj/item/reagent_containers/glass,
+		/obj/item/reagent_containers/cup,
 		/obj/item/reagent_containers/iv_bag,
 		/obj/item/reagent_containers/applicator,
 		/obj/item/storage/pill_bottle,
@@ -556,6 +626,12 @@
 /obj/machinery/smartfridge/medbay/syndie
 	icon_state = "smartfridge-syndie"
 	contents_overlay = "smartfridge-syndie"
+
+/obj/machinery/smartfridge/medbay/logistics
+
+/obj/machinery/smartfridge/medbay/logistics/Initialize(mapload)
+	. = ..()
+	install_logistics_interface(LOGISTICS_MODE_RECEIVE)
 
 /**
  * # Slime Extract Storage
@@ -600,7 +676,7 @@
 /obj/machinery/smartfridge/secure/medbay/Initialize(mapload)
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
-		/obj/item/reagent_containers/glass,
+		/obj/item/reagent_containers/cup,
 		/obj/item/reagent_containers/iv_bag,
 		/obj/item/reagent_containers/applicator,
 		/obj/item/storage/pill_bottle,
@@ -640,11 +716,13 @@
 		/obj/item/reagent_containers/iv_bag/blood/diona = 4,
 		/obj/item/reagent_containers/iv_bag/blood/wryn = 4,
 		/obj/item/reagent_containers/iv_bag/blood/nian = 4,
+		/obj/item/reagent_containers/iv_bag/blood/resomi = 4,
+		/obj/item/reagent_containers/iv_bag/blood/trottine = 4,
 		/obj/item/reagent_containers/iv_bag/bloodsynthetic/nitrogenis = 4,
 	)
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
-		/obj/item/reagent_containers/glass,
+		/obj/item/reagent_containers/cup,
 		/obj/item/reagent_containers/iv_bag,
 		/obj/item/reagent_containers/applicator,
 		/obj/item/storage/pill_bottle,
@@ -692,8 +770,8 @@
 	starting_items = list(
 		/obj/item/reagent_containers/food/pill/epinephrine = 12,
 		/obj/item/reagent_containers/food/pill/charcoal = 5,
-		/obj/item/reagent_containers/glass/bottle/epinephrine = 1,
-		/obj/item/reagent_containers/glass/bottle/charcoal = 1,
+		/obj/item/reagent_containers/cup/bottle/epinephrine = 1,
+		/obj/item/reagent_containers/cup/bottle/charcoal = 1,
 	)
 	. = ..()
 
@@ -768,7 +846,6 @@
 
 /obj/machinery/smartfridge/disks/update_overlays()
 	. = list()
-	underlays.Cut()
 	if(panel_open)
 		. += "[base_icon_state]_panel"
 	if(stat & (BROKEN|NOPOWER))
@@ -777,7 +854,7 @@
 		return
 	. += "[base_icon_state]"
 	if(icon_lightmask && light)
-		underlays += emissive_appearance(icon, "[icon_lightmask]_lightmask", src)
+		. += emissive_appearance(icon, "[icon_lightmask]_lightmask", src)
 
 /**
  * # Smart Virus Storage
@@ -805,8 +882,8 @@
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
 		/obj/item/reagent_containers/syringe,
-		/obj/item/reagent_containers/glass/bottle,
-		/obj/item/reagent_containers/glass/beaker,
+		/obj/item/reagent_containers/cup/bottle,
+		/obj/item/reagent_containers/cup/beaker,
 	))
 
 /**
@@ -820,13 +897,13 @@
 /obj/machinery/smartfridge/secure/chemistry/virology/preloaded/Initialize(mapload)
 	starting_items = list(
 		/obj/item/reagent_containers/syringe/antiviral = 4,
-		/obj/item/reagent_containers/glass/bottle/cold = 1,
-		/obj/item/reagent_containers/glass/bottle/flu = 1,
-		/obj/item/reagent_containers/glass/bottle/sneezing = 1,
-		/obj/item/reagent_containers/glass/bottle/cough = 1,
-		/obj/item/reagent_containers/glass/bottle/mutagen = 1,
-		/obj/item/reagent_containers/glass/bottle/plasma = 1,
-		/obj/item/reagent_containers/glass/bottle/diphenhydramine = 1,
+		/obj/item/reagent_containers/cup/bottle/cold = 1,
+		/obj/item/reagent_containers/cup/bottle/flu = 1,
+		/obj/item/reagent_containers/cup/bottle/sneezing = 1,
+		/obj/item/reagent_containers/cup/bottle/cough = 1,
+		/obj/item/reagent_containers/cup/bottle/mutagen = 1,
+		/obj/item/reagent_containers/cup/bottle/plasma = 1,
+		/obj/item/reagent_containers/cup/bottle/diphenhydramine = 1,
 	)
 	. = ..()
 
@@ -862,9 +939,9 @@
 /obj/machinery/smartfridge/drinks/Initialize(mapload)
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
-		/obj/item/reagent_containers/glass,
-		/obj/item/reagent_containers/food/drinks,
-		/obj/item/reagent_containers/food/condiment,
+		/obj/item/reagent_containers/cup,
+		/obj/item/reagent_containers/cup/glass,
+		/obj/item/reagent_containers/condiment,
 	))
 
 /**
@@ -889,11 +966,17 @@
 /obj/machinery/smartfridge/dish/Initialize(mapload)
 	. = ..()
 	accepted_items_typecache = typecacheof(list(
-		/obj/item/reagent_containers/food/condiment,
+		/obj/item/reagent_containers/condiment,
 		/obj/item/kitchen,
-		/obj/item/reagent_containers/glass,
+		/obj/item/reagent_containers/cup,
 		/obj/item/reagent_containers/food,
 	))
+
+/obj/machinery/smartfridge/dish/logistics
+
+/obj/machinery/smartfridge/dish/logistics/Initialize(mapload)
+	. = ..()
+	install_logistics_interface(LOGISTICS_MODE_RECEIVE)
 
 /**
  * # Drying Rack
@@ -1079,3 +1162,6 @@
 	new /obj/item/stack/sheet/wood(loc, 2)
 	new /obj/item/stack/sheet/sinew(loc, 1)
 	..()
+
+/obj/machinery/smartfridge/create_logistics_adapter()
+	return new /datum/logistics_adapter/smartfridge(src)

@@ -21,6 +21,7 @@
 /obj/machinery/recycler/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/material_container, list(MAT_METAL, MAT_GLASS, MAT_PLASMA, MAT_SILVER, MAT_GOLD, MAT_DIAMOND, MAT_URANIUM, MAT_BANANIUM, MAT_TRANQUILLITE, MAT_TITANIUM, MAT_PLASTIC, MAT_BLUESPACE), 0, TRUE, null, null, null, TRUE)
+	AddElement(/datum/element/simple_rotation)
 	component_parts = list()
 	component_parts += new /obj/item/circuitboard/recycler(null)
 	component_parts += new /obj/item/stock_parts/matter_bin(null)
@@ -44,7 +45,7 @@
 	. = ..()
 	. += "<span class='notice'>The power light is [(stat & NOPOWER) ? "<b>off</b>" : "<b>on</b>"]."
 	. += "The operation light is [emergency_mode ? "<b>off</b>. [src] has detected a forbidden object with its sensors, and has shut down temporarily." : "<b>on</b>. [src] is active."]"
-	. += "The safety sensor light is [emagged ? "<b>off</b>!" : "<b>on</b>."]</span>"
+	. += "The safety sensor light is [(obj_flags & EMAGGED) ? "<b>off</b>!" : "<b>on</b>."]</span>"
 
 /obj/machinery/recycler/power_change(forced = FALSE)
 	if(!..())
@@ -70,16 +71,18 @@
 	if(default_unfasten_wrench(user, I))
 		return TRUE
 
-/obj/machinery/recycler/emag_act(mob/user)
-	if(!emagged)
-		emagged = 1
-		if(emergency_mode)
-			emergency_mode = FALSE
-			update_icon(UPDATE_ICON_STATE)
-		playsound(src, SFX_SPARKS, 75, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
-		if(user)
-			to_chat(user, span_notice("You use the cryptographic sequencer on the [name]."))
-		add_attack_logs(user, src, "emagged")
+/obj/machinery/recycler/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	if(emergency_mode)
+		emergency_mode = FALSE
+		update_icon(UPDATE_ICON_STATE)
+	playsound(src, SFX_SPARKS, 75, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	if(user)
+		to_chat(user, span_notice("You use the cryptographic sequencer on the [name]."))
+	return TRUE
 
 /obj/machinery/recycler/update_icon_state()
 	var/is_powered = !(stat & (BROKEN|NOPOWER))
@@ -106,7 +109,7 @@
 		if(QDELETED(AM))
 			continue
 		else if(isliving(AM))
-			if(emagged)
+			if(obj_flags & EMAGGED)
 				crush_living(AM)
 			else
 				emergency_stop(AM)
@@ -175,48 +178,32 @@
 	// Instantly lie down, also go unconscious from the pain, before you die.
 	target.Paralyse(10 SECONDS)
 
-	// For admin fun, var edit emagged to 2.
-	if(gib || emagged == 2)
-		target.gib()
-	else if(emagged == 1)
+	if(obj_flags & EMAGGED)
+		if(gib)
+			target.gib()
+			return
 		target.adjustBruteLoss(crush_damage)
 
-/obj/machinery/recycler/verb/rotate()
-	set name = "Повернуть по часовой"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-
-	var/mob/living/user = usr
-
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
-		return
+/obj/machinery/recycler/click_alt(mob/user)
 	if(anchored)
 		to_chat(usr, "[src] is fastened to the floor!")
-		return 0
+		return
 	eat_dir = turn(eat_dir, 270)
 	to_chat(user, span_notice("[src] will now accept items from [dir2text(eat_dir)]."))
-	return 1
+	return CLICK_ACTION_SUCCESS
 
-/obj/machinery/recycler/verb/rotateccw()
-	set name = "Повернуть против часовой"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-
-	var/mob/living/user = usr
-
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
-		return
+/obj/machinery/recycler/AltShiftClick(mob/user)
 	if(anchored)
 		to_chat(usr, "[src] is fastened to the floor!")
-		return 0
+		return
 	eat_dir = turn(eat_dir, 90)
 	to_chat(user, span_notice("[src] will now accept items from [dir2text(eat_dir)]."))
-	return 1
+	return CLICK_ACTION_SUCCESS
 
 /obj/machinery/recycler/deathtrap
 	name = "dangerous old crusher"
-	emagged = 1
 	crush_damage = 120
+	obj_flags = parent_type::obj_flags|EMAGGED
 
 /obj/item/paper/recycler
 	name = "paper - 'garbage duty instructions'"

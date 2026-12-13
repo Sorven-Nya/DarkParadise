@@ -143,7 +143,7 @@
 		loadout = loadouts[1]
 
 	var/mob/living/carbon/human/new_player = new(loc)
-	observer.client?.prefs.copy_to(new_player)
+	observer.client?.prefs.apply_prefs_to(new_player)
 	new_player.UpdateAppearance()
 	new_player.add_traits(list(TRAIT_TEMPORARY_BODY), INNATE_TRAIT)
 	if(observer.mind)
@@ -159,9 +159,6 @@
 	var/list/datum/deathmatch_modifier/our_target = GLOB.deathmatch_game.modifiers
 	for(var/datum/deathmatch_modifier/modifier as anything in modifiers)
 		our_target[modifier].apply(new_player, src)
-
-	ADD_TRAIT(new_player.mind, TRAIT_HAS_ANTAG_SKILLS, UNIQUE_TRAIT_SOURCE(src))
-	new_player.mind.recalculate_skills()
 
 	// register death handling.
 	register_player_signals(new_player)
@@ -204,7 +201,7 @@
 		loser.ghostize()
 		qdel(loser)
 	var/list/datum/deathmatch_modifier/our_target = GLOB.deathmatch_game.modifiers
-	for(var/datum/deathmatch_modifier/modifier in modifiers)
+	for(var/datum/deathmatch_modifier/modifier as anything in modifiers)
 		our_target[modifier].on_end_game(src)
 
 	clear_reservation()

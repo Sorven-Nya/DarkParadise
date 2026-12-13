@@ -10,7 +10,7 @@
 	var/list/possible_appearances = list("Assistant", "Clown", "Mime",
 		"Traitor", "Nuke Op", "Cultist", "Clockwork Cultist", "Revolutionary", "Wizard", "Shadowling", "Xenomorph", "Swarmer",
 		"Deathsquad Officer", "Ian", "Slaughter Demon",
-		"Laughter Demon", "Xenomorph Maid", "Security Officer", "Terror Spider")
+		"Laughter Demon", "Xenomorph Maid", "Security Officer", "Terror Spider", "Zombie")
 	var/pushed_over = FALSE //If the cutout is pushed over and has to be righted
 	var/deceptive = FALSE //If the cutout actually appears as what it portray and not a discolored version
 	var/lastattacker = null
@@ -83,7 +83,7 @@
 		push_over()
 
 /obj/item/twohanded/cardboard_cutout/bullet_act(obj/projectile/P)
-	visible_message(span_danger("[src] is hit by [P]!"), projectile_message = TRUE)
+	visible_message(span_danger("[src] is hit by [P]!"))
 	playsound(src, 'sound/weapons/slice.ogg', 50, TRUE)
 	if(prob(P.damage))
 		push_over()
@@ -108,8 +108,7 @@
 		return
 	if(!new_appearance || !crayon)
 		return
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!do_after(user, 1 SECONDS * construction_mod, src, DEFAULT_DOAFTER_IGNORE|DA_IGNORE_HELD_ITEM))
+	if(!do_after(user, 1 SECONDS, src, DEFAULT_DOAFTER_IGNORE|DA_IGNORE_HELD_ITEM))
 		return
 	user.visible_message(span_notice("[user] gives [src] a new look."), span_notice("Voila! You give [src] a new look."))
 	alpha = 255
@@ -199,6 +198,10 @@
 			name = "Gray Terror Spider"
 			desc = "A cardboard cutout of a terror spider."
 			icon_state = "cutout_terror"
+		if("Zombie")
+			name = "[pick(GLOB.first_names_male)] [pick(GLOB.last_names_male)]"
+			desc = "A cardboard cutout of a zombie."
+			icon_state = "cutout_zombie"
 
 	return 1
 

@@ -1,5 +1,6 @@
 /// Natural blood regeneration size (units per 2 sec)
 #define BLOOD_REGENERATION 0.1
+#define HYPERMETABOLIC_BLOOD_DOUBLE_REGEN_PROB 50
 
 // Blood level damage constants
 /// Damage for blood volume from BLOOD_VOLUME_PALE to BLOOD_VOLUME_SAFE
@@ -81,9 +82,11 @@ SUBSYSTEM_DEF(blood)
 		return // death human can not restore blood
 	if(HAS_TRAIT(target, TRAIT_NO_BLOOD_RESTORE))
 		return // specific trait for disable restore blood
-	if(target.blood_volume >= BLOOD_VOLUME_NORMAL)
+	if(target.get_blood_volume(apply_modifiers = TRUE) >= BLOOD_VOLUME_NORMAL)
 		return // already max blood in body
 	var/regen_mod = calculate_reagents_regen_mod(target)
+	if(HAS_TRAIT(target, TRAIT_HYPERMETABOLIC_BLOOD) && prob(HYPERMETABOLIC_BLOOD_DOUBLE_REGEN_PROB))
+		regen_mod *= 2
 	target.AdjustBlood(BLOOD_REGENERATION * regen_mod)
 
 /datum/controller/subsystem/blood/proc/calculate_reagents_regen_mod(mob/living/carbon/human/target)
@@ -98,7 +101,7 @@ SUBSYSTEM_DEF(blood)
 	if(target.stat == DEAD)
 		return // dead humans can not have low blood effect
 
-	switch(target.blood_volume)
+	switch(target.get_blood_volume(apply_modifiers = TRUE))
 		if(BLOOD_VOLUME_PALE to BLOOD_VOLUME_SAFE)
 			target.adjust_blood_loss_damage(BLOOD_PALE_DAMAGE)
 
@@ -137,7 +140,7 @@ SUBSYSTEM_DEF(blood)
 		if(1 to BLOOD_VOLUME_SURVIVE)
 			if(!target.undergoing_cardiac_arrest())
 				target.set_heartattack(TRUE)
-			if(!target.incapacitated())
+			if(!target.incapacitated)
 				target.Stun(30 SECONDS)
 
 		if(-INFINITY to 1)
@@ -240,7 +243,7 @@ SUBSYSTEM_DEF(blood)
 	return mod
 
 /datum/controller/subsystem/blood/proc/get_bloodloss_speed_mod_by_volume(mob/living/carbon/human/target)
-	var/blood_volume_percent = clamp(target.blood_volume / BLOOD_VOLUME_NORMAL, 0, 1)
+	var/blood_volume_percent = clamp(target.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL, 0, 1)
 	return BLOODLOSS_SPEED_BY_VOLUME_MIN + (BLOODLOSS_SPEED_BY_VOLUME_MAX - BLOODLOSS_SPEED_BY_VOLUME_MIN) * blood_volume_percent
 
 /datum/controller/subsystem/blood/proc/get_bloodloss_speed_mod_by_temperature(mob/living/carbon/human/target)
@@ -260,6 +263,7 @@ SUBSYSTEM_DEF(blood)
 	new /obj/effect/temp_visual/dir_setting/bloodsplatter(get_turf(target), rand(0, 360), splatter_color)
 
 #undef BLOOD_REGENERATION
+#undef HYPERMETABOLIC_BLOOD_DOUBLE_REGEN_PROB
 #undef BLOOD_PALE_DAMAGE
 #undef BLOOD_OKAY_DAMAGE
 #undef BLOOD_BAD_DAMAGE

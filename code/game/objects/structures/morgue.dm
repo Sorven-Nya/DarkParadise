@@ -115,11 +115,10 @@
 
 /obj/structure/morgue/update_overlays()
 	. = ..()
-	underlays.Cut()
 
 	if(!connected)
 		. += "morgue_[status]"
-		underlays += emissive_appearance(icon, "morgue_[status]", src)
+		. += emissive_appearance(icon, "morgue_[status]", src)
 
 	if(name != initial(name))
 		. += "morgue_label"
@@ -185,7 +184,7 @@
 	return TRUE
 
 /obj/structure/morgue/relaymove(mob/user)
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	tray_toggle(user)
 
@@ -206,7 +205,7 @@
 	QDEL_NULL(connected)
 
 /obj/structure/morgue/container_resist_act(mob/living/carbon/user)
-	if(!iscarbon(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!iscarbon(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 
 	to_chat(user, span_alert("Вы пытаетесь вылезти из [declent_ru(GENITIVE)]..."))
@@ -294,7 +293,7 @@
 	if(!ismob(dropping) && !istype(dropping, /obj/structure/closet/body_bag))
 		return
 
-	if(!ismob(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!ismob(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(isliving(dropping))
@@ -392,7 +391,6 @@ GLOBAL_LIST_EMPTY(crematoriums)
 
 /obj/machinery/crematorium/update_overlays()
 	. = ..()
-	underlays.Cut()
 
 	if(connected)
 		return
@@ -401,7 +399,7 @@ GLOBAL_LIST_EMPTY(crematoriums)
 
 	if(cremating)
 		. += "crema_active"
-		underlays += emissive_appearance(icon, "crema_active_lightmask", src)
+		. += emissive_appearance(icon, "crema_active_lightmask", src)
 		return
 
 	if(length(contents))
@@ -499,12 +497,12 @@ GLOBAL_LIST_EMPTY(crematoriums)
 	QDEL_NULL(connected)
 
 /obj/machinery/crematorium/relaymove(mob/user)
-	if(cremating || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(cremating || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	tray_toggle(user)
 
 /obj/machinery/crematorium/container_resist_act(mob/living/carbon/user)
-	if(cremating || !iscarbon(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(cremating || !iscarbon(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	to_chat(user, span_alert("Вы пытаетесь вылезти из [declent_ru(GENITIVE)]..."))
 	tray_toggle(user)
@@ -513,14 +511,11 @@ GLOBAL_LIST_EMPTY(crematoriums)
 	if(user.stat == DEAD || !(user.sight & (SEEOBJS|SEEMOBS)))
 		user.overlay_fullscreen("remote_view", /atom/movable/screen/fullscreen/impaired, 2)
 
-/obj/machinery/crematorium/verb/cremate_verb()
-	set name = "Cremate"
-	set src in oview(1)
-
+GAME_VERB_SRC(/obj/machinery/crematorium, cremate_verb, oview(1), "Кремировать", VERB_CATEGORY_HIDDEN)
 	try_cremate(usr)
 
 /obj/machinery/crematorium/proc/try_cremate(mob/user)
-	if(user.incapacitated() || !isAI(user) && HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || !isAI(user) && HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(stat & NOPOWER)
@@ -712,7 +707,7 @@ GLOBAL_LIST_EMPTY(crematoriums)
 	if(!ismob(dropping) && !istype(dropping, /obj/structure/closet/body_bag))
 		return
 
-	if(!ismob(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!ismob(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(isliving(dropping))

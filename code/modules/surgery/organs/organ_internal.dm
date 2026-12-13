@@ -1,25 +1,59 @@
+#define ORGAN_ROTT_FILTER "organ_rott_overlay"
+#define ORGAN_ROTT_FILTER_PRIORITY 2
+
+GLOBAL_LIST_EMPTY(organ_rott_overlay_icons)
+
 /obj/item/organ/internal
 	origin_tech = "biotech=3"
 	force = 1
 	w_class = WEIGHT_CLASS_SMALL
-	/// Unique slot this organ occupies. See [combat.dm] for defines. DO NOT add slots with matching names to different zones - it will break internal_organs_slot list!
-	var/slot = NONE
-	/// Whether it shows up as an option to remove during surgery.
-	var/unremovable = FALSE
-	var/can_see_food = FALSE
-	/// Empty list == all species allowed
-	var/list/species_restrictions
 	light_system = OVERLAY_LIGHT
 	light_on = FALSE
 
 	lefthand_file = 'icons/mob/inhands/organ_lefthand.dmi'
 	righthand_file = 'icons/mob/inhands/organ_righthand.dmi'
+	/// Unique slot this organ occupies. See [combat.dm] for defines. DO NOT add slots with matching names to different zones - it will break internal_organs_slot list!
+	var/slot = NONE
+	var/list/organ_traits
+	/// Whether it shows up as an option to remove during surgery.
+	var/unremovable = FALSE
+	var/can_see_food = FALSE
+	/// Empty list == all species allowed
+	var/list/species_restrictions
+	/// The icon file for the augment that shows outside the mob, if any.
+	var/augment_icon = null
+	/// The icon state for the augment that shows outside the mob, if any.
+	var/augment_state = null
+	/// Does this organ have a extra render mechanic?
+	var/do_extra_render = FALSE
 
 /obj/item/organ/internal/Initialize(mapload)
 	. = ..()
 
 	if(iscarbon(loc))
 		insert(loc, ORGAN_MANIPULATION_INITIALIZE)
+
+	update_damage_overlay(0)
+
+/obj/item/organ/internal/update_damage_overlay(old_damage)
+	if(is_robotic() || !damage || !max_damage)
+		remove_filter(ORGAN_ROTT_FILTER)
+		return
+
+	if(damage == old_damage)
+		return
+
+	var/falpha = round(damage / max_damage * 255)
+	var/list/params = GLOB.organ_rott_overlay_icons["[falpha]"]
+
+	if(!params)
+		params = layering_filter(
+			icon = icon('icons/obj/surgery.dmi', "rotten_organs_overlay"),
+			color = rgb(255, 255, 255, falpha),
+			blend_mode = BLEND_INSET_OVERLAY)
+		GLOB.organ_rott_overlay_icons["[falpha]"] = params
+
+	add_filter(ORGAN_ROTT_FILTER, ORGAN_ROTT_FILTER_PRIORITY, params)
 
 // user = who operates on target. Optional for fail_message, can be null(silent check)
 // target = the carbon we're testing for suitability
@@ -50,6 +84,7 @@
 	var/obj/item/organ/internal/replaced = target.get_organ_slot(slot)
 
 	if(replaced)
+		SEND_SIGNAL(replaced, COMSIG_ORGAN_BEING_REPLACED, src)
 		replaced.remove(target, ORGAN_MANIPULATION_NOEFFECT)
 
 	owner = target
@@ -73,6 +108,9 @@
 
 	if(vital)
 		target.update_stat("Vital organ inserted")
+
+	if(organ_traits)
+		target.add_traits(organ_traits, UNIQUE_TRAIT_SOURCE(src))
 
 	SEND_SIGNAL(src, COMSIG_ORGAN_IMPLANTED, target)
 
@@ -118,25 +156,35 @@
 	for(var/datum/action/action as anything in actions)
 		action.Remove(organ_owner)
 
+	if(organ_traits)
+		organ_owner.remove_traits(organ_traits, UNIQUE_TRAIT_SOURCE(src))
+
 	if(send_signal)
 		SEND_SIGNAL(organ_owner, COMSIG_CARBON_LOSE_ORGAN, src)
 		SEND_SIGNAL(src, COMSIG_ORGAN_REMOVED, organ_owner)
 
 	owner = null
 	START_PROCESSING(SSobj, src)
+	if(destroy_on_removal && !QDELETED(src))
+		qdel(src)
+		return
 	return src
 
 /obj/item/organ/internal/emp_act(severity)
-	if(!is_robotic() || emp_proof)
-		return
+	. = ..()
+	if(. & EMP_PROTECT_SELF || !is_robotic())
+		return .
 	if(emp_shielded(severity))
-		return
-
+		. |= EMP_PROTECT_SELF
+		return .
+	if(istype(src, /obj/item/organ/internal/cyberimp))
+		return .
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			internal_receive_damage(20 * owner.emp_damage_multiplier_internal, silent = TRUE)
-		if(2)
+		if(EMP_LIGHT)
 			internal_receive_damage(7 * owner.emp_damage_multiplier_internal, silent = TRUE)
+	return .
 
 /obj/item/organ/internal/replaced(mob/living/carbon/human/target, special = ORGAN_MANIPULATION_DEFAULT)
 	insert(target)
@@ -168,16 +216,34 @@
 	S.w_class = w_class
 	return S
 
-/obj/item/organ/internal/attempt_become_organ(obj/item/organ/external/parent, mob/living/carbon/human/target, special = ORGAN_MANIPULATION_DEFAULT)
+/obj/item/organ/internal/attempt_become_organ(obj/item/organ/external/parent, mob/living/carbon/human/target, special = ORGAN_MANIPULATION_DEFAULT, check_parents_zones = FALSE)
 	if(parent_organ_zone != parent.limb_zone)
-		return FALSE
+		if(!check_parents_zones || !(parent_organ_zone in parent.parent_zones))
+			return FALSE
 
 	insert(target, special)
 	return TRUE
 
 // Rendering!
 /obj/item/organ/internal/proc/render()
-	return
+	if(!augment_state || !augment_icon || !owner)
+		return FALSE
+	var/obj/item/organ/external/our_parent = owner.get_organ(parent_organ_zone)
+	if(!our_parent) // I don't know how you pulled that off, let us be safe.
+		return FALSE
+	var/mutable_appearance/default_appearance = mutable_appearance(augment_icon, augment_state, layer = -INTORGAN_LAYER)
+	return default_appearance
+
+// An extra render used in certain situations.
+/obj/item/organ/internal/proc/extra_render()
+	if(!augment_state || !augment_icon || !owner || !do_extra_render)
+		return FALSE
+	var/obj/item/organ/external/our_parent = owner.get_organ(parent_organ_zone)
+	if(!our_parent) // I don't know how you pulled that off, let us be safe.
+		return FALSE
+
+	var/mutable_appearance/default_appearance = mutable_appearance(augment_icon, augment_state, layer = -INTORGAN_LAYER)
+	return default_appearance
 
 /****************************************************
 				INTERNAL ORGANS DEFINES
@@ -238,7 +304,7 @@
 	var/obj/S = ..()
 
 	if(inflamed)
-		S.reagents.add_reagent("????", 5)
+		S.reagents.add_reagent(/datum/reagent/questionmark, 5)
 
 	return S
 
@@ -297,6 +363,7 @@
 	w_class = WEIGHT_CLASS_TINY
 	parent_organ_zone = BODY_ZONE_HEAD
 	slot = INTERNAL_ORGAN_BRAIN_TUMOR
+	destroy_on_removal = TRUE
 	var/organhonked = 0
 	var/suffering_delay = 900
 	var/datum/component/squeak
@@ -325,7 +392,7 @@
 	M.force_gene_block(GLOB.comicblock, FALSE)
 	M.RemoveElement(/datum/element/waddling)
 	QDEL_NULL(squeak)
-	. = ..()
+	return ..()
 
 /obj/item/organ/internal/honktumor/on_life()
 	if(organhonked < world.time)
@@ -367,6 +434,7 @@
 	w_class = WEIGHT_CLASS_TINY
 	parent_organ_zone = BODY_ZONE_PRECISE_GROIN
 	slot = INTERNAL_ORGAN_HONK_BLADDER
+	destroy_on_removal = TRUE
 	var/datum/component/squeak
 
 /obj/item/organ/internal/honkbladder/get_ru_names()
@@ -386,7 +454,6 @@
 	. = ..()
 
 	QDEL_NULL(squeak)
-	qdel(src)
 
 /obj/item/organ/internal/beard
 	name = "beard organ"
@@ -458,3 +525,6 @@
 			damaged.Add(organ)
 
 	return damaged
+
+#undef ORGAN_ROTT_FILTER
+#undef ORGAN_ROTT_FILTER_PRIORITY

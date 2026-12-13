@@ -58,8 +58,6 @@
 	var/cargo_capacity = 1
 	/// for wide cargo module
 	var/cargo_expanded = FALSE
-	/// emp protection
-	var/emp_protection = FALSE
 	/// mech equipment types
 	var/allowed_equipment = MECH_EQUIPMENT_WORKING
 
@@ -91,6 +89,7 @@
 
 	var/list/equipment = new
 	var/list/list/equipment_in_hands
+	// Associative list of "hand_define" = equipment
 	var/list/obj/item/mecha_parts/mecha_equipment/selected_equipment_in_hands = list()
 	var/max_equip = 3
 	var/turf/crashing = null
@@ -246,9 +245,9 @@
 	QDEL_NULL(spark_system)
 	QDEL_NULL(smoke_system)
 	QDEL_LIST(trackers)
-	LAZYCLEARLIST(selected_equipment_in_hands)
+	QDEL_LIST_ASSOC_VAL(selected_equipment_in_hands)
 	for(var/list/equipment in equipment_in_hands)
-		equipment.Cut()
+		QDEL_LIST(equipment)
 	QDEL_NULL(ui_view)
 	lose_hearing_sensitivity(trait_source = ROUNDSTART_TRAIT)
 	remove_from_all_data_huds()
@@ -308,17 +307,12 @@
 		for(var/obj/item/mecha_parts/mecha_equipment/ME in equipment)
 			. += span_notice("[icon2html(ME, user)] [ME]")
 
-/obj/mecha/hear_talk(mob/M, list/message_pieces)
-	. = ..()
-	if(M == occupant && radio.get_broadcasting())
-		radio.talk_into(M, message_pieces)
-
 /obj/mecha/proc/click_action(atom/target, mob/user, list/modifiers)
 	if(!occupant || occupant != user)
 		return
 	if(completely_disabled)
 		return
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return
 	if(phasing)
 		occupant_message(span_warning("Нельзя взаимодействовать с объектами, пока [declent_ru(NOMINATIVE)] находится в режиме фазового перехода!"))
@@ -398,10 +392,10 @@
 /obj/mecha/proc/mech_toxin_damage(mob/living/target)
 	playsound(src, 'sound/effects/spray2.ogg', 50, TRUE)
 	if(target.reagents)
-		if(target.reagents.get_reagent_amount("atropine") + force < force*2)
-			target.reagents.add_reagent("atropine", force/2)
-		if(target.reagents.get_reagent_amount("toxin") + force < force*2)
-			target.reagents.add_reagent("toxin", force/2.5)
+		if(target.reagents.get_reagent_amount(/datum/reagent/medicine/atropine) + force < force*2)
+			target.reagents.add_reagent(/datum/reagent/medicine/atropine, force/2)
+		if(target.reagents.get_reagent_amount(/datum/reagent/toxin) + force < force*2)
+			target.reagents.add_reagent(/datum/reagent/toxin, force/2.5)
 
 /obj/mecha/proc/range_action(atom/target)
 	return
@@ -532,8 +526,6 @@
 	var/move_type = FALSE
 	var/old_direction = dir //Initial direction of the mecha
 	var/step_in_final = strafe ? (step_in * strafe_speed_factor) : step_in //Modifies strafe speed, if "strafe_speed_factor" is anything other than 1
-	CALCULATE_SKILL_MOD(occupant, MECHA_DRIVING_SPEED_MOD, skill_factor)
-	step_in_final *= skill_factor
 	var/strafed_backwards = FALSE //Checks if mecha moved backwards, while strafe is active (used later to modify speed and energy drain)
 
 	var/keyheld = FALSE //Checks if player pressed ALT button down while strafe is active
@@ -802,7 +794,7 @@
 		booster_damage_modifier /= facing_modifier
 		booster_deflection_modifier *= facing_modifier
 	if(prob(deflect_chance * booster_deflection_modifier))
-		visible_message(span_danger("[src]'s armour deflects the attack!"), projectile_message = projectile_check)
+		visible_message(span_danger("[src]'s armour deflects the attack!"))
 		return FALSE
 	if(.)
 		. *= booster_damage_modifier
@@ -884,8 +876,9 @@
 
 //TODO
 /obj/mecha/emp_act(severity)
-	if(emp_protection)
-		return FALSE
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
+		return
 	if(get_charge())
 		use_power((cell.charge/3)/(severity*2))
 		take_damage(30 / severity, BURN, ENERGY, 1)
@@ -1169,20 +1162,23 @@
 		add_attack_logs(mech.occupant, src, "Mecha-attacked with [mech] ([uppertext(mech.occupant.a_intent)]) ([uppertext(mech.damtype)])")
 		. = ..()
 
-/obj/mecha/emag_act(mob/user)
-	if(emagged)
+/obj/mecha/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
 		return FALSE
+
 	if(!emaggable)
 		if(user)
 			to_chat(user, span_warning("ID слот меха [src] отклоняет карту."))
-		return
-	add_attack_logs(user, src, "emagged")
-	emagged = TRUE
+		return FALSE
+
+	obj_flags |= EMAGGED
 	allowed_equipment |= MECH_EQUIPMENT_COMBAT
-	if(user)
-		to_chat(user, span_notice("Вы проводите картой по ID слоту меха [src]."))
 	playsound(loc, SFX_SPARKS, 100, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	desc += emag_desc
+	if(user)
+		to_chat(user, span_notice("Вы проводите картой по ID слоту меха [src]."))
+	return TRUE
 
 /////////////////////////////////////
 //////////// AI piloting ////////////
@@ -1359,7 +1355,7 @@
 	if(frozen)
 		to_chat(user, span_warning("Do not enter Admin-Frozen mechs."))
 		return
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(user != M)
 		return
@@ -1389,8 +1385,7 @@
 	INVOKE_ASYNC(src, TYPE_PROC_REF(/obj/mecha, put_in), user)
 
 /obj/mecha/proc/put_in(mob/user)
-	CALCULATE_SKILL_MOD(user, MECHA_CLIMBING_SPEED_MOD, skill_factor)
-	if(do_after(user, mech_enter_time * skill_factor, src, category = DA_CAT_TOOL))
+	if(do_after(user, mech_enter_time, src, category = DA_CAT_TOOL))
 		if(obj_integrity <= 0)
 			to_chat(user, span_warning("You cannot get in the [name], it has been destroyed!"))
 		else if(occupant)
@@ -1523,7 +1518,7 @@
 
 	if(occupant?.client)
 		occupant.client.mouse_override_icon = null
-		occupant.client.mouse_pointer_icon = initial(occupant.client.mouse_pointer_icon)
+		occupant.update_mouse_pointer()
 
 	if(ishuman(occupant))
 		mob_container = occupant
@@ -1590,8 +1585,7 @@
 		dir = dir_in
 
 	if(L?.client)
-		ASYNC
-			L.client.RemoveViewMod("mecha")
+		INVOKE_ASYNC(L.client.view_size, TYPE_PROC_REF(/datum/view_data, resetToDefault))
 		zoom_mode = FALSE
 
 	if(ishuman(L))
@@ -1654,8 +1648,7 @@
 /obj/mecha/proc/use_power(amount)
 	if(get_charge())
 		if(occupant)
-			CALCULATE_SKILL_MOD(occupant, MECHA_CELL_USAGE_MOD, skill_factor)
-			cell.use(round(amount / skill_factor))
+			cell.use(round(amount))
 			update_cell()
 			return TRUE
 		cell.use(amount)
@@ -1881,7 +1874,7 @@
 /obj/mecha/proc/check_menu(mob/living/L)
 	if(L != occupant || !istype(L))
 		return FALSE
-	if(L.incapacitated())
+	if(L.incapacitated)
 		return FALSE
 	return TRUE
 

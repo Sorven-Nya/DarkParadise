@@ -4,6 +4,9 @@
 	icon_state = "doorctrl"
 	base_icon_state = "doorctrl"
 	power_channel = ENVIRON
+	light_range = 1.5
+	light_power = 0.5
+	light_color = LIGHT_COLOR_VIVID_GREEN
 
 	anchored = TRUE
 	idle_power_usage = 2
@@ -92,7 +95,7 @@
 		if(access_electronics)
 			to_chat(user, span_warning("The [name] already has [access_electronics] installed."))
 			return ATTACK_CHAIN_PROCEED
-		if(control.emagged)
+		if(control.obj_flags & EMAGGED)
 			to_chat(user, span_warning("The [control.name] is broken."))
 			return ATTACK_CHAIN_PROCEED
 		if(!user.drop_transfer_item_to_loc(I, src))
@@ -103,8 +106,8 @@
 			span_notice("You install [I] into the button frame."),
 		)
 		access_electronics = I
-		if(emagged)
-			emagged = FALSE
+		if(obj_flags & EMAGGED)
+			obj_flags &= ~EMAGGED
 		update_icon(UPDATE_OVERLAYS)
 		return ATTACK_CHAIN_BLOCKED_ALL
 
@@ -115,8 +118,7 @@
 	if(!(open || allowed(user)))
 		to_chat(user, span_warning("Access Denied. The cover plate will not open."))
 		return
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, delay = 3 SECONDS * construction_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, delay = 3 SECONDS, volume = I.tool_volume))
 		return
 
 	// Close the panel
@@ -147,18 +149,20 @@
 		to_chat(user, "You must take out the electronics first.")
 		return
 
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, delay = 3 SECONDS * construction_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, delay = 3 SECONDS, volume = I.tool_volume))
 		return
 	WRENCH_UNANCHOR_WALL_MESSAGE
 	new /obj/item/mounted/frame/door_control(get_turf(user))
 	qdel(src)
 
-/obj/machinery/door_control/emag_act(mob/user)
-	if(!emagged)
-		emagged = TRUE
-		req_access = list()
-		playsound(src, SFX_SPARKS, 100, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+/obj/machinery/door_control/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	req_access = list()
+	playsound(src, SFX_SPARKS, 100, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	return TRUE
 
 /obj/machinery/door_control/attack_ghost(mob/user)
 	if(open)
@@ -191,7 +195,7 @@
 	access_electronics.one_access = check_one_access
 
 /obj/machinery/door_control/proc/update_access()
-	if(access_electronics && !emagged)
+	if(access_electronics && !(obj_flags & EMAGGED))
 		req_access = access_electronics.selected_accesses
 		check_one_access = access_electronics.one_access
 	else
@@ -219,7 +223,7 @@
 			access_electronics.forceMove_turf()
 			user.put_in_hands(access_electronics, ignore_anim = FALSE)
 			access_electronics.add_fingerprint(user)
-			if(emagged)
+			if(obj_flags & EMAGGED)
 				access_electronics.emag_act()
 			access_electronics = null
 
@@ -270,15 +274,17 @@
 /obj/machinery/door_control/update_icon_state()
 	if(open)
 		icon_state = "doorctrl-panel"
+		set_light_on(FALSE)
 		return
 	if(stat & NOPOWER)
 		icon_state = "[base_icon_state]-p"
+		set_light_on(FALSE)
 		return
 	icon_state = is_animating ? "[base_icon_state]-inuse" : base_icon_state
+	set_light_on(TRUE)
 
 /obj/machinery/door_control/update_overlays()
 	. = ..()
-	underlays.Cut()
 	if(open)
 		// access_board overlay
 		if(access_electronics)
@@ -293,17 +299,14 @@
 	if(open || (stat & NOPOWER))
 		return
 
-	underlays += emissive_appearance(icon, "[base_icon_state]_lightmask", src)
+	. += emissive_appearance(icon, "[base_icon_state]_lightmask", src)
 
 /obj/machinery/door_control/secure //Use icon_state = "altdoorctrl" if you just want cool icon for your button on map. This button is created for Admin-zones.
 	icon_state = "altdoorctrl"
 	base_icon_state = "altdoorctrl"
 	ai_control = FALSE
 	resistance_flags = INDESTRUCTIBLE
-
-/obj/machinery/door_control/secure/emag_act(user)
-	if(user)
-		to_chat(user, span_notice("The electronic systems in this device are far too advanced for your primitive hacking peripherals."))
+	obj_flags = parent_type::obj_flags|NO_EMAG
 
 /obj/machinery/door_control/secure/screwdriver_act(mob/living/user, obj/item/I)
 	. = TRUE
@@ -315,6 +318,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/door_control/secure, 24, 24)
 /obj/machinery/door_control/mimic
 	icon = 'icons/obj/lighting.dmi'
 	icon_state = "lantern"
+	light_range = 0
 
 /obj/machinery/door_control/mimic/animate_activation()
 	audible_message("Something clicked.", hearing_distance = 1)

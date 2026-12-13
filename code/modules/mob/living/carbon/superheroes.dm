@@ -11,7 +11,6 @@
 	equip(H)
 	fixflags(H)
 	assign_id(H)
-	H.mind.special_role = SPECIAL_ROLE_SUPER
 
 /datum/superheroes/proc/equip(mob/living/carbon/human/H)
 	H.rename_character(H.real_name, name)
@@ -30,12 +29,10 @@
 	H.set_gene_stability(100)
 
 /datum/superheroes/proc/assign_spells(mob/living/carbon/human/H)
-	if(length(default_spells))
-		for(var/spell in default_spells)
-			var/obj/effect/proc_holder/spell/S = spell
-			if(!S)
-				return
-			H.mind.AddSpell(new S(null))
+	if(!length(default_spells))
+		return
+	for(var/spell in default_spells)
+		H.mind.AddSpell(new spell)
 
 /datum/superheroes/proc/assign_id(mob/living/carbon/human/H)
 	var/obj/item/card/id/syndicate/W = new(H)
@@ -44,11 +41,11 @@
 	if(class == "Superhero")
 		W.assignment = "Superhero"
 		W.rank = "Superhero"
-		SSticker.mode.superheroes += H.mind
+		H.mind.add_antag_datum(/datum/antagonist/superhero)
 	else if(class == "Supervillain")
 		W.assignment = "Supervillain"
 		W.rank = "Supervillain"
-		SSticker.mode.supervillains += H.mind
+		H.mind.add_antag_datum(/datum/antagonist/superhero/supervillain)
 	W.icon_state = "lifetimeid"
 	W.SetOwnerInfo(H)
 	W.update_label()
@@ -77,7 +74,7 @@
 
 /datum/superheroes/griffin
 	name = "The Griffin"
-	default_spells = list(/obj/effect/proc_holder/spell/recruit)
+	default_spells = list(/datum/action/cooldown/spell/pointed/recruit)
 	class = "Supervillain"
 	desc = "You are The Griffin, the ultimate supervillain. You thrive on chaos and have no respect for the supposed authority \
 	of the command staff of this station. Along with your gang of dim-witted yet trusty henchmen, you will be able to execute \
@@ -100,7 +97,7 @@
 	desc = "You are LightnIan, the lord of lightning! A freak electrical accident while working in the station's kennel \
 	has given you mastery over lightning and a peculiar desire to sniff butts. Although you are a recent addition to the \
 	station's hero roster, you intend to leave your mark."
-	default_spells = list(/obj/effect/proc_holder/spell/charge_up/bounce/lightning/lightnian)
+	default_spells = list(/datum/action/cooldown/spell/charged/beam/tesla/lightnian)
 
 /datum/superheroes/lightnian/equip(mob/living/carbon/human/H)
 	..()
@@ -118,7 +115,7 @@
 	desc = "You were a roboticist, once. Now you are Electro-Negmatic, a name this station will learn to fear. You designed \
 	your costume to resemble E-N, your faithful dog that some callous RD destroyed because it was sparking up the plasma. You \
 	intend to take your revenge and make them all pay thanks to your magnetic powers."
-	default_spells = list(/obj/effect/proc_holder/spell/charge_up/bounce/magnet)
+	default_spells = list(/datum/action/cooldown/spell/charged/beam/magnet)
 
 /datum/superheroes/electro/equip(mob/living/carbon/human/H)
 	..()
@@ -132,44 +129,43 @@
 ///////////////////////////////POWERS/ABILITIES CODE/////////////////////////////////////////
 
 //The Griffin's special recruit abilitiy
-/obj/effect/proc_holder/spell/recruit
+/datum/action/cooldown/spell/pointed/recruit
 	name = "Recruit Greyshirt"
 	desc = "Allows you to recruit a conscious, non-braindead, non-catatonic human to be part of the Greyshirts, your personal henchmen. This works on Civilians only and you can recruit a maximum of 3!."
-	base_cooldown = 45 SECONDS
-	clothes_req = FALSE
-	action_icon_state = "spell_greytide"
+	cooldown_time = 45 SECONDS
+	spell_requirements = SPELL_REQUIRES_HUMAN
+	button_icon_state = "spell_greytide"
 	var/recruiting = 0
 
-	selection_activated_message = span_notice_alt("You start preparing a mindblowing monologue. <b>ЛКМ по цели, чтобы применить!</b>")
-	selection_deactivated_message = span_notice_alt("You decide to save your brilliance for another day.")
-	need_active_overlay = TRUE
+	active_msg = span_notice_alt("You start preparing a mindblowing monologue. <b>ЛКМ по цели, чтобы применить!</b>")
+	deactive_msg = span_notice_alt("You decide to save your brilliance for another day.")
+	cast_range = 1
 
-/obj/effect/proc_holder/spell/recruit/create_new_targeting()
-	var/datum/spell_targeting/click/T = new()
-	T.click_radius = -1
-	T.range = 1
-	return T
-
-/obj/effect/proc_holder/spell/recruit/can_cast(mob/user = usr, charge_check = TRUE, show_message = FALSE)
-	if(length(SSticker.mode.greyshirts) >= 3)
-		if(show_message)
-			to_chat(user, span_warning("You have already recruited the maximum number of henchmen."))
+/datum/action/cooldown/spell/pointed/recruit/can_cast_spell(feedback)
+	if(length(get_antag_minds(/datum/antagonist/greyshirt)) >= 3)
+		if(feedback)
+			to_chat(owner, span_warning("You have already recruited the maximum number of henchmen."))
 		return FALSE
 	if(recruiting)
 
-		if(show_message)
-			to_chat(user, span_danger("You are already recruiting!"))
+		if(feedback)
+			to_chat(owner, span_danger("You are already recruiting!"))
 		return FALSE
 	return ..()
 
-/obj/effect/proc_holder/spell/recruit/valid_target(mob/living/carbon/human/target, user)
-	return target.ckey && !target.stat
+/datum/action/cooldown/spell/pointed/recruit/is_valid_target(atom/cast_on)
+	if(!ishuman(cast_on))
+		return FALSE
+	var/mob/living/carbon/human/target = cast_on
+	return target.ckey && !target.stat && ..()
 
-/obj/effect/proc_holder/spell/recruit/cast(list/targets,mob/living/user = usr)
-	var/mob/living/carbon/human/target = targets[1]
+/datum/action/cooldown/spell/pointed/recruit/cast(atom/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/target = cast_on
+	var/mob/living/carbon/human/user = owner
 	if(target.mind.assigned_role != JOB_TITLE_CIVILIAN)
 		to_chat(user, span_warning("You can only recruit Civilians."))
-		revert_cast(user)
+		reset_spell_cooldown()
 		return
 
 	recruiting = TRUE
@@ -205,10 +201,9 @@
 
 	recruiting = FALSE
 	to_chat(user, span_notice("You have recruited <b>[target]</b> as your henchman!"))
-	to_chat(target, span_deadsay("<b>You have decided to enroll as a henchman for [user]. You are now part of the feared 'Greyshirts'.</b>"))
-	to_chat(target, span_deadsay("<b>You must follow the orders of [user], and help [user.p_them()] succeed in [user.p_their()] dastardly schemes."))
-	to_chat(target, span_deadsay("You may not harm other Greyshirt or [user]. However, you do not need to obey other Greyshirts."))
-	SSticker.mode.greyshirts += target.mind
+	var/datum/antagonist/greyshirt/greyshirt_datum = new
+	greyshirt_datum.boss = user.mind
+	target.mind.add_antag_datum(greyshirt_datum)
 	target.set_species(/datum/species/human)
 	var/obj/item/organ/external/head/head_organ = target.get_organ(BODY_ZONE_HEAD)
 	if(head_organ)

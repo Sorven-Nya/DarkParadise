@@ -1,5 +1,9 @@
 #define DEFAULT_MAP_SIZE 15
 
+/// Living mobs currently driving an advanced camera console. The Caretaker's Last Refuge (lock-path heretic)
+/// reads this to tell whether one of them has a given turf on their feed right now.
+GLOBAL_LIST_EMPTY(camera_console_watchers)
+
 /obj/machinery/computer/security
 	name = "security camera console"
 	desc = "Используется для доступа к сетям камер на станции."
@@ -208,6 +212,7 @@
 	ui_interact(user)
 
 /atom/movable/screen/map_view/camera
+	popup_group_type = /datum/plane_master_group/popup/camera
 	/// All the plane masters that need to be applied.
 	var/atom/movable/screen/background/cam_background
 
@@ -315,14 +320,15 @@
 	RegisterSignal(active_camera, COMSIG_MOVABLE_HEAR, PROC_REF(on_camera_hear), override = TRUE)
 
 /// Signal proc called on chosen camera hear. Broadcasts heard speech to src
-/obj/machinery/computer/security/telescreen/entertainment/proc/on_camera_hear(datum/source, mob/speaker, list/message_pieces)
+/obj/machinery/computer/security/telescreen/entertainment/proc/on_camera_hear(datum/source, list/hearing_args)
 	SIGNAL_HANDLER
 
 	if(!length(concurrent_users) || !active_camera) // Active camera is null if the ui got closed, most likely.
 		UnregisterSignal(source, COMSIG_MOVABLE_HEAR)
 		return
 
-	var/msg = "[speaker.name] говор[PLUR_IT_YAT(speaker)]: \"[multilingual_to_message(message_pieces)]\""
+	var/atom/movable/speaker = hearing_args[HEARING_SPEAKER]
+	var/msg = "[speaker.GetVoice()] говор[PLUR_IT_YAT(speaker)]: \"[hearing_args[HEARING_RAW_MESSAGE]]\""
 	atom_say(msg)
 
 /// Signal proc called of cameranet camera updates

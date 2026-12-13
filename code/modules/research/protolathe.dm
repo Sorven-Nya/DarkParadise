@@ -44,9 +44,11 @@ Note: Must be placed west/left of and R&D console to function.
 
 /obj/machinery/r_n_d/protolathe/Initialize(mapload)
 	. = ..()
+	materials.prompt_stack_amount = TRUE
 	init_parts()
 	create_reagents()
 	RefreshParts()
+	ADD_TRAIT(src, TRAIT_LOGISTICS_COMPATIBLE, INNATE_TRAIT)
 	if(is_taipan(z))
 		icon_state = "syndie_protolathe"
 		base_icon_state = "syndie_protolathe"
@@ -58,8 +60,8 @@ Note: Must be placed west/left of and R&D console to function.
 	component_parts += new /obj/item/stock_parts/matter_bin(null)
 	component_parts += new /obj/item/stock_parts/manipulator(null)
 	component_parts += new /obj/item/stock_parts/manipulator(null)
-	component_parts += new /obj/item/reagent_containers/glass/beaker/large(null)
-	component_parts += new /obj/item/reagent_containers/glass/beaker/large(null)
+	component_parts += new /obj/item/reagent_containers/cup/beaker/large(null)
+	component_parts += new /obj/item/reagent_containers/cup/beaker/large(null)
 
 /obj/machinery/r_n_d/protolathe/upgraded/init_parts()
 	component_parts = list()
@@ -68,17 +70,23 @@ Note: Must be placed west/left of and R&D console to function.
 	component_parts += new /obj/item/stock_parts/matter_bin/super(null)
 	component_parts += new /obj/item/stock_parts/manipulator/pico(null)
 	component_parts += new /obj/item/stock_parts/manipulator/pico(null)
-	component_parts += new /obj/item/reagent_containers/glass/beaker/large(null)
-	component_parts += new /obj/item/reagent_containers/glass/beaker/large(null)
+	component_parts += new /obj/item/reagent_containers/cup/beaker/large(null)
+	component_parts += new /obj/item/reagent_containers/cup/beaker/large(null)
 
 /obj/machinery/r_n_d/protolathe/Destroy(force)
 	if(linked_console)
 		linked_console.linked_lathe = null
 	return ..()
 
+/obj/machinery/r_n_d/protolathe/logistics
+
+/obj/machinery/r_n_d/protolathe/logistics/Initialize(mapload)
+	. = ..()
+	install_logistics_interface(LOGISTICS_MODE_RECEIVE)
+
 /obj/machinery/r_n_d/protolathe/RefreshParts()
 	var/T = 0
-	for(var/obj/item/reagent_containers/glass/G in component_parts)
+	for(var/obj/item/reagent_containers/cup/G in component_parts)
 		G.reagents.trans_to(src, G.reagents.total_volume)
 	for(var/obj/item/stock_parts/matter_bin/M in component_parts)
 		T += M.rating
@@ -91,7 +99,7 @@ Note: Must be placed west/left of and R&D console to function.
 /obj/machinery/r_n_d/protolathe/check_mat(datum/design/being_built, M)	// now returns how many times the item can be built with the material
 	var/A = materials.amount(M)
 	if(!A)
-		A = reagents.get_reagent_amount(M)
+		A = reagents.get_reagent_amount_by_id(M)
 		A = A / max(1, (being_built.reagents_list[M] * efficiency_coeff))
 	else
 		A = A / max(1, (being_built.materials[M] * efficiency_coeff))
@@ -125,6 +133,9 @@ Note: Must be placed west/left of and R&D console to function.
 		return TRUE
 	. = default_deconstruction_screwdriver(user, "[base_icon_state]_unscrewed", base_icon_state, tool)
 	if(. && linked_console)
+		if(build_timer)
+			linked_console.clear_wait_message()
+		stop_building()
 		linked_console.linked_lathe = null
 		linked_console = null
 
@@ -139,7 +150,7 @@ Note: Must be placed west/left of and R&D console to function.
 		return .
 	var/atom/drop_loc = drop_location()
 	for(var/obj/component as anything in component_parts)
-		if(istype(component, /obj/item/reagent_containers/glass/beaker))
+		if(istype(component, /obj/item/reagent_containers/cup/beaker))
 			reagents.trans_to(component, reagents.total_volume)
 		component.forceMove(drop_loc)
 	materials.retrieve_all()

@@ -2,11 +2,16 @@
 /mob/living/proc/right_click_attack_chain(atom/target, list/modifiers)
 	if(!LAZYACCESS(modifiers, RIGHT_CLICK))
 		return
-	var/secondary_result = resolve_right_click_attack(target, modifiers)
 
+	var/signal = SEND_SIGNAL(src, COMSIG_LIVING_RIGHT_CLICK_ATTACK, target, modifiers)
+	if(signal & SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN)
+		return TRUE
+
+	var/secondary_result = resolve_right_click_attack(target, modifiers)
 	if(secondary_result == SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN || secondary_result == SECONDARY_ATTACK_CONTINUE_CHAIN)
 		return TRUE
-	else if(secondary_result != SECONDARY_ATTACK_CALL_NORMAL)
+
+	if(secondary_result != SECONDARY_ATTACK_CALL_NORMAL)
 		CRASH("resolve_right_click_attack (probably attack_hand_secondary) did not return a SECONDARY_ATTACK_* define.")
 
 /*
@@ -61,8 +66,6 @@
 			return
 
 	if(!GLOB.pacifism_after_gt && !(HAS_TRAIT(src, TRAIT_PACIFISM) || HAS_TRAIT(src, TRAIT_NO_GUNS)))
-		if(HAS_TRAIT(src, TRAIT_LASEREYES) && a_intent == INTENT_HARM)
-			LaserEyes(A)
 
 		if(HAS_TRAIT(src, TRAIT_TELEKINESIS))
 			A.attack_tk(src)
@@ -106,7 +109,7 @@
 	if(!can_unarmed_attack())
 		return
 
-	var/signal = SEND_SIGNAL(src, COMSIG_LIVING_UNARMED_ATTACK, atom, proximity_flag)
+	var/signal = SEND_SIGNAL(src, COMSIG_LIVING_UNARMED_ATTACK, atom, proximity_flag, modifiers)
 
 	if(signal & COMPONENT_CANCEL_ATTACK_CHAIN)
 		return
@@ -159,7 +162,6 @@
 
 /atom/proc/attack_animal(mob/user)
 	SEND_SIGNAL(src, COMSIG_ATOM_ATTACK_ANIMAL, user)
-	return
 
 /atom/proc/attack_basic_mob(mob/user, list/modifiers)
 	SEND_SIGNAL(src, COMSIG_ATOM_ATTACK_BASIC_MOB, user)

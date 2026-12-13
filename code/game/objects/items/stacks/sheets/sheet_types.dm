@@ -1,98 +1,110 @@
+#define WALL_GIRDER_COST 2
+#define COMPUTER_FRAME_COST 5
+#define MACHINE_FRAME_COST 5
+#define FLOOR_TILE_COST 1
+#define METALL_ROD_COST 1
+
+#define WALL_GIRDER_TIME 5 SECONDS
+#define COMPUTER_FRAME_TIME 2.5 SECONDS
+#define MACHINE_FRAME_TIME 2.5 SECONDS
+#define FLOOR_TILE_TIME 0.5 SECONDS
+#define METALL_ROD_TIME 0.5 SECONDS
+
 // MARK: METAL
 GLOBAL_LIST_INIT(metal_recipes, list(
 	new /datum/stack_recipe_list("sofas", list(
-		new /datum/stack_recipe("sofa (middle)", /obj/structure/chair/sofa, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (left)", /obj/structure/chair/sofa/left, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (right)", /obj/structure/chair/sofa/right, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (corner)", /obj/structure/chair/sofa/corner, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD)
+		new /datum/stack_recipe("sofa (middle)", /obj/structure/chair/sofa, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (left)", /obj/structure/chair/sofa/left, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (right)", /obj/structure/chair/sofa/right, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (corner)", /obj/structure/chair/sofa/corner, one_per_turf = TRUE, on_floor = TRUE)
 	)),
 	new /datum/stack_recipe_list("corporate sofas", list(
-		new /datum/stack_recipe("sofa (middle)", /obj/structure/chair/sofa/corp, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (left)", /obj/structure/chair/sofa/corp/left, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (right)", /obj/structure/chair/sofa/corp/right, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("sofa (corner)", /obj/structure/chair/sofa/corp/corner, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("sofa (middle)", /obj/structure/chair/sofa/corp, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (left)", /obj/structure/chair/sofa/corp/left, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (right)", /obj/structure/chair/sofa/corp/right, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("sofa (corner)", /obj/structure/chair/sofa/corp/corner, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("seats", list(
-		new /datum/stack_recipe("stool", /obj/structure/chair/stool, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("barstool", /obj/structure/chair/stool/bar, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("chair", /obj/structure/chair, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("barber chair", /obj/structure/chair/barber, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("wheelchair", /obj/vehicle/ridden/wheelchair, 15, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("dark office chair", /obj/structure/chair/office/dark, 1, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("light office chair", /obj/structure/chair/office/light, 1, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("white shuttle seat", /obj/structure/chair/comfy/shuttle, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("black shuttle seat", /obj/structure/chair/comfy/shuttle/dark, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("stool", /obj/structure/chair/stool, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("barstool", /obj/structure/chair/stool/bar, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("chair", /obj/structure/chair, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("barber chair", /obj/structure/chair/barber, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("wheelchair", /obj/vehicle/ridden/wheelchair, 15, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("dark office chair", /obj/structure/chair/office/dark, 1, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("light office chair", /obj/structure/chair/office/light, 1, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("white shuttle seat", /obj/structure/chair/comfy/shuttle, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("black shuttle seat", /obj/structure/chair/comfy/shuttle/dark, 2, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("comfy chairs", list(
-		new /datum/stack_recipe("beige comfy chair", /obj/structure/chair/comfy/beige, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("black comfy chair", /obj/structure/chair/comfy/black, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("blue comfy chair", /obj/structure/chair/comfy/blue, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("brown comfy chair", /obj/structure/chair/comfy/brown, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("green comfy chair", /obj/structure/chair/comfy/green, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("lime comfy chair", /obj/structure/chair/comfy/lime, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("purple comfy chair", /obj/structure/chair/comfy/purp, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("red comfy chair", /obj/structure/chair/comfy/red, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("teal comfy chair", /obj/structure/chair/comfy/teal, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("beige comfy chair", /obj/structure/chair/comfy/beige, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("black comfy chair", /obj/structure/chair/comfy/black, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("blue comfy chair", /obj/structure/chair/comfy/blue, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("brown comfy chair", /obj/structure/chair/comfy/brown, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("green comfy chair", /obj/structure/chair/comfy/green, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("lime comfy chair", /obj/structure/chair/comfy/lime, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("purple comfy chair", /obj/structure/chair/comfy/purp, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("red comfy chair", /obj/structure/chair/comfy/red, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("teal comfy chair", /obj/structure/chair/comfy/teal, 2, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("wall-mounted", list(
-		new /datum/stack_recipe("button frame", /obj/item/mounted/frame/door_control, time = 5 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("mass driver button frame", /obj/item/mounted/frame/driver_button, time = 5 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("light switch frame", /obj/item/mounted/frame/light_switch, time = 5 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("light fixture frame", /obj/item/mounted/frame/light_fixture, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("small light fixture frame", /obj/item/mounted/frame/light_fixture/small, TRUE, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("APC frame", /obj/item/mounted/frame/apc_frame, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("air alarm frame", /obj/item/mounted/frame/alarm_frame, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("extinguisher cabinet frame", /obj/item/mounted/frame/extinguisher, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("fire alarm frame", /obj/item/mounted/frame/firealarm, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("intercom frame", /obj/item/mounted/frame/intercom, 2, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("shower", /obj/item/mounted/shower, 5, time = 1 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("torch holder", /obj/item/mounted/frame/torch_holder, 2, time = 3 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("button frame", /obj/item/mounted/frame/door_control, time = 5 SECONDS),
+		new /datum/stack_recipe("mass driver button frame", /obj/item/mounted/frame/driver_button, time = 5 SECONDS, on_floor = TRUE),
+		new /datum/stack_recipe("light switch frame", /obj/item/mounted/frame/light_switch, time = 5 SECONDS, on_floor = TRUE),
+		new /datum/stack_recipe("light fixture frame", /obj/item/mounted/frame/light_fixture, 2),
+		new /datum/stack_recipe("small light fixture frame", /obj/item/mounted/frame/light_fixture/small, TRUE),
+		new /datum/stack_recipe("APC frame", /obj/item/mounted/frame/apc_frame, 2),
+		new /datum/stack_recipe("air alarm frame", /obj/item/mounted/frame/alarm_frame, 2),
+		new /datum/stack_recipe("extinguisher cabinet frame", /obj/item/mounted/frame/extinguisher, 2),
+		new /datum/stack_recipe("fire alarm frame", /obj/item/mounted/frame/firealarm, 2),
+		new /datum/stack_recipe("intercom frame", /obj/item/mounted/frame/intercom, 2),
+		new /datum/stack_recipe("shower", /obj/item/mounted/shower, 5, time = 0.7 SECONDS, on_floor = TRUE),
+		new /datum/stack_recipe("torch holder", /obj/item/mounted/frame/torch_holder, 2, time = 3 SECONDS),
 	)),
 	new /datum/stack_recipe_list("construction", list(
-		new /datum/stack_recipe("crate shelf parts", /obj/item/rack_parts/cargo_shelf, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("floor tile", /obj/item/stack/tile/plasteel, TRUE, 4, 20, time = 0.5 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe/rods("metal rod", /obj/item/stack/rods, TRUE, 2, 50, time = 0.5 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("rack parts", /obj/item/rack_parts, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("gun rack parts", /obj/item/rack_parts/gunrack_parts, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("computer frame", /obj/structure/computerframe, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("machine frame", /obj/machinery/constructable_frame/machine_frame, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("closet", /obj/structure/closet, 2, time = 1.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("floor light fixture frame", /obj/item/mounted/frame/light_fixture/floor, 3, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("firelock frame", /obj/structure/firelock_frame, 3, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("meatspike frame", /obj/structure/kitchenspike_frame, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("reflector frame", /obj/structure/reflector, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("turret frame", /obj/machinery/porta_turret_construct, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("wall girders", /obj/structure/girder, 2, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("stairs frame", /obj/structure/stairs_frame, 15, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
+		new /datum/stack_recipe("crate shelf parts", /obj/item/rack_parts/cargo_shelf),
+		new /datum/stack_recipe("floor tile", /obj/item/stack/tile/plasteel, TRUE, 4, 20),
+		new /datum/stack_recipe/rods("metal rod", /obj/item/stack/rods, TRUE, 2, 50),
+		new /datum/stack_recipe("rack parts", /obj/item/rack_parts),
+		new /datum/stack_recipe("gun rack parts", /obj/item/rack_parts/gunrack_parts),
+		new /datum/stack_recipe("computer frame", /obj/structure/computerframe, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("machine frame", /obj/machinery/constructable_frame/machine_frame, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("closet", /obj/structure/closet, 2, time = 1.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("floor light fixture frame", /obj/item/mounted/frame/light_fixture/floor, 3),
+		new /datum/stack_recipe("firelock frame", /obj/structure/firelock_frame, 3, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("meatspike frame", /obj/structure/kitchenspike_frame, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("reflector frame", /obj/structure/reflector, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("turret frame", /obj/machinery/porta_turret_construct, 5, time = 2.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("wall girders", /obj/structure/girder, 2, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("stairs frame", /obj/structure/stairs_frame, 15, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("airlock assemblies", list(
-		new /datum/stack_recipe("standard airlock assembly", /obj/structure/door_assembly, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("public airlock assembly", /obj/structure/door_assembly/door_assembly_public, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("command airlock assembly", /obj/structure/door_assembly/door_assembly_com, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("security airlock assembly", /obj/structure/door_assembly/door_assembly_sec, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("engineering airlock assembly", /obj/structure/door_assembly/door_assembly_eng, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("mining airlock assembly", /obj/structure/door_assembly/door_assembly_min, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("atmospherics airlock assembly", /obj/structure/door_assembly/door_assembly_atmo, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("research airlock assembly", /obj/structure/door_assembly/door_assembly_research, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("science airlock assembly", /obj/structure/door_assembly/door_assembly_science, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("medical airlock assembly", /obj/structure/door_assembly/door_assembly_med, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("maintenance airlock assembly", /obj/structure/door_assembly/door_assembly_mai, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("external maintenance airlock assembly", /obj/structure/door_assembly/door_assembly_extmai, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("external airlock assembly", /obj/structure/door_assembly/door_assembly_ext, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("freezer airlock assembly", /obj/structure/door_assembly/door_assembly_fre, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("airtight hatch assembly", /obj/structure/door_assembly/door_assembly_hatch, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("maintenance hatch assembly", /obj/structure/door_assembly/door_assembly_mhatch, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
-		new /datum/stack_recipe("multi-tile airlock assembly", /obj/structure/door_assembly/multi_tile, 8, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = BUILDING_SPEED_MOD),
+		new /datum/stack_recipe("standard airlock assembly", /obj/structure/door_assembly, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("public airlock assembly", /obj/structure/door_assembly/door_assembly_public, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("command airlock assembly", /obj/structure/door_assembly/door_assembly_com, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("security airlock assembly", /obj/structure/door_assembly/door_assembly_sec, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("engineering airlock assembly", /obj/structure/door_assembly/door_assembly_eng, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("mining airlock assembly", /obj/structure/door_assembly/door_assembly_min, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("atmospherics airlock assembly", /obj/structure/door_assembly/door_assembly_atmo, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("research airlock assembly", /obj/structure/door_assembly/door_assembly_research, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("science airlock assembly", /obj/structure/door_assembly/door_assembly_science, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("medical airlock assembly", /obj/structure/door_assembly/door_assembly_med, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("maintenance airlock assembly", /obj/structure/door_assembly/door_assembly_mai, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("external maintenance airlock assembly", /obj/structure/door_assembly/door_assembly_extmai, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("external airlock assembly", /obj/structure/door_assembly/door_assembly_ext, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("freezer airlock assembly", /obj/structure/door_assembly/door_assembly_fre, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("airtight hatch assembly", /obj/structure/door_assembly/door_assembly_hatch, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("maintenance hatch assembly", /obj/structure/door_assembly/door_assembly_mhatch, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("multi-tile airlock assembly", /obj/structure/door_assembly/multi_tile, 8, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("gym equipment", list(
-		new /datum/stack_recipe("bench press", /obj/structure/weightmachine/weightlifter, 5, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("chest press", /obj/structure/weightmachine/stacklifter, 5, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("bench press", /obj/structure/weightmachine/weightlifter, 5, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("chest press", /obj/structure/weightmachine/stacklifter, 5, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("misc", list(
-		new /datum/stack_recipe("grenade casing", /obj/item/grenade/chem_grenade, time = 0.5 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("canister", /obj/machinery/portable_atmospherics/canister, 10, time = 1.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("bed", /obj/structure/bed, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("psychiatrist bed", /obj/structure/bed/psych, 5, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("grenade casing", /obj/item/grenade/chem_grenade),
+		new /datum/stack_recipe("canister", /obj/machinery/portable_atmospherics/canister, 10, time = 1.5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("bed", /obj/structure/bed, 2, one_per_turf = TRUE, on_floor = TRUE),
+		new /datum/stack_recipe("psychiatrist bed", /obj/structure/bed/psych, 5, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 ))
 
@@ -109,6 +121,55 @@ GLOBAL_LIST_INIT(metal_recipes, list(
 	resistance_flags = FIRE_PROOF
 	merge_type = /obj/item/stack/sheet/metal
 	point_value = 2
+
+/obj/item/stack/sheet/metal/Initialize(mapload)
+	. = ..()
+	register_item_context()
+
+/obj/item/stack/sheet/metal/add_item_context(obj/item/source, list/context, atom/target, mob/living/user)
+	. = ..()
+
+	if(get_amount() > WALL_GIRDER_COST)
+		context[SCREENTIP_CONTEXT_RMB] = "Сделать балку"
+		. = CONTEXTUAL_SCREENTIP_SET
+
+/obj/item/stack/sheet/metal/examine(mob/user)
+	. = ..()
+	. += span_notice("Используйте <b>ПКМ</b> на пустом тайле, чтобы построить балку.")
+	. += span_notice("Используйте <b>ЛКМ</b> кусачками, чтобы сделать плитку пола.")
+	. += span_notice("Используйте <b>ПКМ</b> кусачками, чтобы сделать металические стержни.")
+	. += span_notice("Используйте <b>ЛКМ</b> гаечным ключом, чтобы сделать корпус механизма.")
+	. += span_notice("Используйте <b>ПКМ</b> гаечным ключом, чтобы сделать корпус компьютера.")
+
+/obj/item/wrench/add_item_context(obj/item/source, list/context, atom/target, mob/living/user)
+	. = ..()
+
+	if(!(istype(target, /obj/item/stack/sheet/metal)))
+		return
+
+	var/obj/item/stack/stack_target = target
+	if(stack_target.get_amount() > COMPUTER_FRAME_COST)
+		context[SCREENTIP_CONTEXT_LMB] = "Сделать корпус механизма"
+		. = CONTEXTUAL_SCREENTIP_SET
+
+	if(stack_target.get_amount() > MACHINE_FRAME_COST)
+		context[SCREENTIP_CONTEXT_RMB] = "Сделать корпус компьютера"
+		. = CONTEXTUAL_SCREENTIP_SET
+
+/obj/item/wirecutters/add_item_context(obj/item/source, list/context, atom/target, mob/living/user)
+	. = ..()
+
+	if(!(istype(target, /obj/item/stack/sheet/metal)))
+		return
+
+	var/obj/item/stack/stack_target = target
+	if(stack_target.get_amount() > FLOOR_TILE_COST)
+		context[SCREENTIP_CONTEXT_LMB] = "Сделать плитку пола"
+		. = CONTEXTUAL_SCREENTIP_SET
+
+	if(stack_target.get_amount() > METALL_ROD_COST)
+		context[SCREENTIP_CONTEXT_RMB] = "Сделать металические стержни"
+		. = CONTEXTUAL_SCREENTIP_SET
 
 /obj/item/stack/sheet/metal/cyborg
 	materials = list()
@@ -130,6 +191,97 @@ GLOBAL_LIST_INIT(metal_recipes, list(
 /obj/item/stack/sheet/metal/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
 	recipes = GLOB.metal_recipes
+
+/obj/item/stack/sheet/metal/wirecutter_act(mob/living/user, obj/item/tool)
+	if(get_amount() < FLOOR_TILE_COST)
+		user.balloon_alert(user, "не хватает металла!")
+		return ITEM_INTERACT_BLOCKING
+
+	var/calculated_time = FLOOR_TILE_TIME
+
+	if(tool.use_tool(src, user, delay = calculated_time, volume = tool.tool_volume))
+		var/obj/item/stack/tile/plasteel/four/new_item = new(user.loc)
+		use(FLOOR_TILE_COST)
+		user.put_in_inactive_hand(new_item)
+		return ITEM_INTERACT_SUCCESS
+
+/obj/item/stack/sheet/metal/wirecutter_act_secondary(mob/living/user, obj/item/tool)
+	if(get_amount() < METALL_ROD_COST)
+		user.balloon_alert(user, "не хватает металла!")
+		return ITEM_INTERACT_BLOCKING
+
+	var/calculated_time = METALL_ROD_TIME
+
+	if(tool.use_tool(src, user, delay = calculated_time, volume = tool.tool_volume))
+		var/obj/item/stack/rods/two/new_item = new(user.loc)
+		use(METALL_ROD_COST)
+		user.put_in_inactive_hand(new_item)
+		return ITEM_INTERACT_SUCCESS
+
+/obj/item/stack/sheet/metal/wrench_act(mob/living/user, obj/item/tool)
+	var/turf/simulated/floor/build_on = get_turf(user)
+	if(!user.Adjacent(build_on))
+		return ITEM_INTERACT_BLOCKING
+	if(!issimulatedturf(build_on))
+		user.balloon_alert(user, "нельзя поставить здесь!")
+		return ITEM_INTERACT_BLOCKING
+	if(get_amount() < MACHINE_FRAME_COST)
+		user.balloon_alert(user, "не хватает металла!")
+		return ITEM_INTERACT_BLOCKING
+
+	var/calculated_time = MACHINE_FRAME_TIME
+
+	if(tool.use_tool(src, user, delay = calculated_time, volume = tool.tool_volume))
+		new /obj/machinery/constructable_frame/machine_frame(user.loc)
+		use(MACHINE_FRAME_COST)
+		return ITEM_INTERACT_SUCCESS
+
+/obj/item/stack/sheet/metal/wrench_act_secondary(mob/living/user, obj/item/tool)
+	var/turf/simulated/floor/build_on = get_turf(user)
+	if(!user.Adjacent(build_on))
+		return ITEM_INTERACT_BLOCKING
+	if(!issimulatedturf(build_on))
+		user.balloon_alert(user, "нельзя поставить здесь!")
+		return ITEM_INTERACT_BLOCKING
+	if(get_amount() < COMPUTER_FRAME_COST)
+		user.balloon_alert(user, "не хватает металла!")
+		return ITEM_INTERACT_BLOCKING
+
+	var/calculated_time = COMPUTER_FRAME_TIME
+
+	if(tool.use_tool(src, user, delay = calculated_time, volume = tool.tool_volume))
+		new /obj/structure/computerframe(user.loc)
+		use(COMPUTER_FRAME_COST)
+		return ITEM_INTERACT_SUCCESS
+
+/obj/item/stack/sheet/metal/interact_with_atom_secondary(atom/interacting_with, mob/living/user, list/modifiers)
+	if(!isfloorturf(interacting_with))
+		return NONE
+	var/turf/simulated/floor/build_on = interacting_with
+	if(!user.Adjacent(build_on))
+		return ITEM_INTERACT_BLOCKING
+	if(isgroundlessturf(build_on))
+		user.balloon_alert(user, "нельзя поставить здесь!")
+		return ITEM_INTERACT_BLOCKING
+	if(build_on.is_blocked_turf())
+		user.balloon_alert(user, "что-то мешает!")
+		return ITEM_INTERACT_BLOCKING
+
+	var/cost = WALL_GIRDER_COST
+	var/time = WALL_GIRDER_TIME
+	if(get_amount() < cost)
+		user.balloon_alert(user, "не хватает металла!")
+		return ITEM_INTERACT_BLOCKING
+	if(!do_after(user, time, build_on))
+		return ITEM_INTERACT_BLOCKING
+	if(build_on.is_blocked_turf())
+		user.balloon_alert(user, "что-то мешает!")
+		return ITEM_INTERACT_BLOCKING
+	if(!use(cost))
+		user.balloon_alert(user, "не хватает!")
+		return ITEM_INTERACT_BLOCKING
+	new /obj/structure/girder(build_on)
+	return ITEM_INTERACT_SUCCESS
 
 // MARK: PLASTEEL
 GLOBAL_LIST_INIT(plasteel_recipes, list(
@@ -195,7 +347,7 @@ GLOBAL_LIST_INIT(wood_recipes, list(
 		new /datum/stack_recipe("ore box", /obj/structure/ore_box, 4, time = 5 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
 		new /datum/stack_recipe("rifle stock", /obj/item/weaponcrafting/stock, 10, time = 4 SECONDS),
 		new /datum/stack_recipe("torch", /obj/item/flashlight/flare/torch, 5, time = 2 SECONDS),
-		new /datum/stack_recipe("wooden bucket", /obj/item/reagent_containers/glass/bucket/wooden, 3, time = 1 SECONDS),
+		new /datum/stack_recipe("wooden bucket", /obj/item/reagent_containers/cup/bucket/wooden, 3, time = 1 SECONDS),
 		new /datum/stack_recipe("wooden buckler", /obj/item/shield/riot/buckler, 20, time = 4 SECONDS),
 		new /datum/stack_recipe("wooden sandals", /obj/item/clothing/shoes/sandal),
 		new /datum/stack_recipe("painting frame", /obj/item/wallframe/painting, 1, time = 1 SECONDS),
@@ -252,6 +404,8 @@ GLOBAL_LIST_INIT(wood_recipes, list(
 	resistance_flags = FLAMMABLE
 	armor = list(MELEE = 0, BULLET = 0, LASER = 0, ENERGY = 0, BOMB = 0, BIO = 0, FIRE = 50, ACID = 0)
 	merge_type = /obj/item/stack/sheet/wood
+	pickup_sound = 'sound/items/handling/materials/wood_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/wood_drop.ogg'
 
 /obj/item/stack/sheet/wood/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -329,8 +483,8 @@ GLOBAL_LIST_INIT(cloth_recipes, list(
 	force = 0
 	throwforce = 0
 	merge_type = /obj/item/stack/sheet/cloth
-	drop_sound = 'sound/items/handling/drop/cloth_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/cloth_pickup.ogg'
+	drop_sound = SFX_CLOTH_DROP
+	pickup_sound = SFX_CLOTH_PICKUP
 
 /obj/item/stack/sheet/cloth/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -360,8 +514,8 @@ GLOBAL_LIST_INIT(durathread_recipes, list(
 	force = 0
 	throwforce = 0
 	merge_type = /obj/item/stack/sheet/durathread
-	drop_sound = 'sound/items/handling/drop/cloth_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/cloth_pickup.ogg'
+	drop_sound = 'sound/items/handling/cloth/cloth_drop1.ogg'
+	pickup_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
 
 /obj/item/stack/sheet/durathread/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -379,6 +533,8 @@ GLOBAL_LIST_INIT(durathread_recipes, list(
 	force = 0
 	throwforce = 0
 	merge_type = /obj/item/stack/sheet/cotton
+	pickup_sound = 'sound/items/handling/cloth/cloth_pickup1.ogg'
+	drop_sound = 'sound/items/handling/cloth/cloth_drop1.ogg'
 	var/pull_effort = 30
 	var/loom_result = /obj/item/stack/sheet/cloth
 
@@ -425,6 +581,8 @@ GLOBAL_LIST_INIT(cardboard_recipes, list(
 	item_state = "sheet-card"
 	resistance_flags = FLAMMABLE
 	merge_type = /obj/item/stack/sheet/cardboard
+	pickup_sound = 'sound/items/handling/materials/cardboard_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/cardboard_drop.ogg'
 
 /obj/item/stack/sheet/cardboard/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -684,6 +842,8 @@ GLOBAL_LIST_INIT(fake_brass_recipes, list(
 	desc = "Кто-то выпил их молоко."
 	force = 7
 	origin_tech = "materials=2;biotech=2"
+	pickup_sound = null
+	drop_sound = null
 
 /obj/item/stack/sheet/bone/get_ru_names()
 	return alist(
@@ -708,6 +868,8 @@ GLOBAL_LIST_INIT(fake_brass_recipes, list(
 	throw_range = 7
 	throwforce = 15
 	origin_tech = "materials=4;biotech=5"
+	pickup_sound = null
+	drop_sound = null
 
 /obj/item/stack/sheet/razor_sharp_teeth/get_ru_names()
 	return alist(
@@ -723,12 +885,12 @@ GLOBAL_LIST_INIT(fake_brass_recipes, list(
 GLOBAL_LIST_INIT(plastic_recipes, list(
 	new /datum/stack_recipe_list("storage", list(
 		new /datum/stack_recipe("plastic bag", /obj/item/storage/bag/plasticbag, 3, on_floor = TRUE),
-		new /datum/stack_recipe("baggie", /obj/item/reagent_containers/glass/beaker/drugs, 1, on_floor = TRUE),
+		new /datum/stack_recipe("baggie", /obj/item/reagent_containers/cup/beaker/plastic_baggie/drugs, 1, on_floor = TRUE),
 		new /datum/stack_recipe("plastic crate", /obj/structure/closet/crate/plastic, 10, one_per_turf = TRUE, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("fluid containers", list(
-		new /datum/stack_recipe("water bottle", /obj/item/reagent_containers/glass/beaker/waterbottle/empty, on_floor = TRUE),
-		new /datum/stack_recipe("large water bottle", /obj/item/reagent_containers/glass/beaker/waterbottle/large/empty, 3, on_floor = TRUE),
+		new /datum/stack_recipe("water bottle", /obj/item/reagent_containers/cup/beaker/waterbottle/empty, on_floor = TRUE),
+		new /datum/stack_recipe("large water bottle", /obj/item/reagent_containers/cup/beaker/waterbottle/large/empty, 3, on_floor = TRUE),
 	)),
 	new /datum/stack_recipe_list("misc", list(
 		new /datum/stack_recipe("plastic ashtray", /obj/item/storage/ashtray/, 2, one_per_turf = TRUE, on_floor = TRUE),
@@ -800,7 +962,7 @@ GLOBAL_LIST_INIT(plastic_recipes, list(
 
 /obj/item/stack/sheet/plastic
 	name = "plastic"
-	desc = "Compress dinosaur over millions of years, then refine, split and mold, and voila! You have plastic."
+	desc = "Compress dinosaur over millions of years, then refine, split and mold, and voila! You have plastic. Apply a sheet to a wall or outdoor structure on Lavaland to protect it from acid rain."
 	protolathe_name = "silver"
 	singular_name = "plastic sheet"
 	icon_state = "sheet-plastic"
@@ -809,10 +971,24 @@ GLOBAL_LIST_INIT(plastic_recipes, list(
 	origin_tech = "materials=1;biotech=1"
 	materials = list(MAT_PLASTIC = MINERAL_MATERIAL_AMOUNT)
 	merge_type = /obj/item/stack/sheet/plastic
+	pickup_sound = 'sound/items/handling/materials/plastic_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/plastic_drop.ogg'
 
 /obj/item/stack/sheet/plastic/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
 	recipes = GLOB.plastic_recipes
+
+/obj/item/stack/sheet/plastic/pre_attackby(atom/target, mob/living/user, modifiers)
+	. = ..()
+	if(ATTACK_CHAIN_CANCEL_CHECK(.))
+		return
+	var/turf/ground = get_turf(target)
+	if(!ground || !check_level_trait(ground.z, ZTRAIT_ASHSTORM) || !lavaland_acid_rain_can_corrode(target))
+		return
+	if(use(1))
+		ADD_TRAIT(target, TRAIT_ACID_RAIN_PROTECTED, ACID_RAIN_PLASTIC_COATING)
+		to_chat(user, span_notice("Вы покрываете [target.declent_ru(ACCUSATIVE)] пластиком для защиты от кислотного дождя."))
+	return ATTACK_CHAIN_BLOCKED_ALL
 
 /obj/item/stack/sheet/plastic/five
 	amount = 5
@@ -843,6 +1019,8 @@ GLOBAL_LIST_INIT(bamboo_recipes, list(
 	armor = list(MELEE = 0, BULLET = 0, LASER = 0, ENERGY = 0, BOMB = 0, BIO = 0, FIRE = 50, ACID = 0)
 	resistance_flags = FLAMMABLE
 	merge_type = /obj/item/stack/sheet/bamboo
+	pickup_sound = null
+	drop_sound = null
 
 /obj/item/stack/sheet/bamboo/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -853,7 +1031,7 @@ GLOBAL_LIST_INIT(bamboo_recipes, list(
 
 // MARK: CHEESE
 GLOBAL_LIST_INIT(cheese_recipes, list(
-	new /datum/stack_recipe("Cheesus statue", /obj/structure/statue/cheese/cheesus, 5, one_per_turf = TRUE, time = 10 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
+	new /datum/stack_recipe("Cheesus statue", /obj/structure/statue/cheese/cheesus, 5, one_per_turf = TRUE, time = 10 SECONDS, on_floor = TRUE),
 ))
 
 /obj/item/stack/sheet/cheese
@@ -865,6 +1043,8 @@ GLOBAL_LIST_INIT(cheese_recipes, list(
 	max_amount = 15
 	resistance_flags = FLAMMABLE
 	merge_type = /obj/item/stack/sheet/cheese
+	pickup_sound = null
+	drop_sound = null
 
 /obj/item/stack/sheet/cheese/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
@@ -875,7 +1055,7 @@ GLOBAL_LIST_INIT(cheese_recipes, list(
 
 // MARK: GINGERBREAD
 GLOBAL_LIST_INIT(gingerbread_recipes, list(
-	new /datum/stack_recipe("Gingerbread door", /obj/structure/mineral_door/ginger, 10, time = 2 SECONDS, one_per_turf = TRUE, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
+	new /datum/stack_recipe("Gingerbread door", /obj/structure/mineral_door/ginger, 10, time = 2 SECONDS, one_per_turf = TRUE, on_floor = TRUE),
 ))
 
 /obj/item/stack/sheet/gingerbread
@@ -887,6 +1067,8 @@ GLOBAL_LIST_INIT(gingerbread_recipes, list(
 	force = 1
 	throwforce = 2
 	merge_type = /obj/item/stack/sheet/gingerbread
+	pickup_sound = null
+	drop_sound = null
 
 /obj/item/stack/sheet/gingerbread/five
 	amount = 5
@@ -897,3 +1079,15 @@ GLOBAL_LIST_INIT(gingerbread_recipes, list(
 /obj/item/stack/sheet/gingerbread/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
 	recipes = GLOB.gingerbread_recipes
+
+#undef WALL_GIRDER_COST
+#undef COMPUTER_FRAME_COST
+#undef MACHINE_FRAME_COST
+#undef FLOOR_TILE_COST
+#undef METALL_ROD_COST
+
+#undef WALL_GIRDER_TIME
+#undef COMPUTER_FRAME_TIME
+#undef MACHINE_FRAME_TIME
+#undef FLOOR_TILE_TIME
+#undef METALL_ROD_TIME

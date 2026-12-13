@@ -4,7 +4,7 @@ import {
   type SetStateAction,
   useState,
 } from 'react';
-import { Button, LabeledList, Section } from '../../components';
+import { Button, LabeledList, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
@@ -88,6 +88,30 @@ export const ParticleEdit = (props) => {
                     onClick={() => act('new_type')}
                     tooltip={'Change type'}
                   />
+                  <Button
+                    icon={'copy'}
+                    onClick={() => act('copy')}
+                    tooltip={'Copy particles'}
+                  />
+                  <Button
+                    icon={'paste'}
+                    disabled={!data.has_clipboard}
+                    onClick={() => act('paste')}
+                    tooltip={'Paste particles'}
+                  />
+                  <Button
+                    icon={'shoe-prints'}
+                    onClick={() => act('make_trail')}
+                    tooltip={'Use these particles as a movement trail'}
+                  />
+                  {data.has_trail ? (
+                    <Button
+                      icon={'eraser'}
+                      color={'orange'}
+                      onClick={() => act('remove_trail')}
+                      tooltip={'Remove movement trail'}
+                    />
+                  ) : null}
                   <Button
                     icon={'x'}
                     color={'red'}

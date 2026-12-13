@@ -1,6 +1,6 @@
 /mob/living/simple_animal/hostile/retaliate/poison
 	var/poison_per_bite = 0
-	var/poison_type = "toxin"
+	var/poison_type = /datum/reagent/toxin
 
 /mob/living/simple_animal/hostile/retaliate/poison/AttackingTarget()
 	. = ..()
@@ -58,7 +58,7 @@
 	if(ismouse(target))
 		visible_message(span_notice("[name] consumes [target] in a single gulp!"), span_notice("You consume [target] in a single gulp!"))
 		QDEL_NULL(target)
-		adjustHealth(-2)
+		heal_overall_damage(2, 2)
 	else
 		return ..()
 
@@ -89,11 +89,7 @@
 /mob/living/simple_animal/hostile/retaliate/poison/snake/rouge/add_strippable_element()
 	AddElement(/datum/element/strippable, length(strippable_inventory_slots) ? create_strippable_list(strippable_inventory_slots) : GLOB.strippable_snake_items)
 
-/mob/living/simple_animal/hostile/retaliate/poison/snake/rouge/verb/chasetail()
-	set name = "Гоняться за хвостом"
-	set desc = "d'awwww."
-	set category = VERB_CATEGORY_ANIMAL
-
+GAME_VERB_DESC(/mob/living/simple_animal/hostile/retaliate/poison/snake/rouge, chasetail, "Гоняться за хвостом", "d'awwww.", VERB_CATEGORY_ANIMAL)
 	visible_message("[src] [pick("dances around", "chases [p_their()] tail")].", "[pick("You dance around", "You chase your tail")].")
 	spin(20, 1)
 

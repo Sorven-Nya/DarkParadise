@@ -1,12 +1,12 @@
-/mob/living/carbon/verb/give(mob/living/carbon/target in oview(1))
-	set category = VERB_CATEGORY_IC
-	set name = "Передать"
+GAME_VERB_CONTEXT_RANGE(/mob/living/carbon, give, "Передать", VERB_NO_DESCRIPTION, VERB_CATEGORY_HIDDEN, /mob/living/carbon, oview(1))
+	VERB_ARG_TYPED_RANGE(target, VERB_ARG_TYPE_MOB, VERB_ARG_SOURCE_VIEW, /mob/living/carbon, 1)
+
 
 	if(!iscarbon(target)) //something is bypassing the give arguments, no clue what, adding a sanity check JIC
 		to_chat(usr, span_danger("Погодите-ка... у [target.declent_ru(ACCUSATIVE)] НЕТ РУК! ААА!"))
 		return
 
-	if(target.incapacitated() || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED) || target.client == null)
+	if(target.incapacitated || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED) || target.client == null)
 		return
 
 	var/obj/item/item = get_active_hand()
@@ -23,7 +23,7 @@
 			return
 		switch(ans)
 			if("Взять")
-				if(target.incapacitated() || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
+				if(target.incapacitated || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
 					return
 				if(!Adjacent(target))
 					to_chat(usr, span_warning("Нужно оставаться в пределах досягаемости!"))
@@ -54,11 +54,8 @@
 /**
  * Toggles the [/datum/click_intercept/give] on or off for the src mob.
  */
-/mob/living/carbon/verb/toggle_give()
-	set name = "Передать предмет"
-	set category = VERB_CATEGORY_IC
-
-	if(incapacitated() || HAS_TRAIT(src, TRAIT_HANDS_BLOCKED))
+/mob/living/carbon/proc/toggle_give()
+	if(incapacitated || HAS_TRAIT(src, TRAIT_HANDS_BLOCKED))
 		return
 	if(has_status_effect(STATUS_EFFECT_OFFERING_ITEM))
 		to_chat(src, span_warning("Вы уже предлагаете предмет другому игроку!"))
@@ -138,7 +135,7 @@
 	..()
 	if(!holder.mouse_override_icon)
 		holder.mouse_override_icon = 'icons/misc/mouse_icons/give_item.dmi'
-		holder.mouse_pointer_icon = holder.mouse_override_icon
+		holder.mob?.update_mouse_pointer()
 
 	giver = holder.mob
 	giving_item = giver.get_active_hand()
@@ -150,7 +147,7 @@
 /datum/click_intercept/give/Destroy(force = FALSE)
 	if(holder.mouse_override_icon == 'icons/misc/mouse_icons/give_item.dmi')
 		holder.mouse_override_icon = null
-		holder.mouse_pointer_icon = initial(holder.mouse_pointer_icon)
+		holder.mob?.update_mouse_pointer()
 	if(!item_offered)
 		to_chat(giver, span_notice("Вы прекратили попытку передачи предмета."))
 	if(giving_item)
@@ -171,7 +168,7 @@
 		to_chat(user, span_warning("[receiver] без сознания и не мо[PLUR_JET_GUT(user)] принять предмет!"))
 		return
 	if(!receiver.IsAdvancedToolUser())
-		to_chat(user, span_warning("[receiver] недостаточно ловк[GEND_II_AYA_II_IE(receiver)] для передачи!"))
+		to_chat(user, span_warning("[receiver] недостаточно ловк[GEND_II_AYA_OE_IE(receiver)] для передачи!"))
 		return
 	var/obj/item/item = giving_item
 	if(!user.Adjacent(receiver))
@@ -284,7 +281,7 @@
 	return TRUE
 
 /mob/living/carbon/alert_timeout(atom/movable/screen/alert/alert, category)
-	if(istype(alert, /atom/movable/screen/alert/take_item))
+	if(!QDELETED(alert) && istype(alert, /atom/movable/screen/alert/take_item))
 		var/atom/movable/screen/alert/take_item/take_alert = alert
 		var/mob/living/giver = locateUID(take_alert.giver_UID)
 		var/obj/item/item = locateUID(take_alert.item_UID)

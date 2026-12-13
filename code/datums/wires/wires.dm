@@ -23,7 +23,6 @@
 	var/window_x = 300
 	/// The height of the wire TGUI window. Will get longer as needed, based on the `wire_count`.
 	var/window_y = 100
-	var/datum/skill/skill_type = /datum/skill/engineering/electrician
 
 /datum/wires/New(atom/_holder)
 	..()
@@ -125,7 +124,6 @@
 /datum/wires/ui_data(mob/user)
 	var/list/data = list()
 	var/list/replace_colors
-	GET_SKILL_LEVEL(user, skill_type, skill_level)
 
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
@@ -139,7 +137,13 @@
 		var/replaced_color = color
 		var/color_name = color
 
-		if(color in replace_colors) // If this color is one that needs to be replaced using the colorblindness list.
+		if(HAS_TRAIT(user, TRAIT_WIRE_BLIND)) //You are going to be seeing colours, colourblind or not. And it is going to be WRONG
+			replaced_color = rgb(rand(1, 255), rand(1, 255), rand(1, 255))
+			var/list/fake_colour_chars = list("!", "@", "#", "$", "%", "^", "&", "*", "-", "?", "/")
+			color_name = ""
+			for(var/i in 1 to rand(5, 8))
+				color_name += pick(fake_colour_chars)
+		else if(color in replace_colors) // If this color is one that needs to be replaced using the colorblindness list.
 			replaced_color = replace_colors[color]
 			if(replaced_color in LIST_COLOR_RENAME) // If its an ugly written color name like "darkolivegreen", rename it to something like "dark green".
 				color_name = LIST_COLOR_RENAME[replaced_color]
@@ -155,16 +159,10 @@
 			"attached" = is_attached(color) // Whether or not a signaler is attached to this wire.
 		))
 	data["wires"] = wires_list
-	if(skill_level < SKILL_LEVEL_BEGINNER)
-		shuffle(wires_list)
 
 	// Get the information shown at the bottom of wire TGUI window, such as "The red light is blinking", etc.
 	// If the user is colorblind, we need to replace these colors as well.
-	var/list/status
-	if(skill_level < SKILL_LEVEL_BASIC)
-		status = list()
-	else
-		status = get_status()
+	var/list/status = get_status()
 
 	if(replace_colors)
 		var/i
@@ -267,17 +265,13 @@
 /datum/wires/proc/can_see_wire_info(mob/user)
 	if(user.can_admin_interact())
 		return TRUE
-	GET_SKILL_LEVEL(user, skill_type, skill_level)
-	if(skill_level >= SKILL_LEVEL_PROFESSIONAL)
+	if(HAS_TRAIT(user, TRAIT_WIRE_BLIND))
+		return FALSE
+	if(HAS_TRAIT(user, TRAIT_SHOW_WIRE_INFO))
 		return TRUE
-
-	if(ismultitool(user.get_active_hand()))
-		var/obj/item/multitool/M = user.get_active_hand()
-		if(M.shows_wire_information)
-			return TRUE
-	if(HAS_TRAIT(user, TRAIT_CAN_SEE_WIRES))
-		return TRUE
-	return FALSE
+	var/obj/item/held_item = user.get_active_hand()
+	var/obj/item/offhand = user.get_inactive_hand()
+	return (held_item && HAS_TRAIT(held_item, TRAIT_SHOW_WIRE_INFO)) || (offhand && HAS_TRAIT(offhand, TRAIT_SHOW_WIRE_INFO))
 
 /**
  * Base proc, intended to be overwritten. Put wire information you'll see at the botton of the TGUI window here, such as "The red light is blinking".

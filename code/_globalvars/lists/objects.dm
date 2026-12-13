@@ -11,6 +11,7 @@ GLOBAL_LIST_EMPTY(airlocks)												//list of all airlocks
 GLOBAL_LIST_EMPTY_TYPED(singularities, /datum/component/singularity) //list of all singularities on the station
 GLOBAL_LIST_EMPTY(janitorial_equipment)									//list of janitorial equipment
 GLOBAL_LIST_EMPTY(crafting_recipes)										//list of all crafting recipes
+GLOBAL_LIST_EMPTY(crafting_recipes_datums)
 GLOBAL_LIST_EMPTY(slime_potions)										//list of all slime potions
 GLOBAL_LIST_EMPTY(prisoncomputer_list)
 GLOBAL_LIST_EMPTY(celltimers_list)										// list of all cell timers
@@ -50,6 +51,7 @@ GLOBAL_LIST_EMPTY(meteor_list)											//list of all meteors
 GLOBAL_LIST_EMPTY(poi_list)												//list of points of interest for observe/follow
 GLOBAL_LIST_EMPTY(active_jammers)										// List of active radio jammers
 GLOBAL_LIST_EMPTY(ladders)
+GLOBAL_LIST_EMPTY(stairs)
 GLOBAL_LIST_EMPTY(mirrors)												//list of all mirrors and mirror shields.
 GLOBAL_LIST_EMPTY(lavaland_points_of_interest)							//for use in founding world anvil and other stuff
 

@@ -8,8 +8,11 @@
  *
  */
 /datum/emote
+	abstract_type = /datum/emote
 	/// What calls the emote.
 	var/key = ""
+	/// Needed for more user-friendly emote names, so emotes with keys like "aflap" will show as "flap angry". Defaulted to key.
+	var/name = ""
 	/// Alternative keys
 	var/list/additional_keys
 	/// This will also call the emote.
@@ -111,6 +114,7 @@
 	var/bypass_unintentional_cooldown = FALSE
 	/// How loud is the audio emote?
 	var/volume = 50
+	var/keybind_category = KB_CATEGORY_EMOTE_GENERIC
 
 /datum/emote/New()
 	if(message_param && !param_desc)
@@ -219,7 +223,7 @@
 			for(var/mob/dead/observer/ghost in viewers(user))
 				ghost.show_message(span_deadsay("[displayed_msg]"), EMOTE_VISIBLE, chat_message_type = MESSAGE_TYPE_LOCALCHAT)
 
-		else if((emote_type & (EMOTE_AUDIBLE|EMOTE_SOUND)) && user.mind && !user.mind.miming)
+		else if((emote_type & (EMOTE_AUDIBLE|EMOTE_SOUND)) && user.mind && !HAS_MIND_TRAIT(user, TRAIT_MIMING))
 			user.audible_message(displayed_msg, deaf_message = span_emote("You see how <b>[user]</b> [msg]"))
 		else
 			user.visible_message(displayed_msg)
@@ -271,15 +275,23 @@
 		var/mob/living/carbon/human/human_user = user
 		frequency = human_user.get_age_pitch()
 
+	if(HAS_TRAIT(user, TRAIT_I_WANT_BRAINS))
+		frequency = (frequency || 1) * 0.7
+
 	if(use_sound_tokens)
 		// Tokens don't randomise pitch on their own, so roll the vary frequency here if we don't already have an age-based one.
 		if(isnull(frequency) && vary)
 			frequency = get_rand_frequency()
-		playsoundtoken(source = user, soundin = sound_path, volume = sound_volume, range = sound_token_range, frequency = frequency)
+		playsoundtoken(source = user, soundin = sound_path, volume = sound_volume, range = sound_token_range, frequency = alter_emote_pitch(user, frequency))
 		return
 
 	// Vary needs to be TRUE or frequency changes get ignored deep within playsound_local, so force it when we have an age-based pitch.
-	playsound(user.loc, sound_path, sound_volume, vary || !isnull(frequency), frequency = frequency)
+	playsound(user.loc, sound_path, sound_volume, vary || !isnull(frequency), frequency = alter_emote_pitch(user, frequency))
+
+/datum/emote/proc/alter_emote_pitch(mob/user, multiplicative = 1)
+	if(HAS_TRAIT(user, TRAIT_I_WANT_BRAINS))
+		return 0.7
+	return multiplicative
 
 /**
  * Send an emote to runechat for all (listening) users in the vicinity.
@@ -288,7 +300,7 @@
  * * text - The text of the emote.
  */
 /proc/runechat_emote(atom/user, text)
-	var/list/can_see = get_hearers_in_view(1, user)  //Allows silicon & mmi mobs carried around to see the emotes of the person carrying them around.
+	var/list/can_see = get_hearers_in_view(1, user) || list()  //Allows silicon & mmi mobs carried around to see the emotes of the person carrying them around.
 	can_see |= viewers(user, null)
 	for(var/mob/viewer in can_see)
 		if(viewer.status_flags & PASSEMOTES)
@@ -370,7 +382,7 @@
  */
 /datum/emote/proc/select_message_type(mob/user, msg, intentional)
 	. = msg
-	if(user.mind && user.mind.miming && message_mime)
+	if(user.mind && HAS_MIND_TRAIT(user, TRAIT_MIMING) && message_mime)
 		. = islist(message_mime) ? pick(message_mime) : message_mime
 	if(isalienadult(user) && message_alien)
 		. = islist(message_alien) ? pick(message_alien) : message_alien
@@ -483,7 +495,7 @@
 
 	if(intentional && only_unintentional)
 		return FALSE
-	if(user.client && check_mute(user.client.ckey, MUTE_EMOTE))
+	if(user.client && check_mute(user.client.account_ckey, MUTE_EMOTE))
 		to_chat(user, span_warning("You cannot send emotes (muted)."))
 		return FALSE
 
@@ -512,7 +524,7 @@
 			return FALSE
 	else
 		// deadchat handling
-		if(user.client && check_mute(user.client.ckey, MUTE_DEADCHAT))
+		if(user.client && check_mute(user.client.account_ckey, MUTE_DEADCHAT))
 			to_chat(user, span_warning("You cannot send deadchat emotes (muted)."))
 			return FALSE
 		if(!(user.client?.prefs.toggles & PREFTOGGLE_CHAT_DEAD))
@@ -555,7 +567,7 @@
  * If this returns false, any mouth emotes will be replaced with muzzled noises.
  */
 /datum/emote/proc/can_vocalize_emotes(mob/user)
-	if(user.mind?.miming)
+	if(user.mind && HAS_MIND_TRAIT(user, TRAIT_MIMING))
 		// mimes get special treatment; though they can't really "vocalize" we don't want to replace their message.
 		return TRUE
 	if(!muzzle_ignore && !user.can_speak())

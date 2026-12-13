@@ -761,7 +761,7 @@
 /area/awaymission/beach)
 "cX" = (
 /obj/structure/table/wood,
-/obj/item/reagent_containers/food/drinks/shaker,
+/obj/item/reagent_containers/cup/glass/shaker,
 /turf/simulated/floor/indestructible{
 	icon_state = "wood"
 	},
@@ -771,9 +771,7 @@
 /turf/simulated/floor/indestructible/beach/sand,
 /area/awaymission/beach)
 "cZ" = (
-/obj/machinery/vending/boozeomat{
-	emagged = 1
-	},
+/obj/machinery/vending/boozeomat,
 /turf/simulated/floor/indestructible{
 	icon_state = "wood"
 	},

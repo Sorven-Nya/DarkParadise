@@ -54,8 +54,6 @@
 	icon_state = "bag"
 	storage_slots = 100
 	max_combined_w_class = 100
-	max_w_class = WEIGHT_CLASS_NORMAL
-	w_class = WEIGHT_CLASS_TINY
 	can_hold = list(
 		/obj/item/fish,
 		/obj/item/fish_eggs,
@@ -75,7 +73,7 @@
 	icon = 'icons/obj/food/seafood.dmi'
 	icon_state = "shrimp_raw"
 	filling_color = "#FF1C1C"
-	list_reagents = list("protein" = 1)
+	list_reagents = list(/datum/reagent/consumable/nutriment/protein = 1)
 	bitesize = 1
 
 /obj/item/reagent_containers/food/snacks/shrimp/Initialize(mapload)
@@ -88,7 +86,7 @@
 	icon = 'icons/obj/food/seafood.dmi'
 	icon_state = "feederfish"
 	filling_color = "#FF1C1C"
-	list_reagents = list("protein" = 1)
+	list_reagents = list(/datum/reagent/consumable/nutriment/protein = 1)
 	bitesize = 1
 
 /obj/item/fish
@@ -102,6 +100,9 @@
 	force = 1
 	attack_verb = list("шлёпнул", "унизил", "ударил")
 	hitsound = 'sound/effects/snap.ogg'
+	sound_vary = TRUE
+	pickup_sound = SFX_FISH_PICKUP
+	drop_sound = 'sound/mobs/non-humanoids/fish/fish_drop1.ogg'
 
 /obj/item/fish/glofish
 	name = "glofish"
@@ -152,8 +153,7 @@
 
 /obj/item/shard/shark_teeth/Initialize(mapload)
 	. = ..()
-	pixel_x = base_pixel_x + rand(-5, 5)
-	pixel_y = base_pixel_y + rand(-5, 5)
+	scatter_atom()
 
 /obj/item/fish/catfish
 	name = "catfish"

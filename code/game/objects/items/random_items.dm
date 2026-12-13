@@ -34,40 +34,41 @@
 //        Could be anything!
 // -------------------------------------
 
-/obj/item/reagent_containers/glass/bottle/random_reagent
+/obj/item/reagent_containers/cup/bottle/random_reagent
 	name = "unlabelled bottle"
 
-/obj/item/reagent_containers/glass/bottle/random_reagent/Initialize(mapload)
+/obj/item/reagent_containers/cup/bottle/random_reagent/Initialize(mapload)
 	. = ..()
 	var/list/possible_chems = GLOB.chemical_reagents_list.Copy()
 	possible_chems -= GLOB.blocked_chems.Copy()
-	var/datum/reagent/R = pick(possible_chems)
-	if(GLOB.rare_chemicals.Find(R))
-		reagents.add_reagent(R, 10)
+	var/random_chem_id = pick(possible_chems)
+	var/datum/reagent/random_reagent = GLOB.chemical_reagents_list[random_chem_id]
+	if(GLOB.rare_chemicals.Find(random_reagent))
+		reagents.add_reagent(random_reagent.type, 10)
 	else
-		reagents.add_reagent(R, rand(2, 3)*10)
+		reagents.add_reagent(random_reagent.type, rand(2, 3)*10)
 	pixel_x = rand(-10, 10)
 	pixel_y = rand(-10, 10)
 
 //Cuts out the food and drink reagents
-/obj/item/reagent_containers/glass/bottle/random_chem
+/obj/item/reagent_containers/cup/bottle/random_chem
 	name = "unlabelled chemical bottle"
 
-/obj/item/reagent_containers/glass/bottle/random_chem/Initialize(mapload)
+/obj/item/reagent_containers/cup/bottle/random_chem/Initialize(mapload)
 	. = ..()
-	var/R = get_random_reagent_id()
-	if(GLOB.rare_chemicals.Find(R))
-		reagents.add_reagent(R, 10)
+	var/datum/reagent/random_reagent = get_random_reagent_type()
+	if(GLOB.rare_chemicals.Find(random_reagent))
+		reagents.add_reagent(random_reagent, 10)
 	else
-		reagents.add_reagent(R, rand(2, 3)*10)
+		reagents.add_reagent(random_reagent.type, rand(2, 3)*10)
 	name = "unlabelled bottle"
 	pixel_x = rand(-10, 10)
 	pixel_y = rand(-10, 10)
 
-/obj/item/reagent_containers/glass/bottle/random_base_chem
+/obj/item/reagent_containers/cup/bottle/random_base_chem
 	name = "unlabelled chemical bottle"
 
-/obj/item/reagent_containers/glass/bottle/random_base_chem/Initialize(mapload)
+/obj/item/reagent_containers/cup/bottle/random_base_chem/Initialize(mapload)
 	. = ..()
 	var/datum/reagent/R = pick(GLOB.base_chemicals)
 	reagents.add_reagent(R, rand(2, 6)*5)
@@ -75,32 +76,31 @@
 	pixel_x = rand(-10, 10)
 	pixel_y = rand(-10, 10)
 
-/obj/item/reagent_containers/food/drinks/bottle/random_drink
+/obj/item/reagent_containers/cup/glass/bottle/random_drink
 	name = "unlabelled drink"
 	var/list/special_drinks = list(/datum/reagent/pancuronium, /datum/reagent/lsd,/datum/reagent/medicine/omnizine, /datum/reagent/blood)
 
-/obj/item/reagent_containers/food/drinks/bottle/random_drink/Initialize(mapload)
+/obj/item/reagent_containers/cup/glass/bottle/random_drink/Initialize(mapload)
 	. = ..()
 	var/datum/reagent/reagent
 	if(prob(50 * length(special_drinks) / (length(special_drinks) + length(GLOB.drinks))))
 		reagent = pick(special_drinks)
 	else
 		reagent = pick(GLOB.drinks)
-		if(initial(reagent.id) in GLOB.blocked_chems)
+		if(reagent in GLOB.blocked_chems)
 			reagent = pick(special_drinks)
 
-	reagents.add_reagent(initial(reagent.id), volume)
+	reagents.add_reagent(reagent, volume)
 	name = "unlabelled bottle"
 	icon_state = pick("alco-white","alco-green","alco-blue","alco-clear","alco-red")
-	pixel_x = rand(-5, 5)
-	pixel_y = rand(-5, 5)
+	scatter_atom()
 
-/obj/item/reagent_containers/food/drinks/bottle/random_reagent // Same as the chembottle code except the container
+/obj/item/reagent_containers/cup/glass/bottle/random_reagent // Same as the chembottle code except the container
 	name = "unlabelled drink?"
 
-/obj/item/reagent_containers/food/drinks/bottle/random_reagent/Initialize(mapload)
+/obj/item/reagent_containers/cup/glass/bottle/random_reagent/Initialize(mapload)
 	. = ..()
-	var/R = get_random_reagent_id()
+	var/R = get_random_reagent_type()
 	if(GLOB.rare_chemicals.Find(R))
 		reagents.add_reagent(R, 10)
 	else
@@ -114,12 +114,12 @@
 	name = "unlabelled pillbottle"
 	desc = "The sheer recklessness of this bottle's existence astounds you."
 	allow_wrap = FALSE
+	scatter_distance = 10
 	var/labelled = FALSE
 
 /obj/item/storage/pill_bottle/random_meds/Initialize(mapload)
 	. = ..()
-	pixel_x = rand(-10, 10)
-	pixel_y = rand(-10, 10)
+	scatter_atom()
 
 /obj/item/storage/pill_bottle/random_meds/populate_contents()
 	for(var/i in 1 to storage_slots)
@@ -155,11 +155,11 @@
 
 /obj/structure/closet/crate/secure/unknownchemicals/populate_contents()
 	for(var/i in 1 to 7)
-		new/obj/item/reagent_containers/glass/bottle/random_base_chem(src)
+		new/obj/item/reagent_containers/cup/bottle/random_base_chem(src)
 	for(var/i in 1 to 3)
-		new/obj/item/reagent_containers/glass/bottle/random_chem(src)
+		new/obj/item/reagent_containers/cup/bottle/random_chem(src)
 	while(prob(50))
-		new/obj/item/reagent_containers/glass/bottle/random_reagent(src)
+		new/obj/item/reagent_containers/cup/bottle/random_reagent(src)
 
 	new/obj/item/storage/pill_bottle/random_meds(src)
 	while(prob(25))
@@ -172,7 +172,7 @@
 
 /obj/structure/closet/crate/secure/chemicals/populate_contents()
 	for(var/chem in GLOB.standard_chemicals)
-		var/obj/item/reagent_containers/glass/bottle/B = new(src)
+		var/obj/item/reagent_containers/cup/bottle/B = new(src)
 		B.reagents.add_reagent(chem, B.volume)
 		if(prob(85))
 			var/datum/reagent/r = GLOB.chemical_reagents_list[chem]
@@ -186,9 +186,9 @@
 
 /obj/structure/closet/secure_closet/cabinet/bar/random_drinks/populate_contents()
 	for(var/i in 1 to 5)
-		new/obj/item/reagent_containers/food/drinks/bottle/random_drink(src)
+		new/obj/item/reagent_containers/cup/glass/bottle/random_drink(src)
 	while(prob(25))
-		new/obj/item/reagent_containers/food/drinks/bottle/random_reagent(src)
+		new/obj/item/reagent_containers/cup/glass/bottle/random_reagent(src)
 
 // -------------------------------------
 //          Do not order this.

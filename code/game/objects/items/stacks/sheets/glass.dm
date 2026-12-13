@@ -1,13 +1,13 @@
 // MARK: GLASS
 GLOBAL_LIST_INIT(glass_recipes, list(
 	new /datum/stack_recipe_list("fish", list(
-		new /datum/stack_recipe("wall aquarium", /obj/machinery/fishtank/wall, 4, time = 4 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("fish tank", /obj/machinery/fishtank/tank, 3, time = 2 SECONDS, on_floor = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD),
-		new /datum/stack_recipe("fishbowl", /obj/machinery/fishtank/bowl, 1, time = 1 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+		new /datum/stack_recipe("wall aquarium", /obj/machinery/fishtank/wall, 4, time = 4 SECONDS, on_floor = TRUE),
+		new /datum/stack_recipe("fish tank", /obj/machinery/fishtank/tank, 3, time = 2 SECONDS, on_floor = TRUE),
+		new /datum/stack_recipe("fishbowl", /obj/machinery/fishtank/bowl, 1, time = 1 SECONDS),
 		)),
-	new /datum/stack_recipe/window("directional window", /obj/structure/window/basic, on_floor = TRUE, check_direction = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-	new /datum/stack_recipe/window("fulltile window", /obj/structure/window/full/basic, 2, on_floor = TRUE, is_fulltile = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
-	new /datum/stack_recipe("glass ashtray", /obj/item/storage/ashtray/glass, 2, one_per_turf = TRUE, on_floor = TRUE, time = 2 SECONDS, modifier_name = CONSTRUCTING_SPEED_MOD),
+	new /datum/stack_recipe/window("directional window", /obj/structure/window/basic, on_floor = TRUE, check_direction = TRUE),
+	new /datum/stack_recipe/window("fulltile window", /obj/structure/window/full/basic, 2, on_floor = TRUE, is_fulltile = TRUE),
+	new /datum/stack_recipe("glass ashtray", /obj/item/storage/ashtray/glass, 2, one_per_turf = TRUE, on_floor = TRUE),
 ))
 
 /obj/item/stack/sheet/glass
@@ -25,6 +25,8 @@ GLOBAL_LIST_INIT(glass_recipes, list(
 	full_window = /obj/structure/window/full/basic
 	merge_type = /obj/item/stack/sheet/glass
 	point_value = 1
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/glass/fifty
 	amount = 50
@@ -78,10 +80,10 @@ GLOBAL_LIST_INIT(glass_recipes, list(
 
 // MARK: REINFORCED GLASS
 GLOBAL_LIST_INIT(reinforced_glass_recipes, list (
-	new/datum/stack_recipe/window("windoor frame", /obj/structure/windoor_assembly, 5, time = 0, on_floor = TRUE, check_direction = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD), \
+	new/datum/stack_recipe/window("windoor frame", /obj/structure/windoor_assembly, 5, time = 0, on_floor = TRUE, check_direction = TRUE), \
 	null, \
-	new/datum/stack_recipe/window("directional reinforced window", /obj/structure/window/reinforced, time = 1 SECONDS, on_floor = TRUE, check_direction = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD), \
-	new/datum/stack_recipe/window("fulltile reinforced window", /obj/structure/window/full/reinforced, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD) \
+	new/datum/stack_recipe/window("directional reinforced window", /obj/structure/window/reinforced, time = 0, on_floor = TRUE, check_direction = TRUE), \
+	new/datum/stack_recipe/window("fulltile reinforced window", /obj/structure/window/full/reinforced, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE) \
 ))
 
 /obj/item/stack/sheet/rglass
@@ -98,6 +100,8 @@ GLOBAL_LIST_INIT(reinforced_glass_recipes, list (
 	full_window = /obj/structure/window/full/reinforced
 	merge_type = /obj/item/stack/sheet/rglass
 	point_value = 4
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/rglass/fifty
 	amount = 50
@@ -129,8 +133,8 @@ GLOBAL_LIST_INIT(reinforced_glass_recipes, list (
 
 // MARK: PLASMA GLASS
 GLOBAL_LIST_INIT(pglass_recipes, list (
-	new/datum/stack_recipe/window("directional window", /obj/structure/window/plasmabasic, time = 1 SECONDS, on_floor = TRUE, check_direction = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD), \
-	new/datum/stack_recipe/window("fulltile window", /obj/structure/window/full/plasmabasic, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD) \
+	new/datum/stack_recipe/window("directional window", /obj/structure/window/plasmabasic, time = 0, on_floor = TRUE, check_direction = TRUE), \
+	new/datum/stack_recipe/window("fulltile window", /obj/structure/window/full/plasmabasic, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE) \
 ))
 
 /obj/item/stack/sheet/plasmaglass
@@ -147,6 +151,8 @@ GLOBAL_LIST_INIT(pglass_recipes, list (
 	created_window = /obj/structure/window/plasmabasic
 	full_window = /obj/structure/window/full/plasmabasic
 	point_value = 19
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/plasmaglass/fifty
 	amount = 50
@@ -177,8 +183,8 @@ GLOBAL_LIST_INIT(pglass_recipes, list (
 
 // MARK: R-PLASMA GLASS
 GLOBAL_LIST_INIT(prglass_recipes, list (
-	new/datum/stack_recipe/window("directional reinforced window", /obj/structure/window/plasmareinforced, time = 1 SECONDS, on_floor = TRUE, check_direction = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD), \
-	new/datum/stack_recipe/window("fulltile reinforced window", /obj/structure/window/full/plasmareinforced, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD) \
+	new/datum/stack_recipe/window("directional reinforced window", /obj/structure/window/plasmareinforced, time = 0, on_floor = TRUE, check_direction = TRUE), \
+	new/datum/stack_recipe/window("fulltile reinforced window", /obj/structure/window/full/plasmareinforced, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE) \
 ))
 
 /obj/item/stack/sheet/plasmarglass
@@ -195,6 +201,8 @@ GLOBAL_LIST_INIT(prglass_recipes, list (
 	created_window = /obj/structure/window/plasmareinforced
 	full_window = /obj/structure/window/full/plasmareinforced
 	point_value = 23
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/plasmarglass/fifty
 	amount = 50
@@ -205,7 +213,7 @@ GLOBAL_LIST_INIT(prglass_recipes, list (
 
 // MARK: TITANIUM GLASS
 GLOBAL_LIST_INIT(titaniumglass_recipes, list(
-	new/datum/stack_recipe/window("shuttle window", /obj/structure/window/full/shuttle, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD)
+	new/datum/stack_recipe/window("shuttle window", /obj/structure/window/full/shuttle, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE)
 	))
 
 /obj/item/stack/sheet/titaniumglass
@@ -220,6 +228,8 @@ GLOBAL_LIST_INIT(titaniumglass_recipes, list(
 	resistance_flags = ACID_PROOF
 	merge_type = /obj/item/stack/sheet/titaniumglass
 	full_window = /obj/structure/window/full/shuttle
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/titaniumglass/fifty
 	amount = 50
@@ -230,7 +240,7 @@ GLOBAL_LIST_INIT(titaniumglass_recipes, list(
 
 // MARK: PLASTITANIUM GLASS
 GLOBAL_LIST_INIT(plastitaniumglass_recipes, list(
-	new/datum/stack_recipe/window("plastitanium window", /obj/structure/window/plastitanium, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD)
+	new/datum/stack_recipe/window("plastitanium window", /obj/structure/window/plastitanium, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE)
 	))
 
 /obj/item/stack/sheet/plastitaniumglass
@@ -245,6 +255,8 @@ GLOBAL_LIST_INIT(plastitaniumglass_recipes, list(
 	resistance_flags = ACID_PROOF
 	merge_type = /obj/item/stack/sheet/plastitaniumglass
 	full_window = /obj/structure/window/plastitanium
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/plastitaniumglass/fifty
 	amount = 50
@@ -255,8 +267,8 @@ GLOBAL_LIST_INIT(plastitaniumglass_recipes, list(
 
 // MARK: ABDUCTOR GLASS
 GLOBAL_LIST_INIT(alglass_recipes, list (
-	new/datum/stack_recipe/window("directional window", /obj/structure/window/abductor, time = 1 SECONDS, on_floor = TRUE, check_direction = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD), \
-	new/datum/stack_recipe/window("fulltile window", /obj/structure/window/full/abductor, 2, time = 1 SECONDS, on_floor = TRUE, is_fulltile = TRUE, modifier_name = CONSTRUCTING_SPEED_MOD) \
+	new/datum/stack_recipe/window("directional window", /obj/structure/window/abductor, time = 0, on_floor = TRUE, check_direction = TRUE), \
+	new/datum/stack_recipe/window("fulltile window", /obj/structure/window/full/abductor, 2, time = 0, on_floor = TRUE, is_fulltile = TRUE) \
 ))
 
 /obj/item/stack/sheet/abductorglass
@@ -271,6 +283,8 @@ GLOBAL_LIST_INIT(alglass_recipes, list (
 	resistance_flags = ACID_PROOF
 	created_window = /obj/structure/window/abductor
 	full_window = /obj/structure/window/full/abductor
+	pickup_sound = 'sound/items/handling/materials/glass_pick_up.ogg'
+	drop_sound = 'sound/items/handling/materials/glass_drop.ogg'
 
 /obj/item/stack/sheet/abductorglass/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()

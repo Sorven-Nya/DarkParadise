@@ -110,7 +110,7 @@
 	activation_messages = list("Теперь все вокруг кажется больше...")
 	deactivation_messages = list("Кажется, что все вокруг уменьшается...")
 	instability = GENE_INSTABILITY_MINOR
-	traits_to_add = list(TRAIT_DWARF)
+	traits_to_add = list(TRAIT_DWARF, TRAIT_SMALL_MOB)
 
 /datum/dna/gene/basic/midget/New()
 	..()
@@ -118,13 +118,46 @@
 
 /datum/dna/gene/basic/midget/activate(mob/living/mutant, flags)
 	. = ..()
-	mutant.pass_flags |= PASSTABLE
+	passtable_on(mutant, DNA_TRAIT)
 	mutant.update_transform(0.8)
 
 /datum/dna/gene/basic/midget/deactivate(mob/living/mutant, flags)
 	. = ..()
-	mutant.pass_flags &= ~PASSTABLE
+	passtable_off(mutant, DNA_TRAIT)
 	mutant.update_transform(1.25)
+
+/datum/dna/gene/basic/immunity
+	name = "Повышенный иммунитет"
+	activation_messages = list("Вы чувствуете себя здоровее, чем когда-либо.")
+	deactivation_messages = list("Вы чувствуете, что ваш организм стал уязвимее.")
+	instability = GENE_INSTABILITY_MINOR
+	traits_to_add = list(TRAIT_VIRUSIMMUNE)
+
+/datum/dna/gene/basic/immunity/New()
+	..()
+	block = GLOB.immunityblock
+
+/datum/dna/gene/basic/hypermetabolic_blood
+	name = "Гиперметаболическая кровь"
+	activation_messages = list("Вы чувствуете, как кровь быстрее бежит по венам.")
+	deactivation_messages = list("Ваш пульс замедляется.")
+	instability = GENE_INSTABILITY_MODERATE
+	traits_to_add = list(TRAIT_HYPERMETABOLIC_BLOOD)
+
+/datum/dna/gene/basic/hypermetabolic_blood/New()
+	..()
+	block = GLOB.hypermetabolicbloodblock
+
+/datum/dna/gene/basic/pain_threshold
+	name = "Повышенный болевой порог"
+	activation_messages = list("Вы почти перестаёте ощущать мелкую боль.")
+	deactivation_messages = list("Вы снова остро чувствуете боль.")
+	instability = GENE_INSTABILITY_MODERATE
+	traits_to_add = list(TRAIT_HIGH_PAIN_THRESHOLD)
+
+/datum/dna/gene/basic/pain_threshold/New()
+	..()
+	block = GLOB.painthresholdblock
 
 // OLD HULK BEHAVIOR
 /datum/dna/gene/basic/hulk
@@ -142,14 +175,14 @@
 
 /datum/dna/gene/basic/hulk/activate(mob/living/carbon/human/mutant, flags)
 	. = ..()
-	mutant.AddSpell(new /obj/effect/proc_holder/spell/hulk_transform)
+	mutant.AddSpell(new /datum/action/cooldown/spell/hulk_transform)
 	mutant.change_eye_color("red", FALSE)
 	mutant.update_body(TRUE)
 	mutant.update_transform(hulk_humanbody_size / RESIZE_DEFAULT_SIZE)
 
 /datum/dna/gene/basic/hulk/deactivate(mob/living/carbon/human/mutant, flags)
 	. = ..()
-	mutant.RemoveSpell(/obj/effect/proc_holder/spell/hulk_transform)
+	mutant.RemoveSpell(/datum/action/cooldown/spell/hulk_transform)
 	mutant.change_eye_color(mutant.original_eye_color, FALSE)
 	mutant.update_body(TRUE)
 	mutant.update_transform(RESIZE_DEFAULT_SIZE / hulk_humanbody_size)
@@ -203,10 +236,10 @@
 
 /datum/dna/gene/basic/farvision/activate(mob/living/mutant, flags)
 	. = ..()
-	mutant.AddSpell(new /obj/effect/proc_holder/spell/view_range/genetic)
+	mutant.AddSpell(new /datum/action/cooldown/spell/view_range/genetic)
 
 /datum/dna/gene/basic/farvision/deactivate(mob/living/mutant, flags)
 	. = ..()
-	mutant.RemoveSpell(/obj/effect/proc_holder/spell/view_range/genetic)
+	mutant.RemoveSpell(/datum/action/cooldown/spell/view_range/genetic)
 
 #undef HULK_HUMANBODY_MULTIPLIER

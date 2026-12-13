@@ -3,9 +3,9 @@
 	desc = "Used to hold things when you don't have enough hands."
 	icon_state = "webbing"
 	slot = ACCESSORY_SLOT_UTILITY
-	pickup_sound = 'sound/items/handling/pickup/toolbelt_pickup.ogg'
-	equip_sound = 'sound/items/handling/equip/toolbelt_equip.ogg'
-	drop_sound = 'sound/items/handling/drop/toolbelt_drop.ogg'
+	pickup_sound = 'sound/items/handling/toolbelt_pickup.ogg'
+	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'
+	drop_sound = 'sound/items/handling/toolbelt_drop.ogg'
 	var/slots = 3
 	var/obj/item/storage/internal/hold
 	actions_types = list(/datum/action/item_action/accessory/storage)
@@ -44,10 +44,6 @@
 /obj/item/clothing/accessory/storage/emp_act(severity)
 	..()
 	hold.emp_act(severity)
-
-/obj/item/clothing/accessory/storage/hear_talk(mob/M, list/message_pieces, verb)
-	hold.hear_talk(M, message_pieces, verb)
-	..()
 
 /obj/item/clothing/accessory/storage/hear_message(mob/M, msg, verb, datum/language/speaking)
 	hold.hear_message(M, msg)

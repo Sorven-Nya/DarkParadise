@@ -1,5 +1,7 @@
+import { capitalize } from 'tgui-core/string';
+import { Box, Button, LabeledList, Section } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 import { useBackend } from '../backend';
-import { Box, Section, Button, LabeledList } from '../components';
 import { Window } from '../layouts';
 
 const DAMAGE_LOCALIZATION_MAP = new Map([
@@ -21,6 +23,7 @@ const DAMAGE_LOCALIZATION_MAP = new Map([
   ['vulpkanin tail', 'Хвост вульпканина'],
   ['vox tail', 'Хвост вокса'],
   ['wryn tail', 'Хвост врина'],
+  ['resomi tail', 'Хвост резоми'],
   ['luam wings', 'Крылья луам'],
 ]);
 
@@ -37,21 +40,23 @@ const BLOOD_TYPE_MAP = new Map([
   ['Kidan', 'Кидан'],
   ['Wryn', 'Врин'],
   ['Vox', 'Вокс'],
+  ['Resomi', 'Резоми'],
+  ['Trottine', 'Троттин'],
 ]);
 
 type HealthanalyzerData = {
   scan_data: ScanData;
   scan_title: string;
   theme: string;
-  advanced: boolean;
-  localize: boolean;
+  advanced: BooleanLike;
+  localize: BooleanLike;
 };
 
 type ScanData = {
   status: string | number;
   damageLevels: DamageLevels;
   health: number;
-  DRN: boolean;
+  DRN: BooleanLike;
   timeofdeath: string;
   bodyTemperatureC: number;
   bodyTemperatureF: number;
@@ -67,20 +72,22 @@ type ScanData = {
   fractureList: string[];
   infectedList: string[];
   bleedingList: string[];
-  extraFacture: boolean;
-  extraBleeding: boolean;
+  extraFacture: BooleanLike;
+  extraBleeding: BooleanLike;
   insuranceType: string;
   reqInsurance: number;
   insurance: number;
   brainDamage: number | string;
-  bleed: boolean;
-  staminaStatus: boolean;
+  bleed: BooleanLike;
+  staminaStatus: BooleanLike;
   cloneStatus: number;
-  brainWorms: boolean;
+  brainWorms: BooleanLike;
   diseases: Disease[];
   reagentList: Reagent[];
   addictionList: Addiction[];
   implantDetect: string[];
+  traumaList: string[];
+  hasIrradiated: string[];
 };
 
 type DamageLocalization = {
@@ -100,6 +107,7 @@ type DamageLevels = {
 
 type BloodData = {
   blood_volume: number;
+  blood_level: number;
   blood_percent: number;
   blood_type: string;
   blood_species: string;
@@ -293,13 +301,13 @@ export const Healthanalyzer = (props: unknown) => {
 
                     {scan_data.bloodData && (
                       <LabeledList.Item label="Уровень крови">
-                        {scan_data.bloodData.blood_volume <= 501 &&
-                          scan_data.bloodData.blood_volume > 346 && (
+                        {scan_data.bloodData.blood_level <= 501 &&
+                          scan_data.bloodData.blood_level > 346 && (
                             <span style={{ color: 'red', fontWeight: 'bold' }}>
                               НИЗКИЙ{' '}
                             </span>
                           )}
-                        {scan_data.bloodData.blood_volume < 346 && (
+                        {scan_data.bloodData.blood_level < 346 && (
                           <span style={{ color: 'red', fontWeight: 'bold' }}>
                             КРИТИЧЕСКИЙ{' '}
                           </span>
@@ -359,6 +367,14 @@ export const Healthanalyzer = (props: unknown) => {
                   </Section>
                 )}
 
+                {!!scan_data.hasIrradiated && (
+                  <Section>
+                    <Box textAlign="center" bold color="red">
+                      Обнаружено радиационное облучение
+                    </Box>
+                  </Section>
+                )}
+
                 {scan_data.heartCondition === 'CRIT' && (
                   <Section
                     title="Внимание: Критическое состояние!"
@@ -383,7 +399,7 @@ export const Healthanalyzer = (props: unknown) => {
                   </Section>
                 )}
 
-                {!!data['localize'] &&
+                {data.localize &&
                 (!!scan_data.damageLocalization ||
                   !!scan_data.fractureList[0] ||
                   scan_data.infectedList[0] ||
@@ -396,7 +412,10 @@ export const Healthanalyzer = (props: unknown) => {
                           {scan_data.damageLocalization.map((local, index) => (
                             <LabeledList.Item
                               key={index}
-                              label={DAMAGE_LOCALIZATION_MAP.get(local.name)}
+                              label={
+                                DAMAGE_LOCALIZATION_MAP.get(local.name) ??
+                                local.name
+                              }
                             >
                               <Box>
                                 <span style={{ color: '#FF8000' }}>
@@ -452,7 +471,7 @@ export const Healthanalyzer = (props: unknown) => {
                     )}
                   </Section>
                 ) : (
-                  !data['localize'] &&
+                  !data.localize &&
                   (!!scan_data.fractureList[0] ||
                     scan_data.infectedList[0] ||
                     !!scan_data.extraFacture ||
@@ -505,6 +524,8 @@ export const Healthanalyzer = (props: unknown) => {
                 {!!scan_data.diseases[0] && <DiseasesList />}
 
                 {!!scan_data.addictionList && <AddictionList />}
+
+                {!!scan_data.traumaList && <TraumaList />}
 
                 {!!scan_data.implantDetect && <ImplantList />}
 
@@ -662,7 +683,7 @@ const DiseasesList = (props: unknown) => {
     <Box>
       {diseases.map((disease, index) => (
         <Section
-          title={'Внимание: ' + disease.form}
+          title={`Внимание: ${disease.form}`}
           mt={2}
           mb={2}
           color="red"
@@ -727,6 +748,24 @@ const AddictionList = (props: unknown) => {
           <LabeledList.Item label={addiction.name} key={index}>
             <Box>Стадия: {addiction.addiction_stage}/5</Box>
           </LabeledList.Item>
+        ))}
+      </LabeledList>
+    </Section>
+  );
+};
+
+const TraumaList = (props: unknown) => {
+  const { data } = useBackend<HealthanalyzerData>();
+
+  const { traumaList } = data.scan_data;
+
+  return (
+    <Section title="Обнаружены психические травмы:">
+      <LabeledList>
+        {traumaList.map((trauma, index) => (
+          <Box key={index} ml={1} color="#c51e1e" bold>
+            {capitalize(trauma)}
+          </Box>
         ))}
       </LabeledList>
     </Section>

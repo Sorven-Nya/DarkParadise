@@ -128,9 +128,12 @@
 #define SMOOTH_GROUP_MINERAL_WALLS S_TURF(57) ///turf/closed/mineral, /turf/closed/indestructible
 #define SMOOTH_GROUP_BOSS_WALLS S_TURF(58) ///turf/closed/indestructible/riveted/boss
 #define SMOOTH_GROUP_SURVIVAL_TITANIUM_WALLS S_TURF(59) ///turf/simulated/wall/mineral/titanium/survival
-#define SMOOTH_GROUP_FLOOR_CLIFF S_TURF(60) ///turf/simulated/cliff
+#define SMOOTH_GROUP_FLOOR_CLIFF S_TURF(60) ///turf/simulated/floor/cliff
 
-#define MAX_S_TURF 62 //Always match this value with the one above it.
+#define SMOOTH_GROUP_REINFORCED_ROCK_WALLS S_TURF(63) ///turf/simulated/wall/indestructible/reinforced_rock
+#define SMOOTH_GROUP_SANDSTONE_WALL_N S_TURF(64) ///turf/simulated/wall/indestructible/sandstone_wall_n
+
+#define MAX_S_TURF 64 //Always match this value with the one above it.
 
 #define S_OBJ(num) ("-" + #num + ",")
 /* /obj included */
@@ -211,6 +214,7 @@
 #define SMOOTH_GROUP_TRANSPARENT_FLOOR S_OBJ(85)
 #define SMOOTH_GROUP_BINGLE_PIT S_OBJ(86)
 #define SMOOTH_GROUP_GRAV_FIELD S_OBJ(87)
+#define SMOOTH_GROUP_WALLS_ICE S_OBJ(88)
 
 /// Performs the work to set smoothing_groups and canSmoothWith.
 /// An inlined function used in both turf/Initialize and atom/Initialize.

@@ -340,6 +340,13 @@
 		'sound/voice/unathi/f_u_scream2.ogg',
 	)
 
+/datum/sound_effect/u_mscream
+	key = SFX_U_MSCREAM
+	file_paths = list(
+		'sound/voice/unathi/m_u_scream.ogg',
+		'sound/voice/unathi/m_u_scream2.ogg',
+	)
+
 /datum/sound_effect/bonebreak
 	key = SFX_BONEBREAK
 	file_paths = list(
@@ -433,6 +440,10 @@
 		'sound/effects/mob_effects/fart5.ogg',
 		'sound/effects/mob_effects/fart6.ogg',
 	)
+
+/datum/sound_effect/tool_switch
+	key = SFX_TOOL_SWITCH
+	file_paths = list('sound/items/tools/tool_switch.ogg')
 
 /datum/sound_effect/keyboard_clicks
 	key = SFX_KEYBOARD_CLICKS
@@ -754,4 +765,339 @@
 		'sound/machines/sm/accent/delam/31.ogg',
 		'sound/machines/sm/accent/delam/32.ogg',
 		'sound/machines/sm/accent/delam/33.ogg',
+	)
+
+/datum/sound_effect/bloodcrawl_emerge
+	key = SFX_BLOODCRAWL_EMERGE
+	file_paths = list(
+		'sound/hallucinations/behind_you1.ogg',
+		'sound/hallucinations/im_here1.ogg',
+		'sound/hallucinations/turn_around1.ogg',
+		'sound/hallucinations/i_see_you1.ogg',
+	)
+
+/datum/sound_effect/heavy_footstep
+	key = SFX_HEAVYFOOTSTEP
+	file_paths = list(
+		'sound/effects/footstep/heavy1.ogg',
+		'sound/effects/footstep/heavy2.ogg',
+	)
+
+/datum/sound_effect/generic_device_pickup
+	key = SFX_GENERIC_DEVICE_PICKUP
+	file_paths = list(
+		'sound/items/generic_device/generic_device_pickup1.ogg',
+		'sound/items/generic_device/generic_device_pickup2.ogg',
+		'sound/items/generic_device/generic_device_pickup3.ogg',
+		'sound/items/generic_device/generic_device_pickup4.ogg',
+		'sound/items/generic_device/generic_device_pickup5.ogg',
+	)
+
+/datum/sound_effect/generic_device_drop
+	key = SFX_GENERIC_DEVICE_DROP
+	file_paths = list(
+		'sound/items/generic_device/generic_device_drop1.ogg',
+		'sound/items/generic_device/generic_device_drop2.ogg',
+		'sound/items/generic_device/generic_device_drop3.ogg',
+		'sound/items/generic_device/generic_device_drop4.ogg',
+		'sound/items/generic_device/generic_device_drop5.ogg',
+	)
+
+/datum/sound_effect/headset_equip
+	key = SFX_HEADSET_EQUIP
+	file_paths = list(
+		'sound/items/equip/headset_equip1.ogg',
+		'sound/items/equip/headset_equip2.ogg',
+	)
+
+/datum/sound_effect/headset_pickup
+	key = SFX_HEADSET_PICKUP
+	file_paths = list(
+		'sound/items/handling/headset/headset_pickup1.ogg',
+		'sound/items/handling/headset/headset_pickup2.ogg',
+		'sound/items/handling/headset/headset_pickup3.ogg',
+	)
+
+/datum/sound_effect/suture_pickup
+	key = SFX_SUTURE_PICKUP
+	file_paths = list(
+		'sound/items/handling/suture/needle_pickup1.ogg',
+		'sound/items/handling/suture/needle_pickup2.ogg',
+	)
+
+/datum/sound_effect/suture_drop
+	key = SFX_SUTURE_DROP
+	file_paths = list(
+		'sound/items/handling/suture/needle_drop1.ogg',
+		'sound/items/handling/suture/needle_drop2.ogg',
+		'sound/items/handling/suture/needle_drop3.ogg',
+	)
+
+/datum/sound_effect/cloth_pickup
+	key = SFX_CLOTH_PICKUP
+	file_paths = list(
+		'sound/items/handling/cloth/cloth_pickup2.ogg',
+		'sound/items/handling/cloth/cloth_pickup3.ogg',
+		'sound/items/handling/cloth/cloth_pickup4.ogg',
+		'sound/items/handling/cloth/cloth_pickup5.ogg',
+	)
+
+/datum/sound_effect/cloth_drop
+	key = SFX_CLOTH_DROP
+	file_paths = list(
+		'sound/items/handling/cloth/cloth_drop2.ogg',
+		'sound/items/handling/cloth/cloth_drop3.ogg',
+		'sound/items/handling/cloth/cloth_drop4.ogg',
+		'sound/items/handling/cloth/cloth_drop5.ogg',
+	)
+
+/datum/sound_effect/stone_pickup
+	key = SFX_STONE_PICKUP
+	file_paths = list(
+		'sound/items/stones/stone_pick_up1.ogg',
+		'sound/items/stones/stone_pick_up2.ogg',
+	)
+
+/datum/sound_effect/stone_drop
+	key = SFX_STONE_DROP
+	file_paths = list(
+		'sound/items/stones/stone_drop1.ogg',
+		'sound/items/stones/stone_drop2.ogg',
+		'sound/items/stones/stone_drop3.ogg',
+	)
+
+/datum/sound_effect/cig_pack_pickup
+	key = SFX_CIG_PACK_PICKUP
+	file_paths = list(
+		'sound/items/cigs/cig_pack_pickup1.ogg',
+		'sound/items/cigs/cig_pack_pickup2.ogg',
+		'sound/items/cigs/cig_pack_pickup3.ogg',
+	)
+
+/datum/sound_effect/cig_pack_drop
+	key = SFX_CIG_PACK_DROP
+	file_paths = list(
+		'sound/items/cigs/cig_pack_drop1.ogg',
+		'sound/items/cigs/cig_pack_drop2.ogg',
+	)
+
+/datum/sound_effect/cig_pack_throw_drop
+	key = SFX_CIG_PACK_THROW_DROP
+	file_paths = list('sound/items/cigs/cig_pack_throw_drop1.ogg')
+
+/datum/sound_effect/glasses_pickup
+	key = SFX_GLASSES_PICKUP
+	file_paths = list(
+		'sound/items/glasses/glasses_pickup1.ogg',
+		'sound/items/glasses/glasses_pickup2.ogg',
+		'sound/items/glasses/glasses_pickup3.ogg',
+	)
+
+/datum/sound_effect/glasses_drop
+	key = SFX_GLASSES_DROP
+	file_paths = list(
+		'sound/items/glasses/glasses_drop1.ogg',
+		'sound/items/glasses/glasses_drop2.ogg',
+		'sound/items/glasses/glasses_drop3.ogg',
+	)
+
+/datum/sound_effect/glasses_equip
+	key = SFX_GLASSES_EQUIP
+	file_paths = list(
+		'sound/items/glasses/glasses_equip1.ogg',
+		'sound/items/glasses/glasses_equip2.ogg',
+	)
+
+/datum/sound_effect/goggles_pickup
+	key = SFX_GOGGLES_PICKUP
+	file_paths = list(
+		'sound/items/goggles/goggles_pickup1.ogg',
+		'sound/items/goggles/goggles_pickup2.ogg',
+		'sound/items/goggles/goggles_pickup3.ogg',
+	)
+
+/datum/sound_effect/goggles_drop
+	key = SFX_GOGGLES_DROP
+	file_paths = list(
+		'sound/items/goggles/goggles_drop1.ogg',
+		'sound/items/goggles/goggles_drop2.ogg',
+		'sound/items/goggles/goggles_drop3.ogg',
+	)
+
+/datum/sound_effect/goggles_equip
+	key = SFX_GOGGLES_EQUIP
+	file_paths = list(
+		'sound/items/goggles/goggles_equip1.ogg',
+		'sound/items/goggles/goggles_equip2.ogg',
+		'sound/items/goggles/goggles_equip3.ogg',
+		'sound/items/goggles/goggles_equip4.ogg',
+	)
+
+/datum/sound_effect/hard_hat_pickup
+	key = SFX_HARD_HAT_PICKUP
+	file_paths = list(
+		'sound/items/hard_hat/hard_hat_pickup1.ogg',
+		'sound/items/hard_hat/hard_hat_pickup2.ogg',
+		'sound/items/hard_hat/hard_hat_pickup3.ogg',
+		'sound/items/hard_hat/hard_hat_pickup4.ogg',
+		'sound/items/hard_hat/hard_hat_pickup5.ogg',
+	)
+
+/datum/sound_effect/hard_hat_drop
+	key = SFX_HARD_HAT_DROP
+	file_paths = list(
+		'sound/items/hard_hat/hard_hat_drop1.ogg',
+		'sound/items/hard_hat/hard_hat_drop2.ogg',
+		'sound/items/hard_hat/hard_hat_drop3.ogg',
+		'sound/items/hard_hat/hard_hat_drop4.ogg',
+		'sound/items/hard_hat/hard_hat_drop5.ogg',
+	)
+
+/datum/sound_effect/hard_hat_equip
+	key = SFX_HARD_HAT_EQUIP
+	file_paths = list(
+		'sound/items/hard_hat/hard_hat_equip1.ogg',
+		'sound/items/hard_hat/hard_hat_equip2.ogg',
+		'sound/items/hard_hat/hard_hat_equip3.ogg',
+	)
+
+/datum/sound_effect/gas_mask_pickup
+	key = SFX_GAS_MASK_PICKUP
+	file_paths = list(
+		'sound/items/gas_mask/gas_mask_pickup1.ogg',
+		'sound/items/gas_mask/gas_mask_pickup2.ogg',
+		'sound/items/gas_mask/gas_mask_pickup3.ogg',
+	)
+
+/datum/sound_effect/gas_mask_drop
+	key = SFX_GAS_MASK_DROP
+	file_paths = list(
+		'sound/items/gas_mask/gas_mask_drop1.ogg',
+		'sound/items/gas_mask/gas_mask_drop2.ogg',
+		'sound/items/gas_mask/gas_mask_drop3.ogg',
+	)
+
+/datum/sound_effect/gas_mask_equip
+	key = SFX_GAS_MASK_EQUIP
+	file_paths = list(
+		'sound/items/gas_mask/gas_mask_equip1.ogg',
+		'sound/items/gas_mask/gas_mask_equip2.ogg',
+		'sound/items/gas_mask/gas_mask_equip3.ogg',
+	)
+
+/datum/sound_effect/fish_pickup
+	key = SFX_FISH_PICKUP
+	file_paths = list(
+		'sound/mobs/non-humanoids/fish/fish_pickup1.ogg',
+		'sound/mobs/non-humanoids/fish/fish_pickup2.ogg',
+	)
+
+/datum/sound_effect/rolling_pin_pickup
+	key = SFX_ROLLING_PIN_PICKUP
+	file_paths = list(
+		'sound/items/rolling_pin/rolling_pin_pickup1.ogg',
+		'sound/items/rolling_pin/rolling_pin_pickup2.ogg',
+		'sound/items/rolling_pin/rolling_pin_pickup3.ogg',
+	)
+
+/datum/sound_effect/rolling_pin_drop
+	key = SFX_ROLLING_PIN_DROP
+	file_paths = list(
+		'sound/items/rolling_pin/rolling_pin_drop1.ogg',
+		'sound/items/rolling_pin/rolling_pin_drop2.ogg',
+		'sound/items/rolling_pin/rolling_pin_drop3.ogg',
+	)
+
+/datum/sound_effect/cutlery_pickup
+	key = SFX_CUTLERY_PICKUP
+	file_paths = list(
+		'sound/items/cutlery/cutlery_pickup1.ogg',
+		'sound/items/cutlery/cutlery_pickup2.ogg',
+		'sound/items/cutlery/cutlery_pickup3.ogg',
+	)
+
+/datum/sound_effect/cutlery_drop
+	key = SFX_CUTLERY_DROP
+	file_paths = list(
+		'sound/items/cutlery/cutlery_drop1.ogg',
+		'sound/items/cutlery/cutlery_drop2.ogg',
+		'sound/items/cutlery/cutlery_drop3.ogg',
+	)
+
+/datum/sound_effect/knife_pickup
+	key = SFX_KNIFE_PICKUP
+	file_paths = list(
+		'sound/items/knife/knife_pickup1.ogg',
+		'sound/items/knife/knife_pickup2.ogg',
+		'sound/items/knife/knife_pickup3.ogg',
+	)
+
+/datum/sound_effect/knife_drop
+	key = SFX_KNIFE_DROP
+	file_paths = list(
+		'sound/items/knife/knife_drop1.ogg',
+		'sound/items/knife/knife_drop2.ogg',
+		'sound/items/knife/knife_drop3.ogg',
+	)
+
+/datum/sound_effect/potted_plant_pickup
+	key = SFX_POTTED_PLANT_PICKUP
+	file_paths = list(
+		'sound/items/potted_plant/potted_plant_pickup1.ogg',
+		'sound/items/potted_plant/potted_plant_pickup2.ogg',
+		'sound/items/potted_plant/potted_plant_pickup3.ogg',
+		'sound/items/potted_plant/potted_plant_pickup4.ogg',
+		'sound/items/potted_plant/potted_plant_pickup5.ogg',
+
+	)
+
+/datum/sound_effect/potted_plant_drop
+	key = SFX_POTTED_PLANT_DROP
+	file_paths = list(
+		'sound/items/potted_plant/potted_plant_drop1.ogg',
+		'sound/items/potted_plant/potted_plant_drop2.ogg',
+		'sound/items/potted_plant/potted_plant_drop3.ogg',
+		'sound/items/potted_plant/potted_plant_drop4.ogg',
+		'sound/items/potted_plant/potted_plant_drop5.ogg',
+	)
+
+/datum/sound_effect/default_liquid_slosh
+	key = SFX_DEFAULT_LIQUID_SLOSH
+	file_paths = list(
+		'sound/items/handling/reagent_containers/default/default_liquid_slosh1.ogg',
+		'sound/items/handling/reagent_containers/default/default_liquid_slosh2.ogg',
+		'sound/items/handling/reagent_containers/default/default_liquid_slosh3.ogg',
+		'sound/items/handling/reagent_containers/default/default_liquid_slosh4.ogg',
+		'sound/items/handling/reagent_containers/default/default_liquid_slosh5.ogg',
+	)
+
+/datum/sound_effect/can_open
+	key = SFX_CAN_OPEN
+	file_paths = list(
+		'sound/items/can/can_open1.ogg',
+		'sound/items/can/can_open2.ogg',
+		'sound/items/can/can_open3.ogg',
+	)
+
+/datum/sound_effect/hallucination_i_m_here
+	key = SFX_IM_HERE
+	file_paths = list(
+		'sound/effects/hallucinations/im_here1.ogg',
+		'sound/effects/hallucinations/im_here2.ogg',
+	)
+
+/datum/sound_effect/flamethrower
+	key = SFX_FLAMETHROWER
+	file_paths = list(
+		'sound/weapons/gun_flamethrower1.ogg',
+		'sound/weapons/gun_flamethrower2.ogg',
+		'sound/weapons/gun_flamethrower3.ogg',
+	)
+
+/datum/sound_effect/bullet_miss_alt
+	key = SFX_BULLET_MISS_ALT
+	file_paths = list(
+		'sound/weapons/bulletflyby.ogg',
+		'sound/weapons/bulletflyby2.ogg',
+		'sound/weapons/bulletflyby3.ogg',
 	)

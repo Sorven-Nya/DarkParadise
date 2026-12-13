@@ -1,7 +1,5 @@
 //Languages/species/whitelist. //Languages and species fit with mobs right
 GLOBAL_LIST_EMPTY(all_species)
-GLOBAL_LIST_EMPTY(all_languages)
-GLOBAL_LIST_EMPTY(language_keys)					// Table of say codes for all languages
 GLOBAL_LIST_EMPTY(all_superheroes)
 
 GLOBAL_LIST_EMPTY(clients)							//list of all clients
@@ -15,7 +13,7 @@ GLOBAL_LIST_EMPTY(stealthminID)						//reference list with IDs that store ckeys,
 //Since it didn't really belong in any other category, I'm putting this here
 //This is for procs to replace all the goddamn 'in world's that are chilling around the code
 
-GLOBAL_LIST_EMPTY(player_list)				//List of all mobs **with clients attached**. Excludes /mob/new_player
+GLOBAL_LIST_EMPTY(player_list)				//List of all mobs **with clients attached**.
 GLOBAL_LIST_EMPTY(new_player_mobs)			//List of all new player mobs in the lobby
 GLOBAL_LIST_EMPTY(keyloop_list) //as above but can be limited to boost performance
 GLOBAL_LIST_EMPTY(mob_list)					//List of all mobs, including clientless

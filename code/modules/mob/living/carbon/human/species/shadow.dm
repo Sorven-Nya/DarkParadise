@@ -6,9 +6,13 @@
 /datum/species/shadow
 	name = SPECIES_SHADOW_BASIC
 	name_plural = "Shadows"
+	ru_genitive = "тени"
+	blurb = "Тени — существа из тьмы. Во мраке их раны затягиваются сами собой, а яркий свет обжигает. Они не дышат, не \
+	болеют и не боятся радиации."
 
 	icobase = 'icons/mob/human_races/r_shadow.dmi'
 	deform = 'icons/mob/human_races/r_shadow.dmi'
+	fit_profile = /datum/species_fit/shadow
 	dangerous_existence = TRUE
 	inherent_factions = list("faithless")
 

@@ -42,6 +42,8 @@ SUBSYSTEM_DEF(tts)
 
 	var/list/tts_queue = list()
 	var/list/tts_effects_queue = list()
+	/// voice file => watchdog timer id, for effects service requests in flight
+	var/list/tts_effects_in_flight = list()
 
 	var/sanitized_messages_caching = TRUE
 	var/list/sanitized_messages_cache = list()
@@ -184,11 +186,6 @@ SUBSYSTEM_DEF(tts)
 	msg += "R:[tts_reused] "
 	msg += "Q:[LAZYLEN(tts_requests_queue)]/[tts_requests_queue_limit] |"
 
-	var/datum/tts_provider/silero/_silero = tts_providers["Silero"]
-	msg += "Shared: "
-	msg += "RPS:[_silero.tts_shared_rps] "
-	msg += "Q:[_silero.tts_shared_requests_in_queue] "
-
 	return msg.Join("")
 
 /datum/controller/subsystem/tts/PreInit()
@@ -215,6 +212,11 @@ SUBSYSTEM_DEF(tts)
 		"[SOUND_EFFECT_MASKFILTER]" = list(
 			"[SOUND_EFFECT_NONE]" = SOUND_EFFECT_MASKFILTER,
 			"[SOUND_EFFECT_RADIO]" = SOUND_EFFECT_RADIO_MASKFILTER,
+			"[SOUND_EFFECT_MEGAPHONE]" = SOUND_EFFECT_MEGAPHONE
+		),
+		"[SOUND_EFFECT_OLD_VOCODER]" = list(
+			"[SOUND_EFFECT_NONE]" = SOUND_EFFECT_OLD_VOCODER,
+			"[SOUND_EFFECT_RADIO]" = SOUND_EFFECT_OLD_VOCODER,
 			"[SOUND_EFFECT_MEGAPHONE]" = SOUND_EFFECT_MEGAPHONE
 		),
 	)
@@ -248,8 +250,9 @@ SUBSYSTEM_DEF(tts)
 		var/text = request[1]
 		var/datum/tts_seed/seed = request[2]
 		var/datum/callback/proc_callback = request[3]
+		var/output_file = request[4]
 		var/datum/tts_provider/provider = seed.provider
-		provider.request(text, seed, proc_callback)
+		provider.request(text, seed, proc_callback, output_file)
 		tts_rps_counter++
 	tts_requests_queue.Cut(1, clamp(LAZYLEN(tts_requests_queue), 0, free_rps) + 1)
 
@@ -267,7 +270,7 @@ SUBSYSTEM_DEF(tts)
 	tts_request_succeeded = SStts.tts_request_succeeded
 	tts_reused = SStts.tts_reused
 
-/datum/controller/subsystem/tts/proc/queue_request(text, datum/tts_seed/seed, datum/callback/proc_callback)
+/datum/controller/subsystem/tts/proc/queue_request(text, datum/tts_seed/seed, datum/callback/proc_callback, output_file)
 	if(LAZYLEN(tts_requests_queue) > tts_requests_queue_limit)
 		is_enabled = FALSE
 		to_chat(world, span_announce("SERVER: очередь запросов превысила лимит, подсистема SStts принудительно отключена!"))
@@ -275,11 +278,11 @@ SUBSYSTEM_DEF(tts)
 
 	if(tts_rps_counter < tts_rps_limit)
 		var/datum/tts_provider/provider = seed.provider
-		provider.request(text, seed, proc_callback)
+		provider.request(text, seed, proc_callback, output_file)
 		tts_rps_counter++
 		return TRUE
 
-	tts_requests_queue += list(list(text, seed, proc_callback))
+	tts_requests_queue += list(list(text, seed, proc_callback, output_file))
 	return TRUE
 
 /datum/controller/subsystem/tts/proc/get_tts(atom/speaker, mob/listener, message, seed_name, is_local = TRUE, effect = SOUND_EFFECT_NONE, traits = TTS_TRAIT_RATE_FASTER, preSFX = null, postSFX = null)
@@ -289,9 +292,13 @@ SUBSYSTEM_DEF(tts)
 		return
 	if(isnull(listener) || !listener.client)
 		return
-	if(isnull(seed_name) || !(seed_name in tts_seeds))
+	if(isnull(seed_name))
 		return
 	var/datum/tts_seed/seed = tts_seeds[seed_name]
+	if(!seed)
+		seed = tts_seeds["Рассказчик"]
+	if(!seed)
+		return
 
 	tts_wanted++
 	tts_trps_counter++
@@ -320,7 +327,7 @@ SUBSYSTEM_DEF(tts)
 		whisper = TRUE
 
 	var/hash = rustg_hash_string(RUSTG_HASH_MD5, lowertext(text))
-	var/filename = "sound/tts_cache/[seed.name]/[hash]"
+	var/filename = "data/tts_cache/[seed.value]/[hash]"
 
 	if(fexists("[filename].ogg"))
 		tts_reused++
@@ -337,7 +344,7 @@ SUBSYSTEM_DEF(tts)
 		return
 
 	var/datum/callback/cb = CALLBACK(src, PROC_REF(get_tts_callback), speaker, listener, filename, seed, is_local, effect, preSFX, postSFX)
-	queue_request(text, seed, cb)
+	queue_request(text, seed, cb, "[filename].ogg")
 	LAZYADD(tts_queue[filename], play_tts_cb)
 
 /datum/controller/subsystem/tts/proc/get_tts_callback(atom/speaker, mob/listener, filename, datum/tts_seed/seed, is_local, effect, preSFX, postSFX, datum/http_response/response)
@@ -372,7 +379,11 @@ SUBSYSTEM_DEF(tts)
 	if(!voice)
 		return
 
-	rustg_file_write(voice, "[filename].ogg", "true")
+	if(provider.writes_to_file)
+		fcopy("[filename].ogg[TTS_PARTIAL_SUFFIX]", "[filename].ogg")
+		fdel("[filename].ogg[TTS_PARTIAL_SUFFIX]")
+	else
+		rustg_file_write(voice, "[filename].ogg", "true")
 
 	if(!CONFIG_GET(flag/tts_cache))
 		addtimer(CALLBACK(src, PROC_REF(cleanup_tts_file), "[filename].ogg"), 30 SECONDS)
@@ -383,7 +394,7 @@ SUBSYSTEM_DEF(tts)
 
 	tts_queue -= filename
 
-/datum/controller/subsystem/tts/proc/play_tts(atom/speaker, mob/listener, filename, is_local = TRUE, effect = SOUND_EFFECT_NONE, preSFX = null, postSFX = null, whisper = FALSE)
+/datum/controller/subsystem/tts/proc/play_tts(atom/speaker, mob/listener, filename, is_local = TRUE, effect = SOUND_EFFECT_NONE, preSFX = null, postSFX = null, whisper = FALSE, effect_attempted = FALSE)
 	if(isnull(listener) || !listener.client)
 		return
 
@@ -405,15 +416,24 @@ SUBSYSTEM_DEF(tts)
 			voice = "[filename]_maskfilter.ogg"
 		if(SOUND_EFFECT_RADIO_MASKFILTER)
 			voice = "[filename]_radio_maskfilter.ogg"
+		if(SOUND_EFFECT_OLD_VOCODER)
+			voice = "[filename]_old_vocoder.ogg"
 		else
 			CRASH("Invalid sound effect chosen.")
 	if(effect != SOUND_EFFECT_NONE)
 		if(!fexists(voice))
-			var/datum/callback/play_tts_cb = CALLBACK(src, PROC_REF(play_tts), speaker, listener, filename, is_local, effect, preSFX, postSFX, whisper)
+			// The effects service and its fallback already ran for this file and failed; both logged it.
+			if(effect_attempted)
+				return
+			var/use_effects_service = !!CONFIG_GET(string/tts_effects_url)
+			var/datum/callback/play_tts_cb = CALLBACK(src, PROC_REF(play_tts), speaker, listener, filename, is_local, effect, preSFX, postSFX, whisper, use_effects_service)
 			if(LAZYLEN(tts_effects_queue[voice]))
 				LAZYADD(tts_effects_queue[voice], play_tts_cb)
 				return
 			LAZYADD(tts_effects_queue[voice], play_tts_cb)
+			if(use_effects_service)
+				request_sound_effect(effect, "[filename].ogg", voice)
+				return
 			apply_sound_effect(effect, "[filename].ogg", voice)
 			for(var/datum/callback/cb in tts_effects_queue[voice])
 				tts_effects_queue[voice] -= cb
@@ -459,6 +479,86 @@ SUBSYSTEM_DEF(tts)
 	if(postSFX)
 		play_sfx(listener, postSFX, output.channel, output.volume, output.environment)
 
+/**
+ * Applies a sound effect through the local effects service (config TTS_EFFECTS_URL), so DreamDaemon does not fork.
+ * The callbacks queued in tts_effects_queue for `voice` are invoked once the file is ready or the fallback has run.
+ */
+/datum/controller/subsystem/tts/proc/request_sound_effect(effect, filename_input, voice)
+	var/static/list/effect_names = list(
+		"[SOUND_EFFECT_RADIO]" = "radio",
+		"[SOUND_EFFECT_ROBOT]" = "robot",
+		"[SOUND_EFFECT_RADIO_ROBOT]" = "radio_robot",
+		"[SOUND_EFFECT_MEGAPHONE]" = "megaphone",
+		"[SOUND_EFFECT_MEGAPHONE_ROBOT]" = "megaphone_robot",
+		"[SOUND_EFFECT_MASKFILTER]" = "maskfilter",
+		"[SOUND_EFFECT_RADIO_MASKFILTER]" = "radio_maskfilter",
+		"[SOUND_EFFECT_OLD_VOCODER]" = "old_vocoder",
+	)
+	var/effect_name = effect_names["[effect]"]
+	if(!effect_name)
+		flush_tts_effects_queue(voice)
+		CRASH("Invalid sound effect chosen.")
+
+	filename_input = filename_sanitize(filename_input)
+	var/filename_output = filename_sanitize(voice)
+	var/list/body = list("effect" = effect_name, "input" = filename_input, "output" = filename_output)
+	var/datum/callback/cb = CALLBACK(src, PROC_REF(sound_effect_callback), effect, filename_input, voice)
+	tts_effects_in_flight[voice] = addtimer(CALLBACK(src, PROC_REF(sound_effect_timeout), effect, filename_input, voice), TTS_EFFECTS_REQUEST_TIMEOUT, TIMER_STOPPABLE)
+	try
+		SShttp.create_async_request(RUSTG_HTTP_METHOD_POST, CONFIG_GET(string/tts_effects_url), json_encode(body), list("content-type" = "application/json"), cb)
+	catch(var/exception/request_exception)
+		if(end_sound_effect_request(voice))
+			sound_effect_failed(effect, filename_input, voice, "request not started: [request_exception.name]")
+
+/// Stops the watchdog of a request in flight. Returns FALSE if the request already ended (answered or timed out).
+/datum/controller/subsystem/tts/proc/end_sound_effect_request(voice)
+	if(!(voice in tts_effects_in_flight))
+		return FALSE
+	deltimer(tts_effects_in_flight[voice])
+	tts_effects_in_flight -= voice
+	return TRUE
+
+/datum/controller/subsystem/tts/proc/sound_effect_timeout(effect, filename_input, voice)
+	tts_effects_in_flight -= voice
+	sound_effect_failed(effect, filename_input, voice, "no reply in [TTS_EFFECTS_REQUEST_TIMEOUT / 10] seconds")
+
+/datum/controller/subsystem/tts/proc/sound_effect_callback(effect, filename_input, voice, datum/http_response/response)
+	// A late reply after the watchdog already ran the fallback.
+	if(!end_sound_effect_request(voice))
+		return
+	var/error
+	if(response.errored)
+		error = "request error: [response.error]"
+	else
+		var/list/result = safe_json_decode(response.body)
+		if(response.status_code != 200 || !islist(result) || !result["ok"])
+			error = "status [response.status_code]: [islist(result) ? result["error"] : "invalid response"]"
+		else if(!fexists(voice))
+			error = "output file missing"
+
+	if(error)
+		sound_effect_failed(effect, filename_input, voice, error)
+		return
+
+	flush_tts_effects_queue(voice)
+
+/// Logs a failed effects service request and applies the effect with the synchronous ffmpeg call instead.
+/datum/controller/subsystem/tts/proc/sound_effect_failed(effect, filename_input, voice, error)
+	log_debug("TTS effects service failed for [voice] ([error]), falling back to ffmpeg via shell.")
+	// The fallback blocks on ffmpeg, so it runs from a timer rather than inside the SShttp callback.
+	addtimer(CALLBACK(src, PROC_REF(apply_sound_effect_fallback), effect, filename_input, voice))
+
+/datum/controller/subsystem/tts/proc/apply_sound_effect_fallback(effect, filename_input, voice)
+	apply_sound_effect(effect, filename_input, voice)
+	flush_tts_effects_queue(voice)
+
+/// Invokes every callback waiting for `voice` exactly once and drops its queue entry.
+/datum/controller/subsystem/tts/proc/flush_tts_effects_queue(voice)
+	var/list/callbacks = tts_effects_queue[voice]
+	tts_effects_queue -= voice
+	for(var/datum/callback/cb as anything in callbacks)
+		cb.InvokeAsync()
+
 /datum/controller/subsystem/tts/proc/play_sfx(mob/listener, sfx, channel, volume, environment)
 	var/sound/output = sound(sfx)
 	output.status = SOUND_STREAM
@@ -477,6 +577,7 @@ SUBSYSTEM_DEF(tts)
 
 /datum/controller/subsystem/tts/proc/cleanup_tts_file(filename)
 	fdel(filename)
+	fdel("[filename][TTS_PARTIAL_SUFFIX]")
 
 /datum/controller/subsystem/tts/proc/get_available_seeds(owner)
 	var/list/_tts_seeds_names = list()

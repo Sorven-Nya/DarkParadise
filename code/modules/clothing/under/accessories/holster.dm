@@ -3,9 +3,9 @@
 	desc = "A handgun holster."
 	icon_state = "holster"
 	slot = ACCESSORY_SLOT_UTILITY
-	pickup_sound = 'sound/items/handling/pickup/toolbelt_pickup.ogg'
-	equip_sound = 'sound/items/handling/equip/toolbelt_equip.ogg'
-	drop_sound = 'sound/items/handling/drop/toolbelt_drop.ogg'
+	pickup_sound = 'sound/items/handling/toolbelt_pickup.ogg'
+	equip_sound = 'sound/items/equip/toolbelt_equip.ogg'
+	drop_sound = 'sound/items/handling/toolbelt_drop.ogg'
 	w_class = WEIGHT_CLASS_NORMAL
 	actions_types = list(/datum/action/item_action/accessory/holster)
 	var/holster_allow = /obj/item/gun
@@ -124,39 +124,6 @@
 			. += span_notice("A [I] is holstered here.")
 	else
 		. += span_notice("It is empty.")
-
-/obj/item/clothing/accessory/holster/on_attached(obj/item/clothing/under/new_suit, mob/attacher)
-	. = ..()
-	if(.)
-		has_suit.verbs += /obj/item/clothing/accessory/holster/verb/holster_verb
-
-/obj/item/clothing/accessory/holster/on_removed(mob/detacher)
-	. = ..()
-	if(.)
-		var/obj/item/clothing/under/old_suit = .
-		old_suit.verbs -= /obj/item/clothing/accessory/holster/verb/holster_verb
-
-//For the holster hotkey
-/obj/item/clothing/accessory/holster/verb/holster_verb()
-	set name = "Кобура"
-	set category = VERB_CATEGORY_OBJECT
-	set src in usr
-
-	if(!isliving(usr) || usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
-		return
-
-	var/obj/item/clothing/accessory/holster/holster
-	if(istype(src, /obj/item/clothing/accessory/holster))
-		holster = src
-	else if(istype(src, /obj/item/clothing/under))
-		var/obj/item/clothing/under/uniform = src
-		if(LAZYLEN(uniform.accessories))
-			holster = locate() in uniform.accessories
-
-	if(!holster)
-		return
-
-	holster.attack_self(usr)
 
 /obj/item/clothing/accessory/holster/armpit
 	desc = "A worn-out handgun holster. Perfect for concealed carry"

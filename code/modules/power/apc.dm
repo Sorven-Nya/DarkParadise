@@ -25,6 +25,8 @@
 
 #define APC_UPDATE_ICON_COOLDOWN (20 SECONDS)
 
+#define APC_LIGHT_ON_RANGE 1.5
+
 // main_status var
 #define APC_EXTERNAL_POWER_NOTCONNECTED 0
 #define APC_EXTERNAL_POWER_NOENERGY 1
@@ -80,6 +82,7 @@
 /obj/machinery/power/apc
 	name = "area power controller"
 	desc = "A control terminal for the area electrical systems."
+	icon = 'icons/obj/machines/wallmounts.dmi'
 	icon_state = "apc0"
 	integrity_failure = 50
 	resistance_flags = FIRE_PROOF
@@ -229,6 +232,9 @@
 	item_state = "electronic"
 	flags = CONDUCT
 	usesound = 'sound/items/deconstruct.ogg'
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 
 /obj/machinery/power/apc/get_cell()
 	return cell
@@ -244,8 +250,7 @@
 	if(!armor)
 		armor = list(MELEE = 20, BULLET = 20, LASER = 10, ENERGY = 100, BOMB = 30, BIO = 100, FIRE = 90, ACID = 50)
 
-	GLOB.apcs += src
-	GLOB.apcs = sortAtom(GLOB.apcs)
+	insert_atom_sorted(GLOB.apcs, src)
 
 	wires = new(src)
 
@@ -410,12 +415,16 @@
 					color = LIGHT_COLOR_BLUE
 				if(APC_FULLY_CHARGED)
 					color = LIGHT_COLOR_GREEN
-			set_light(2, 0.5, color, l_on = TRUE)
+			set_light(APC_LIGHT_ON_RANGE, 1, color, l_on = TRUE)
 		else
 			set_light_on(FALSE)
 
 	if(force_update || (update & 1)) // Updating the icon state
 		..(UPDATE_ICON_STATE)
+
+	if(update_state & UPSTATE_BLUESCREEN)
+		..(UPDATE_OVERLAYS)
+		return
 
 	if(!(update_state & UPSTATE_ALLGOOD))
 		if(managed_overlays)
@@ -440,16 +449,16 @@
 	else if(update_state & UPSTATE_BROKE)
 		icon_state = "apc-b"
 	else if(update_state & UPSTATE_BLUESCREEN)
-		icon_state = "apcemag"
+		icon_state = "apc0"
 	else if(update_state & UPSTATE_WIREEXP)
 		icon_state = "apcewires"
 
 /obj/machinery/power/apc/update_overlays()
 	. = ..()
-	underlays.Cut()
 
-	if(update_state & UPSTATE_BLUESCREEN)
-		underlays += emissive_appearance(icon, "emit_apcemag", src)
+	if((update_state & UPSTATE_BLUESCREEN) && !(update_state & UPSTATE_BROKE))
+		. += mutable_appearance(icon, "apcemag")
+		. += emissive_appearance(icon, "emit_apcemag", src)
 		return
 
 	if((stat & (BROKEN|MAINT)) || !(update_state & UPSTATE_ALLGOOD))
@@ -459,8 +468,8 @@
 	var/image/statover_charg = status_overlays_charging[charging + 1]
 	. += statover_lock
 	. += statover_charg
-	underlays += emissive_appearance(icon, statover_lock.icon_state, src)
-	underlays += emissive_appearance(icon, statover_charg.icon_state, src)
+	. += emissive_appearance(icon, statover_lock.icon_state, src)
+	. += emissive_appearance(icon, statover_charg.icon_state, src)
 
 	if(!operating)
 		return
@@ -471,9 +480,9 @@
 	. += statover_equip
 	. += statover_light
 	. += statover_envir
-	underlays += emissive_appearance(icon, statover_equip.icon_state, src)
-	underlays += emissive_appearance(icon, statover_light.icon_state, src)
-	underlays += emissive_appearance(icon, statover_envir.icon_state, src)
+	. += emissive_appearance(icon, statover_equip.icon_state, src)
+	. += emissive_appearance(icon, statover_light.icon_state, src)
+	. += emissive_appearance(icon, statover_envir.icon_state, src)
 
 /obj/machinery/power/apc/proc/check_updates()
 
@@ -493,7 +502,7 @@
 			update_state |= UPSTATE_OPENED1
 		if(opened == APC_COVER_OFF)
 			update_state |= UPSTATE_OPENED2
-	else if(emagged || malfai || being_hijacked)
+	else if((obj_flags & EMAGGED) || malfai || being_hijacked)
 		update_state |= UPSTATE_BLUESCREEN
 	else if(panel_open)
 		update_state |= UPSTATE_WIREEXP
@@ -568,7 +577,7 @@
 				INVOKE_ASYNC(machine, TYPE_PROC_REF(/obj/machinery, flicker))
 			CHECK_TICK
 	else
-		flick("apcemag", src) //Second time we cause the APC to update its icon, then add a timer to update icon later
+		flick_overlay_view(mutable_appearance(icon, "apcemag"), 1 SECONDS) //Second time we cause the APC to update its icon, then add a timer to update icon later
 		addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_icon), TRUE), 1 SECONDS)
 
 	return TRUE
@@ -646,8 +655,7 @@
 		if(!do_after(user, 2 SECONDS * coil.toolspeed, src, category = DA_CAT_TOOL) || opened == APC_CLOSED || terminal || !host_turf.can_have_cabling() || host_turf.underfloor_accessibility != UNDERFLOOR_INTERACTABLE || !has_electronics() || QDELETED(coil))
 			return ATTACK_CHAIN_PROCEED
 		var/obj/structure/cable/node = host_turf.get_cable_node()
-		CALCULATE_SKILL_MOD(user, ELECTRICITY_NEGATIVE_CHANCE_MOD, prob_mod)
-		if(prob(50 * prob_mod) && electrocute_mob(user, node, node, 1, TRUE))
+		if(prob(50) && electrocute_mob(user, node, node, 1, TRUE))
 			do_sparks(5, TRUE, src)
 			return ATTACK_CHAIN_BLOCKED_ALL
 		if(!coil.use(10))
@@ -854,8 +862,8 @@
 							span_italics("You hear a crack."))
 						return
 						//SSticker.mode:apcs-- //XSI said no and I agreed. -rastaf0
-					else if(emagged) // We emag board, not APC's frame
-						emagged = FALSE
+					else if(obj_flags & EMAGGED) // We emag board, not APC's frame
+						obj_flags &= ~EMAGGED
 						user.visible_message(
 							"[user.name] has discarded the shorted power control board from [name]!",
 							span_notice("You discarded the shorted board."))
@@ -925,7 +933,7 @@
 				to_chat(user, span_warning("There is nothing to secure!"))
 				return
 			update_icon()
-	else if(emagged)
+	else if(obj_flags & EMAGGED)
 		to_chat(user, span_warning("The interface is broken!"))
 	else
 		panel_open = !panel_open
@@ -949,7 +957,7 @@
 		wires.Interact(user)
 
 /obj/machinery/power/apc/proc/togglelock(mob/living/user)
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		to_chat(user, span_warning("The interface is broken!"))
 		return FALSE
 	if(opened)
@@ -1011,25 +1019,30 @@
 				span_notice("You cut the APC frame from the wall."))
 		qdel(src)
 
-/obj/machinery/power/apc/emag_act(mob/user)
-	if(!(emagged || malfhack))		// trying to unlock with an emag card
-		if(opened)
-			if(user)
-				to_chat(user, "You must close the cover to swipe an ID card.")
-		else if(panel_open)
-			if(user)
-				to_chat(user, "You must close the panel first.")
-		else if(stat & (BROKEN|MAINT))
-			if(user)
-				to_chat(user, "Nothing happens.")
-		else
-			add_attack_logs(user, src, "emagged")
-			flick("apc-spark", src)
-			emagged = 1
-			locked = FALSE
-			if(user)
-				to_chat(user, "You emag the APC interface.")
-			update_icon()
+/obj/machinery/power/apc/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if((obj_flags & EMAGGED) || malfhack) // trying to unlock with an emag card
+		return FALSE
+
+	if(opened)
+		if(user)
+			to_chat(user, "You must close the cover to swipe an ID card.")
+		return FALSE
+	if(panel_open)
+		if(user)
+			to_chat(user, "You must close the panel first.")
+		return FALSE
+	if(stat & (BROKEN|MAINT))
+		if(user)
+			to_chat(user, "Nothing happens.")
+		return FALSE
+	flick("apc-spark", src)
+	obj_flags |= EMAGGED
+	locked = FALSE
+	update_icon()
+	if(user)
+		to_chat(user, "You emag the APC interface.")
+	return TRUE
 
 // attack with hand - remove cell (if cover open) or interact with the APC
 /obj/machinery/power/apc/attack_hand(mob/user)
@@ -1038,7 +1051,7 @@
 
 	add_fingerprint(user)
 
-	if(usr == user && opened && (!issilicon(user) || istype(user.get_active_hand(), /obj/item/gripper)))
+	if(usr == user && opened && (!issilicon(user) || isrobotgripper(user.get_active_hand())))
 		if(cell)
 			user.visible_message(
 				span_warning("[user.name] removes [cell] from [src]!"),
@@ -1215,13 +1228,10 @@
 
 	var/mob/living/carbon/human/h_user = user
 	if(ishuman(h_user))
-		if(h_user.incapacitated() || HAS_TRAIT(h_user, TRAIT_HANDS_BLOCKED))
+		if(h_user.incapacitated || HAS_TRAIT(h_user, TRAIT_HANDS_BLOCKED))
 			return FALSE
-		if(h_user.getBrainLoss() >= 60)
+		if(!h_user.check_brain_for_complex_interactions())
 			h_user.visible_message(span_danger("[h_user] stares cluelessly at [src] and drools."))
-			return FALSE
-		else if(prob(h_user.getBrainLoss()))
-			to_chat(user, span_danger("You momentarily forget how to use [src]."))
 			return FALSE
 	return TRUE
 
@@ -1248,7 +1258,7 @@
 	switch(action)
 		if("lock")
 			if(usr.has_unlimited_silicon_privilege)
-				if(emagged || stat & BROKEN)
+				if((obj_flags & EMAGGED) || stat & BROKEN)
 					to_chat(usr, span_warning("The APC does not respond to the command!"))
 					return FALSE
 				else
@@ -1832,6 +1842,7 @@
 #undef APC_UPOVERLAY_LOCKED
 
 #undef APC_UPDATE_ICON_COOLDOWN
+#undef APC_LIGHT_ON_RANGE
 
 #undef APC_EXTERNAL_POWER_NOTCONNECTED
 #undef APC_EXTERNAL_POWER_NOENERGY

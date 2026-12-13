@@ -110,6 +110,8 @@
 		stat &= ~NOPOWER
 	else
 		stat |= NOPOWER
+	if((old_stat & NOPOWER) != (stat & NOPOWER))
+		SEND_SIGNAL(src, (stat & NOPOWER) ? COMSIG_MACHINERY_POWER_LOST : COMSIG_MACHINERY_POWER_RESTORED)
 	return old_stat != stat || forced //performance saving for machines that use power_change() to update icons!
 
 // connect the machine to a powernet if a node cable is present on the turf
@@ -210,6 +212,7 @@
 // if unmarked==1, only return those with no powernet
 /proc/power_list(turf/T, source, d, unmarked=0, cable_only = 0)
 	. = list()
+	var/obj/structure/cable/source_cable = istype(source, /obj/structure/cable) ? source : null
 
 	for(var/AM in T)
 		if(AM == source)
@@ -226,6 +229,8 @@
 
 		else if(istype(AM, /obj/structure/cable))
 			var/obj/structure/cable/C = AM
+			if(source_cable && !(source_cable.cable_layer & C.cable_layer))
+				continue
 
 			if(!unmarked || !C.powernet)
 				if(C.d1 == d || C.d2 == d)

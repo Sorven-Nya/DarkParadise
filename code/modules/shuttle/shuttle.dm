@@ -15,17 +15,22 @@
 	var/id
 	// this should point -away- from the dockingport door, ie towards the ship
 	dir = NORTH
-	var/width = 0	//size of covered area, perpendicular to dir
-	var/height = 0	//size of covered area, parallel to dir
-	var/dwidth = 0	//position relative to covered area, perpendicular to dir
-	var/dheight = 0	//position relative to covered area, parallel to dir
+	///size of covered area, perpendicular to dir
+	var/width = 0
+	///size of covered area, parallel to dir
+	var/height = 0
+	///position relative to covered area, perpendicular to dir
+	var/dwidth = 0
+	///position relative to covered area, parallel to dir
+	var/dheight = 0
 
 	// A timid shuttle will not register itself with the shuttle subsystem
 	// All shuttle templates are timid
 	var/timid = FALSE
 
 	var/list/ripples = list()
-	var/hidden = FALSE //are we invisible to shuttle navigation computers?
+	///Are we invisible to shuttle navigation computers?
+	var/hidden = FALSE
 
 	//these objects are indestructible
 /obj/docking_port/Destroy(force)
@@ -258,7 +263,8 @@
 	/// Meaning, if port located at: front = NORTH, left side = WEST, right side = EAST, backside = SOUTH.
 	var/port_direction = NORTH
 
-	var/mob/last_caller				// Who called the shuttle the last time
+	/// Who called the shuttle the last time
+	var/mob/last_caller
 
 	var/obj/docking_port/stationary/destination
 	var/obj/docking_port/stationary/previous
@@ -612,15 +618,15 @@
 
 	mobile_port.loc = new_dock.loc
 	mobile_port.dir =new_dock.dir
-
+	#ifndef SKIP_LAVALAND
 	// Update mining and labor shuttle ash storm audio
 	if((mobile_port.id in list("mining", "laborcamp")) && !CONFIG_GET(flag/disable_lavaland) && !(SSmapping.map_datum.disables & DISABLE_LAVALAND))
 		var/mining_zlevel = level_name_to_num(MINING)
-		var/datum/weather/ash_storm/W = SSweather.get_weather(mining_zlevel, /area/lavaland/surface/outdoors)
+		var/datum/weather/ash_storm/W = SSweather.get_weather(mining_zlevel, /area/lavaland/surface/outdoors, /datum/weather/ash_storm)
 		if(W)
 			W.update_eligible_areas()
 			W.update_audio()
-
+	#endif
 	mobile_port.unlockPortDoors(new_dock)
 	areaInstance.parallax_movedir = mobile_port.preferred_direction
 	SEND_SIGNAL(mobile_port, COMSIG_SHUTTLE_DOCK, new_dock)
@@ -811,9 +817,9 @@
 			dst = previous
 		else
 			dst = destination
-		. += " towards [dst ? dst.name : "unknown location"] ([timeLeft(600)]mins)"
+		. = "В пути к [dst ? dst.name : lowertext(UNKNOWN_STATUS_RUS)]"
 	else if(mode == SHUTTLE_RECHARGING)
-		return "[dockedAt.name], recharging [getTimerStr()]"
+		return "[dockedAt.name]"
 
 /obj/machinery/computer/shuttle
 	name = "Shuttle Console"
@@ -886,22 +892,22 @@
 	data["docked_location"] = mobile_docking_port ? mobile_docking_port.getStatusText() : lowertext(UNKNOWN_STATUS_RUS)
 	data["timer_str"] = mobile_docking_port ? mobile_docking_port.getTimerStr() : "00:00"
 	if(!mobile_docking_port)
-		data["status"] = "Missing"
+		data["status"] = "Потерянный"
 		return data
 	if(admin_controlled)
-		data["status"] = "Unauthorized Access"
+		data["status"] = "Несанкционированный доступ"
 	else if(lockdown_check)
-		data["status"] = "Lockdown"
+		data["status"] = "Заблокирован"
 	else
 		switch(mobile_docking_port.mode)
 			if(SHUTTLE_IGNITING)
-				data["status"] = "Igniting"
+				data["status"] = "Запуск"
 			if(SHUTTLE_IDLE)
-				data["status"] = "Idle"
+				data["status"] = "Ожидание"
 			if(SHUTTLE_RECHARGING)
-				data["status"] = "Recharging"
+				data["status"] = "Зарядка"
 			else
-				data["status"] = "In Transit"
+				data["status"] = "В пути"
 	if(mobile_docking_port)
 		data["shuttle"] = TRUE	//this should just be boolean, right?
 		var/list/docking_ports = list()
@@ -921,7 +927,7 @@
 				data["destination"] = destination
 		else if(!length(data["locations"]))
 			data["locked"] = TRUE
-			data["status"] = "Locked"
+			data["status"] = "Заблокирован"
 		data["docking_ports_len"] = docking_ports.len
 		data["admin_controlled"] = admin_controlled || lockdown_check
 	return data
@@ -930,7 +936,7 @@
 	if(..())	//we can't actually interact, so no action
 		return TRUE
 	if(!allowed(usr))
-		to_chat(usr, span_danger("Access denied."))
+		to_chat(usr, span_danger("Доступ запрещён."))
 		playsound(src, SFX_BUTTON_DENIED, 20)
 		return	TRUE
 	if(!can_call_shuttle(usr, action))
@@ -962,13 +968,18 @@
 			destination = target_destination
 			return TRUE
 
-/obj/machinery/computer/shuttle/emag_act(mob/user)
-	if(!emagged)
-		add_attack_logs(user, src, "emagged")
-		src.req_access = list()
-		emagged = 1
-		if(user)
-			to_chat(user, span_notice("You fried the consoles ID checking system."))
+/obj/machinery/computer/shuttle/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	return shuttle_console_emag(user, emag_card)
+
+/obj/machinery/computer/shuttle/proc/shuttle_console_emag(mob/user, obj/item/card/emag/emag_card)
+	if(obj_flags & EMAGGED)
+		return FALSE
+	req_access = list()
+	obj_flags |= EMAGGED
+	if(user)
+		to_chat(user, span_notice("You fried the consoles ID checking system."))
+	return TRUE
 
 //for restricting when the computer can be used, needed for some console subtypes.
 /obj/machinery/computer/shuttle/proc/can_call_shuttle(mob/user, action)
@@ -997,7 +1008,7 @@
 		next_request = world.time + 60 SECONDS	//1 minute cooldown
 		to_chat(usr, span_notice("Your request has been received by Centcom."))
 		log_admin("[key_name(usr)] requested to move the transport ferry to Centcom.")
-		message_admins("<b>FERRY: <font color='#EB4E00'>[key_name_admin(usr)] (<a href='byond://?_src_=holder;secretsfun=moveferry'>Move Ferry</a>)</b> is requesting to move the transport ferry to Centcom.</font>")
+		message_admins("<b>FERRY: <font color='#EB4E00'>[key_name_admin(usr)] (<a href='byond://?_src_=holder;[HrefToken()];secretsfun=moveferry'>Move Ferry</a>)</b> is requesting to move the transport ferry to Centcom.</font>")
 		return TRUE
 
 /obj/machinery/computer/shuttle/ruins_transport_shuttle // this shuttle made for station and listening post of ussp since they have lore connection between eachother, btw the shuttle existed before the change but was deleted for some reason.

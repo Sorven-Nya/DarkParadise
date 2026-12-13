@@ -1,4 +1,6 @@
 #define DRYING_TIME 5 * 60 * 10 //for 1 unit of depth in puddle (amount var)
+#define DAMAGE_TO_PLAY_SOUND 20
+#define DAMAGE_TO_ADD_BLOOD 5
 
 /obj/effect/decal/cleanable/blood
 	name = "blood"
@@ -100,7 +102,7 @@
 		user.bloody_hands += taken
 		user.hand_blood_color = basecolor
 		user.update_worn_gloves()
-		add_verb(user, /mob/living/carbon/human/proc/bloody_doodle)
+		ASSIGN_GAME_VERB(user, /mob/living/carbon/human, bloody_doodle)
 
 /obj/effect/decal/cleanable/blood/can_bloodcrawl_in()
 	return TRUE
@@ -245,7 +247,7 @@
 	icon_state = "gib2"
 	random_icon_states = list("gib1", "gib2", "gib3", "gib4", "gib5", "gib6")
 	no_clear = TRUE
-	scoop_reagents = list("liquidgibs" = 5)
+	scoop_reagents = list(/datum/reagent/liquidgibs = 5)
 	mergeable_decal = FALSE
 	var/image/giblets
 	var/fleshcolor = "#FFFFFF"
@@ -316,7 +318,7 @@
 
 /obj/effect/decal/cleanable/blood/gibs/core
 	random_icon_states = list("gibmid1", "gibmid2", "gibmid3")
-	scoop_reagents = list("liquidgibs" = 15)
+	scoop_reagents = list(/datum/reagent/liquidgibs = 15)
 
 /obj/effect/decal/cleanable/blood/gibs/cleangibs //most ironic name ever...
 	scoop_reagents = null
@@ -373,6 +375,8 @@
 	var/leave_blood = TRUE
 	/// The cached info about the blood
 	var/list/blood_dna_info
+	/// The final damage dealt to the mob (after armor), used to determine blood effects
+	var/damage_dealt = 0
 
 /obj/effect/decal/cleanable/blood/hitsplatter/Initialize(mapload, splatter_strength)
 	. = ..()
@@ -389,8 +393,9 @@
 
 /obj/effect/decal/cleanable/blood/hitsplatter/proc/expire()
 	if(isturf(loc) && !skip)
-		playsound(src, 'sound/effects/splatter.ogg', 60, TRUE, -1)
-		if(blood_dna_info)
+		if(damage_dealt > DAMAGE_TO_PLAY_SOUND)
+			playsound(src, 'sound/effects/splatter.ogg', 60, TRUE, -1)
+		if(blood_dna_info && damage_dealt > DAMAGE_TO_ADD_BLOOD)
 			loc.add_blood(blood_dna_info, basecolor)
 	if(!QDELETED(src))
 		qdel(src)
@@ -499,3 +504,6 @@
 	the_window.vis_contents += final_splatter
 	expire()
 	return TRUE
+
+#undef DAMAGE_TO_PLAY_SOUND
+#undef DAMAGE_TO_ADD_BLOOD

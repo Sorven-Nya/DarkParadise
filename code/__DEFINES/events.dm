@@ -11,8 +11,10 @@
 #define EVENT_APC_OVERLOAD "Перегрузка ЛКП"
 #define EVENT_APC_SHORTAGE "Замыкание ЛКП"
 #define EVENT_APPENDIX "Аппендицит"
+#define EVENT_BITRUNNING_GLITCH "Сбой домена"
 #define EVENT_BLOB "Блоб"
 #define EVENT_BORER_INFESTATION "Нашествие бореров"
+#define EVENT_BRAIN_TRAUMA "Спонтанная травма мозга"
 #define EVENT_CARP_INFESTATION "Скопление карпов"
 #define EVENT_CARP_MIGRATION "Миграция карпов"
 #define EVENT_CURSED_PIANO "Проклятое фортепиано"
@@ -57,7 +59,7 @@
 #define EVENT_SPACEVINE "Космолоза"
 #define EVENT_SPIDER_INFESTATION "Нашествие пауков"
 #define EVENT_STANDARD_NEWS "Обычные новости"
-#define EVENT_SWARMERS "Спавн свармеров"
+#define EVENT_SWARMERS "Свармеры"
 #define EVENT_TELECOMMS_MALFUNCTION "Телекоммуникационный сбой"
 #define EVENT_TERROR_SPIDER "Пауки Ужаса"
 #define EVENT_TRADERS "Торговцы"
@@ -66,6 +68,7 @@
 #define EVENT_WALL_FUNGUS "Стенной грибок"
 #define EVENT_WORMHOLES "Червоточины"
 #define EVENT_XENOMORPH_INFESTATION "Заражение ксеноморфами"
+#define EVENT_ZOMBIE "Капсула с зомби"
 
 // Events from bluespace rift scanner(BRS) station goal
 #define EVENT_BRS_TELEPORT_LIVINGS "Телепортация живых"

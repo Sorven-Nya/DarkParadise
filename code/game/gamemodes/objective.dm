@@ -1078,7 +1078,7 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 
 /datum/objective/download/proc/gen_amount_goal()
 	target_amount = rand(10,20)
-	explanation_text = "Загрузите [target_amount] уровн[declension_ru(target_amount, "ень", "я", "ей")] исследований."
+	explanation_text = "Загрузите [target_amount] уров[DECL_EN_NYA_NEJ(target_amount)] исследований."
 	return target_amount
 
 /datum/objective/download/check_completion()
@@ -1091,7 +1091,7 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 
 /datum/objective/capture/proc/gen_amount_goal()
 	target_amount = rand(5,10)
-	explanation_text = "Накопите [target_amount] очк[declension_ru(target_amount, "о", "а", "ов")] захвата."
+	explanation_text = "Накопите [target_amount] очк[DECL_O_A_OV(target_amount)] захвата."
 	return target_amount
 
 /datum/objective/capture/check_completion()//Basically runs through all the mobs in the area to determine how much they are worth.
@@ -1111,7 +1111,7 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 		if(SSticker.current_state == GAME_STATE_SETTING_UP)
 			for(var/mob/new_player/player in GLOB.player_list)
 				if(player.client && player.ready && !(player.mind in get_owners()))
-					if(player.client.prefs && (player.client.prefs.species == SPECIES_MACHINEPERSON)) // Special check for species that can't be absorbed. No better solution.
+					if(player.client.prefs && (player.client.prefs.read_preference(/datum/preference/choiced/species) == SPECIES_MACHINEPERSON)) // Special check for species that can't be absorbed. No better solution.
 						continue
 					n_p++
 
@@ -1120,12 +1120,12 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 				if(HAS_TRAIT(player, TRAIT_NO_DNA))
 					continue
 
-				if(player.client && !(player.mind in SSticker.mode.changelings) && !(player.mind in get_owners()))
+				if(player.client && !ischangeling(player) && !(player.mind in get_owners()))
 					n_p++
 
 		target_amount = min(target_amount, n_p)
 
-	explanation_text = "Заполучите [target_amount] совместим[declension_ru(target_amount, "ый геном", "ых генома", "ых геномов")]. 'Extract DNA Sting' можно использовать, чтобы незаметно получить геномы, не убивая кого-либо."
+	explanation_text = "Заполучите [target_amount] совместим[DECL_YJ_YH_YH(target_amount)] геном[DECL_0_A_OV(target_amount)]. 'Extract DNA Sting' можно использовать, чтобы незаметно получить геномы, не убивая кого-либо."
 	return target_amount
 
 /datum/objective/absorb/check_completion()
@@ -1560,12 +1560,12 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 	..()
 
 /datum/objective/vermit_hunt/proc/update_objective(amount)
-	target_amount = max(1, round((amount || length(SSticker.mode.changelings)) / 2))
+	target_amount = max(1, round((amount || length(get_antag_minds(/datum/antagonist/changeling))) / 2))
 	explanation_text = "На объекте вашей миссии действуют паразиты так же известные как \"Генокрады\" истребите хотя бы [target_amount] из них."
 
 /datum/objective/vermit_hunt/check_completion()
 	var/killed_vermits = 0
-	for(var/datum/mind/player in SSticker.mode.changelings)
+	for(var/datum/mind/player in get_antag_minds(/datum/antagonist/changeling))
 		if(!player || !player.current || !player.current.ckey || player.current.stat == DEAD || is_special_dead(player.current, check_silicon = TRUE))
 			killed_vermits++
 
@@ -1681,3 +1681,12 @@ GLOBAL_LIST_EMPTY(admin_objective_list)
 
 /datum/objective/supermatter_cascade/on_remove_objective(datum/mind)
 	REMOVE_TRAIT(mind, TRAIT_HIJACK, UNIQUE_TRAIT_SOURCE(src))
+
+/// Main goal of swarmers, completed on mega-swarmer spawn
+/datum/objective/swarmer_goal
+	antag_menu_name = "Создать Мега-Свармера"
+	needs_target = FALSE
+
+/datum/objective/swarmer_goal/New(text, datum/team/team_to_join)
+	..()
+	explanation_text = "Создайте Мега-Свармера, накопив командой [MEGA_SWARMER_SPAWN_VALUE] органических ресурсов."

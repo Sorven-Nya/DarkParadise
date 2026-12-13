@@ -7,7 +7,7 @@
 	projectilesound = 'sound/effects/hit_on_shattered_glass.ogg'
 	ranged = 1
 	range = 13
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	nightvision = 8
 	playstyle_string = "Будучи <b>Стрелком</b>, вы не обладаете сопротивлением урону, но способны распылять осколки кристалла с невероятно высокой скоростью. Вы также можете расставлять наблюдательные силки, чтобы следить за передвижением противника. Наконец, вы можете перейти в режим разведчика, в котором вы не можете атаковать, но можете двигаться без ограничений. Следите за энергией для стрельбы и старайтесь не стрелять в хозяина!"
 	magic_fluff_string = "...и вытаскиваете Дозорного, инопланетного мастера дальнего боя."
@@ -68,28 +68,25 @@
 
 /mob/living/simple_animal/hostile/guardian/ranged/ToggleLight()
 	var/msg
-	switch(lighting_alpha)
-		if(LIGHTING_PLANE_ALPHA_VISIBLE)
-			lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+	switch(lighting_cutoff)
+		if(LIGHTING_CUTOFF_VISIBLE)
+			lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 			msg = "Вы активировали ночное зрение."
-		if(LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
-			lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		if(LIGHTING_CUTOFF_MEDIUM)
+			lighting_cutoff = LIGHTING_CUTOFF_HIGH
 			msg = "Вы усилили ночное зрение."
-		if(LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE)
-			lighting_alpha = LIGHTING_PLANE_ALPHA_INVISIBLE
+		if(LIGHTING_CUTOFF_HIGH)
+			lighting_cutoff = LIGHTING_CUTOFF_FULLBRIGHT
 			msg = "Вы увеличили ночное зрение до максимума."
 		else
-			lighting_alpha = LIGHTING_PLANE_ALPHA_VISIBLE
+			lighting_cutoff = LIGHTING_CUTOFF_VISIBLE
 			msg = "Вы выключили ночное зрение."
 
 	update_sight()
 
 	to_chat(src, span_notice("[msg]"))
 
-/mob/living/simple_animal/hostile/guardian/ranged/verb/Snare()
-	set name = "Установить ловушку"
-	set category = VERB_CATEGORY_GUARDIAN
-	set desc = "Установите невидимую ловушку, которая оповестит вас, когда по ней пройдут живые существа. Максимум 5"
+GAME_VERB_DESC(/mob/living/simple_animal/hostile/guardian/ranged, Snare, "Установить ловушку", "Установите невидимую ловушку, которая оповестит вас, когда по ней пройдут живые существа. Максимум 5", VERB_CATEGORY_GUARDIAN)
 	if(length(snares) <6)
 		var/turf/snare_loc = get_turf(loc)
 		var/obj/item/effect/snare/snare = new(snare_loc, src)
@@ -99,10 +96,7 @@
 	else
 		to_chat(src, span_danger("У вас установлено слишком много ловушек. Сначала удалите некоторые."))
 
-/mob/living/simple_animal/hostile/guardian/ranged/verb/DisarmSnare()
-	set name = "Удалить ловушку"
-	set category = VERB_CATEGORY_GUARDIAN
-	set desc = "Обезвреживание нежелательных ловушек слежения."
+GAME_VERB_DESC(/mob/living/simple_animal/hostile/guardian/ranged, DisarmSnare, "Удалить ловушку", "Обезвреживание нежелательных ловушек слежения.", VERB_CATEGORY_GUARDIAN)
 	var/picked_snare = tgui_input_list(src, "Выберите ловушку для обезвреживания", "Уничтожить ловушку", snares)
 	if(picked_snare)
 		snares -= picked_snare

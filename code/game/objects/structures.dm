@@ -22,6 +22,8 @@
 		armor = list(MELEE = 0, BULLET = 0, LASER = 0, ENERGY = 0, BOMB = 0, BIO = 0, FIRE = 50, ACID = 50)
 
 	. = ..()
+	if(mapload && istype(get_area(src), /area/lavaland))
+		ADD_TRAIT(src, TRAIT_ACID_RAIN_PROTECTED, ACID_RAIN_NATIVE_STRUCTURE)
 
 	if(creates_cover && isturf(loc))
 		ADD_TRAIT(loc, TRAIT_TURF_COVERED, UNIQUE_TRAIT_SOURCE(src))
@@ -103,7 +105,7 @@
 
 	if(LAZYIN(user.active_genes, /datum/dna/gene/disability/clumsy))
 		slopchance += 20
-	if(user.mind?.miming)
+	if(user.mind && HAS_MIND_TRAIT(user, TRAIT_MIMING))
 		slopchance -= 30
 
 	slopchance = clamp(slopchance, 1, 100)
@@ -182,7 +184,7 @@
 	if(HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || user.buckled)
 		to_chat(user, span_notice("Для этого нужны свободные руки и ноги."))
 		return FALSE
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return FALSE
 	if(issilicon(user))
 		to_chat(user, span_notice("Для этого нужны свободные руки."))

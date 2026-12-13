@@ -162,7 +162,7 @@
 		new /obj/effect/temp_visual/sonar_ping(mod.wearer.loc, mod.wearer, creature)
 		creatures_detected++
 	playsound(mod.wearer, 'sound/effects/ping_hit.ogg', vol = 75, vary = TRUE, extrarange = 9) // Should be audible for the radius of the sonar
-	to_chat(mod.wearer, (span_notice("Вы бьёте кулаком в пол, запуская звуковую волну сонара, которая обнаруживает [creatures_detected] жив[declension_ru(creatures_detected, "ое существо", "ых существ", "ых существ")]  поблизости!")))
+	to_chat(mod.wearer, (span_notice("Вы бьёте кулаком в пол, запуская звуковую волну сонара, которая обнаруживает [creatures_detected] жив[DECL_OJE_YH_YH(creatures_detected)] существ[DECL_O_A_0(creatures_detected)] поблизости!")))
 
 /obj/effect/temp_visual/sonar_ping
 	duration = 3 SECONDS
@@ -200,6 +200,15 @@
 /// Remove the image from the modsuit wearer's screen
 /obj/effect/temp_visual/sonar_ping/proc/remove_mind(mob/living/looker)
 	looker?.client?.images -= modsuit_image
+
+/obj/effect/temp_visual/sonar_ping/sound
+	duration = 1 SECONDS
+
+/obj/effect/temp_visual/sonar_ping/sound/Initialize(mapload, mob/living/looker, turf/heard_turf)
+	. = ..()
+	if(. == INITIALIZE_HINT_QDEL)
+		return
+	animate(modsuit_image, alpha = 0, time = duration)
 
 // MARK: Firewall
 /// Firewall. Deployable dropwall that lights projectiles on fire.

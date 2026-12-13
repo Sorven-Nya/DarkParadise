@@ -1,9 +1,10 @@
 /datum/job/head_of_staff/cmo
+	bounty_types = CIV_JOB_MED_VIRO
 	title = JOB_TITLE_CMO
 	flag = JOB_FLAG_CMO
 	department = STATION_DEPARTMENT_MEDICAL
 	department_flag = JOBCAT_MEDSCI
-	is_medical = 1
+	departments_bitflags = DEPARTMENT_BITFLAG_MEDICAL
 	selection_color = "#66c6ff"
 	access = list(ACCESS_EVA, ACCESS_MEDICAL, ACCESS_MORGUE, ACCESS_GENETICS, ACCESS_HEADS,
 			ACCESS_CHEMISTRY, ACCESS_VIROLOGY, ACCESS_CMO, ACCESS_SURGERY, ACCESS_RC_ANNOUNCE,
@@ -13,17 +14,6 @@
 			ACCESS_KEYCARD_AUTH, ACCESS_SEC_DOORS, ACCESS_PSYCHIATRIST, ACCESS_EXTERNAL_AIRLOCKS, ACCESS_PARAMEDIC, ACCESS_MINERAL_STOREROOM)
 	exp_type = EXP_TYPE_MEDICAL
 	outfit = /datum/outfit/job/cmo
-	skill_levels = list(
-		/datum/skill/medical/surgery = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/medical/heal = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/medical/genetic = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/medical/virusology = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/combat/accuracy = SKILL_LEVEL_BEGINNER,
-		/datum/skill/combat/guns = SKILL_LEVEL_BEGINNER,
-		/datum/skill/combat/melee = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/cmo
 	name = JOB_TITLE_RU_CMO
@@ -51,7 +41,7 @@
 	abstract_type = /datum/job/medical
 	department = STATION_DEPARTMENT_MEDICAL
 	department_flag = JOBCAT_MEDSCI
-	is_medical = 1
+	departments_bitflags = DEPARTMENT_BITFLAG_MEDICAL
 	supervisors = "Главным врачом"
 	department_head = list(JOB_TITLE_CMO)
 	selection_color = "#d1eeff"
@@ -61,6 +51,7 @@
 	paycheck = PAYCHECK_CREW
 
 /datum/job/medical/doctor
+	bounty_types = CIV_JOB_MED_VIRO
 	title = JOB_TITLE_DOCTOR
 	flag = JOB_FLAG_DOCTOR
 	total_positions = 5
@@ -74,38 +65,6 @@
 		ALT_JOB_TITLE_RU_THERAPIST,
 	)
 	outfit = /datum/outfit/job/doctor
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
-	alt_skill_levels = alist(
-		ALT_JOB_TITLE_RU_SURGEON = list(
-			/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-			/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-			/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/surgery = SKILL_LEVEL_ADVANCED,
-			/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-			/datum/skill/medical/chemistry = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-		),
-		ALT_JOB_TITLE_RU_RESUSCITATOR = list(
-			/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-			/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-			/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/heal = SKILL_LEVEL_ADVANCED,
-			/datum/skill/medical/chemistry = SKILL_LEVEL_BASIC,
-			/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-			/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-		)
-	)
 
 /datum/outfit/job/doctor
 	name = JOB_TITLE_RU_DOCTOR
@@ -148,16 +107,6 @@
 	is_novice = TRUE
 	outfit = /datum/outfit/job/doctor/intern
 	paycheck = PAYCHECK_LOWER
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/doctor/intern
 	name = JOB_TITLE_RU_MEDICAL_INTERN
@@ -177,6 +126,7 @@
 		uniform = /obj/item/clothing/under/rank/medical/intern/skirt
 
 /datum/job/medical/coroner
+	bounty_types = CIV_JOB_MED
 	title = JOB_TITLE_CORONER
 	flag = JOB_FLAG_CORONER
 	total_positions = 1
@@ -188,16 +138,6 @@
 	)
 	outfit = /datum/outfit/job/coroner
 	mind_traits = list(TRAIT_MORBID)
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/heal = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/coroner
 	name = JOB_TITLE_RU_CORONER
@@ -225,6 +165,7 @@
 	implant_variant = /obj/item/organ/internal/cyberimp/eyes/hud/medical
 
 /datum/job/medical/chemist
+	bounty_types = CIV_JOB_CHEM
 	title = JOB_TITLE_CHEMIST
 	flag = JOB_FLAG_CHEMIST
 	total_positions = 2
@@ -236,16 +177,6 @@
 		ALT_JOB_TITLE_RU_PHARMACIST,
 	)
 	outfit = /datum/outfit/job/chemist
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_ADVANCED,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/chemist
 	name = JOB_TITLE_RU_CHEMIST
@@ -265,6 +196,7 @@
 	implant_variant = /obj/item/organ/internal/cyberimp/eyes/hud/medical
 
 /datum/job/medical/geneticist
+	bounty_types = CIV_JOB_SCI
 	title = JOB_TITLE_GENETICIST
 	flag = JOB_FLAG_GENETICIST
 	total_positions = 2
@@ -279,16 +211,6 @@
 		ALT_JOB_TITLE_RU_CLONING_SPECIALIST,
 	)
 	outfit = /datum/outfit/job/geneticist
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/genetic = SKILL_LEVEL_ADVANCED,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/geneticist
 	name = JOB_TITLE_RU_GENETICIST
@@ -309,6 +231,7 @@
 	implant_variant = /obj/item/organ/internal/cyberimp/eyes/hud/medical
 
 /datum/job/medical/virologist
+	bounty_types = CIV_JOB_MED_VIRO
 	title = JOB_TITLE_VIROLOGIST
 	flag = JOB_FLAG_VIROLOGIST
 	total_positions = 1
@@ -322,16 +245,6 @@
 		ALT_JOB_TITLE_RU_IMMUNOLOGIST,
 	)
 	outfit = /datum/outfit/job/virologist
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_ADVANCED,
-	)
 
 /datum/outfit/job/virologist
 	name = JOB_TITLE_RU_VIROLOGIST
@@ -365,14 +278,6 @@
 		ALT_JOB_TITLE_RU_PSYCHONEURO,
 	)
 	outfit = /datum/outfit/job/psychiatrist
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/psychiatrist
 	name = JOB_TITLE_RU_PSYCHIATRIST
@@ -399,6 +304,7 @@
 				uniform = /obj/item/clothing/under/rank/medical
 
 /datum/job/medical/paramedic
+	bounty_types = CIV_JOB_MED
 	title = JOB_TITLE_PARAMEDIC
 	flag = JOB_FLAG_PARAMEDIC
 	total_positions = 1
@@ -409,19 +315,6 @@
 		ALT_JOB_TITLE_RU_FELDSHER,
 	)
 	outfit = /datum/outfit/job/paramedic
-	skill_levels = list(
-		/datum/skill/general/carrying = SKILL_LEVEL_BASIC,
-		/datum/skill/general/mech_drive = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mod_use = SKILL_LEVEL_BASIC,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-		/datum/skill/engineering/electrician = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/surgery = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/heal = SKILL_LEVEL_BASIC,
-		/datum/skill/medical/chemistry = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/genetic = SKILL_LEVEL_BEGINNER,
-		/datum/skill/medical/virusology = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/paramedic
 	name = JOB_TITLE_RU_PARAMEDIC

@@ -13,6 +13,7 @@
 	// Both of these variables are mostly going to be used with slime cores - but if you want to, you can use them for other things
 	var/atom/required_container = null // the container required for the reaction to happen
 	var/required_other = 0 // an integer required for the reaction to happen
+	var/requires_shaking = FALSE
 
 	var/result_amount = 0
 	var/list/secondary_results = list()		//additional reagents produced by the reaction
@@ -23,6 +24,9 @@
 
 /datum/chemical_reaction/proc/on_reaction(datum/reagents/holder, created_volume)
 	return
+
+/datum/chemical_reaction/proc/last_can_react_check(datum/reagents/holder)
+	return TRUE
 
 /datum/chemical_reaction/proc/make_vaporation(list/reagents, datum/reagents/holder, amount, radius)
 	if(!holder || !holder.my_atom)

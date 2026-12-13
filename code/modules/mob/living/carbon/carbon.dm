@@ -75,7 +75,7 @@
 /mob/living/carbon/proc/has_mutated_organs()
 	return FALSE
 
-/mob/living/carbon/proc/vomit(
+/mob/living/carbon/vomit(
 	lost_nutrition = VOMIT_NUTRITION_LOSS,
 	mode = NONE,
 	stun = VOMIT_STUN_TIME,
@@ -124,7 +124,8 @@
 			adjust_nutrition(-lost_nutrition)
 
 			if(stun)
-				adjustToxLoss(-3)
+				adjustToxLoss(-5)
+				AdjustDrunk(-10 SECONDS)
 
 		if(mode & VOMIT_BLOOD)
 			add_splatter_floor(turf)
@@ -257,6 +258,7 @@
 		AdjustParalysis(-6 SECONDS)
 		AdjustStunned(-6 SECONDS)
 		AdjustWeakened(-6 SECONDS)
+		AdjustKnockdown(-6 SECONDS)
 		adjustStaminaLoss(-10)
 
 		if(body_position != STANDING_UP && !resting && !buckled)
@@ -283,6 +285,8 @@
 			span_notice("[shaker] [pick("обнима[PLUR_ET_YUT(shaker)]", "тепло обнима[PLUR_ET_YUT(shaker)]", "прижима[PLUR_ET_YUT(shaker)] к груди", "приобнима[PLUR_ET_YUT(shaker)]", "прижима[PLUR_ET_YUT(shaker)] к груди голову", "приобнима[PLUR_ET_YUT(shaker)] за плечи")] [name]."),
 			span_notice("Вы обнимаете [name]."),
 		)
+
+	SEND_SIGNAL(shaker, COMSIG_CARBON_HELPED, src)
 
 	if(ishuman(src))
 		var/mob/living/carbon/human/human_src = src
@@ -364,20 +368,20 @@
 
 		var/msg
 		if(!length(part_statuses))
-			msg = span_notice("Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru(NOMINATIVE)] в порядке.")
+			msg = span_notice("Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru_base(NOMINATIVE)] в порядке.")
 		else
 			var/status_text = russian_list(part_statuses, "")
-			msg = span_warning("Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru(NOMINATIVE)] [status_text].")
+			msg = span_warning("Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru_base(NOMINATIVE)] [status_text].")
 
 		status_list += msg
 
 		for(var/obj/item/embedded as anything in bodypart.embedded_objects)
-			status_list += "\t <a href='byond://?src=[UID()];embedded_object=[embedded.UID()];embedded_limb=[bodypart.UID()]' class='warning'>В ваш[GEND_EM_EI_EM_IH(bodypart)] [bodypart.declent_ru(GENITIVE)] застрял[GEND_A_O_I(embedded)] [icon2html(embedded, src)] [embedded.declent_ru(NOMINATIVE)]!</a>"
+			status_list += "\t <a href='byond://?src=[UID()];embedded_object=[embedded.UID()];embedded_limb=[bodypart.UID()]' class='warning'>В ваш[GEND_EM_EI_EM_IH(bodypart)] [bodypart.declent_ru_base(GENITIVE)] застрял[GEND_A_O_I(embedded)] [icon2html(embedded, src)] [embedded.declent_ru(NOMINATIVE)]!</a>"
 
 		if(bodypart.tourniquet && bodypart == bodypart.tourniquet.applied_bodypart)
-			status_list += "\t <a href='byond://?src=[UID()];tourniquet_object=[bodypart.tourniquet.UID()];limb=[bodypart.UID()]' class='warning'>Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru(NOMINATIVE)] пережат[GEND_A_O_Y(bodypart)] [icon2html(bodypart.tourniquet, src)] [bodypart.tourniquet.declent_ru(INSTRUMENTAL)]!</a>"
+			status_list += "\t <a href='byond://?src=[UID()];tourniquet_object=[bodypart.tourniquet.UID()];limb=[bodypart.UID()]' class='warning'>Ваш[GEND_A_E_I(bodypart)] [bodypart.declent_ru_base(NOMINATIVE)] пережат[GEND_A_O_Y(bodypart)] [icon2html(bodypart.tourniquet, src)] [bodypart.tourniquet.declent_ru(INSTRUMENTAL)]!</a>"
 		if(bodypart.has_fracture() && bodypart.fracture == FRACTURE_TYPE_OPEN)
-			status_list += "\t <a href='byond://?src=[UID()];open_fracture_limb=[bodypart.UID()]' class='warning'>Из [GEND_YOURS(bodypart)] [bodypart.declent_ru(GENITIVE)] торчит кость!</a>"
+			status_list += "\t <a href='byond://?src=[UID()];open_fracture_limb=[bodypart.UID()]' class='warning'>Из [GEND_YOURS(bodypart)] [bodypart.declent_ru_base(GENITIVE)] торчит кость!</a>"
 
 	if(LAZYLEN(missing))
 		for(var/limb_part in missing)
@@ -499,7 +503,8 @@
 			var/atom/movable/AM = hit_atom
 			var/atom/throw_target = get_edge_target_turf(AM, dir)
 			if(!AM.anchored || ismecha(AM))
-				AM.throw_at(throw_target, 5, 12, src)
+				if(!HAS_TRAIT(src, TRAIT_ATTACK_ON_THROW_IMPACT))
+					AM.throw_at(throw_target, 5, 12, src)
 				hit_something = TRUE
 
 		if(isobj(hit_atom))
@@ -509,10 +514,16 @@
 
 		if(isliving(hit_atom))
 			var/mob/living/L = hit_atom
-			L.adjustBruteLoss(60)
-			L.Weaken(4 SECONDS)
-			L.Confused(10 SECONDS)
 			shake_camera(L, 4, 3)
+			if(HAS_TRAIT(src, TRAIT_ATTACK_ON_THROW_IMPACT))
+				var/obj/item/attack_item = get_active_hand()
+				if(attack_item)
+					attack_item.attack(L, src)
+				L.Knockdown(1 SECONDS)
+			else
+				L.adjustBruteLoss(60)
+				L.Knockdown(12 SECONDS)
+				L.Confused(10 SECONDS)
 			hit_something = TRUE
 
 		if(isturf(hit_atom))
@@ -566,7 +577,7 @@
 		throw_icon.icon_state = "act_throw_off"
 	if(client?.mouse_override_icon == THROW_MODE_ICON)
 		client.mouse_override_icon = null
-		client.mouse_pointer_icon = initial(client.mouse_pointer_icon)
+		update_mouse_pointer()
 
 /mob/living/carbon/proc/throw_mode_on()
 	SIGNAL_HANDLER //This signal is here so we can turn throw mode back on via carp when an object is caught
@@ -577,7 +588,7 @@
 		throw_icon.icon_state = "act_throw_on"
 	if(!client.mouse_override_icon)
 		client.mouse_override_icon = THROW_MODE_ICON
-		client.mouse_pointer_icon = THROW_MODE_ICON
+		update_mouse_pointer()
 	// we nullify click cd when someone tries to throw a grabbed mob
 	// improves combat robustness a lot
 	if(pulling && grab_state > GRAB_PASSIVE)
@@ -614,7 +625,7 @@
 
 	throw_mode_off()
 
-	if(!target || !isturf(loc) || is_screen_atom(target))
+	if(!target || !(isturf(loc) || is_hiding_in_storage()) || is_screen_atom(target))
 		return FALSE
 
 	var/atom/movable/thrown_thing
@@ -695,6 +706,7 @@
 	)
 	newtonian_move(get_dir(target, src))
 	thrown_thing.throw_at(target, range, speed, src, null, null, null, move_force)
+	thrown_thing.scatter_atom()
 
 //generates realistic-ish pulse output based on preset levels
 /mob/living/carbon/proc/get_pulse(method)	//method 0 is for hands, 1 is for machines, more accurate
@@ -752,7 +764,7 @@
 	else
 		visible_message(
 			span_warning("[name] пыта[PLUR_ET_YUT(src)]ся себя отстегнуть!"),
-			span_notice("Вы пытаетесь себя отстегнуть. Это займет примерно [breakout_time * 0.1] секунд[DECL_SEC_MIN(breakout_time * 0.1)]."),
+			span_notice("Вы пытаетесь себя отстегнуть. Это займет примерно [breakout_time * 0.1] секунд[DECL_U_Y_0(breakout_time * 0.1)]."),
 		)
 
 	if(do_after(src, breakout_time, src, DEFAULT_DOAFTER_IGNORE|DA_IGNORE_HELD_ITEM, max_interact_count = 1, cancel_on_max = TRUE,
@@ -802,9 +814,9 @@
 		for(var/datum/reagent/consumable/C in reagents.reagent_list) //we add the nutrition value of what we're currently digesting
 			fullness += C.nutriment_factor * C.volume / (C.metabolization_rate * metabolism_efficiency * digestion_ratio)
 	if(user == src)
-		if(time_to_eat > 0 && !do_after(user, time_to_eat, max_interact_count = 1))
+		if(time_to_eat > 0 && !do_after(user, time_to_eat, timed_action_flags = (DA_IGNORE_LYING|DA_IGNORE_SPACE_DRIFT|DA_IGNORE_SLOWDOWNS), max_interact_count = 1))
 			return FALSE
-		if(istype(toEat, /obj/item/reagent_containers/food/drinks))
+		if(istype(toEat, /obj/item/reagent_containers/cup/glass))
 			if(!selfDrink(toEat))
 				return FALSE
 		else
@@ -842,19 +854,19 @@
 			return FALSE
 	return TRUE
 
-/mob/living/carbon/proc/selfDrink(obj/item/reagent_containers/food/drinks/toDrink, mob/user)
+/mob/living/carbon/proc/selfDrink(obj/item/reagent_containers/cup/glass/toDrink, mob/user)
 	return TRUE
 
 /mob/living/carbon/proc/forceFed(obj/item/reagent_containers/food/toEat, mob/user, fullness)
-	if(ispill(toEat) || fullness <= (600 * (1 + overeatduration / 1000)))
-		if(!toEat.instant_application)
-			visible_message(span_warning("[user] пыта[PLUR_ET_YUT(user)]ся заставить [src] [toEat.apply_method]ть [toEat.declent_ru(ACCUSATIVE)]!"))
-	else
+	if(!ispill(toEat) && fullness <= (600 * (1 + overeatduration / 1000)))
 		visible_message(span_warning("[user] не мо[PLUR_JET_GUT(user)]ся заставить [src] [toEat.apply_method]ть [toEat.declent_ru(ACCUSATIVE)]!"))
 		return FALSE
+
 	if(!toEat.instant_application)
+		visible_message(span_warning("[user] пыта[PLUR_ET_YUT(user)]ся заставить [src] [toEat.apply_method]ть [toEat.declent_ru(ACCUSATIVE)]!"))
 		if(!do_after(user, 3 SECONDS, src, NONE))
 			return FALSE
+
 	visible_message(span_warning("[user] заставля[PLUR_ET_YUT(user)] [src] [toEat.apply_method]ть [toEat.declent_ru(ACCUSATIVE)]!"))
 	return TRUE
 
@@ -939,7 +951,8 @@ so that different stomachs can handle things in different ways VB*/
 
 	set_invis_see(initial(see_invisible))
 	set_sight(initial(sight))
-	lighting_alpha = initial(lighting_alpha)
+	lighting_cutoff = initial(lighting_cutoff)
+	lighting_color_cutoffs = list(lighting_cutoff_red, lighting_cutoff_green, lighting_cutoff_blue)
 	nightvision = initial(nightvision)
 
 	for(var/obj/item/organ/internal/cyberimp/eyes/cyber_eyes in internal_organs)
@@ -951,8 +964,10 @@ so that different stomachs can handle things in different ways VB*/
 		if(cyber_eyes.see_invisible)
 			set_invis_see(min(see_invisible, cyber_eyes.see_invisible))
 
-		if(!isnull(cyber_eyes.lighting_alpha))
-			lighting_alpha = min(lighting_alpha, cyber_eyes.lighting_alpha)
+		if(!isnull(cyber_eyes.lighting_cutoff))
+			lighting_cutoff = max(lighting_cutoff, cyber_eyes.lighting_cutoff)
+		if(length(cyber_eyes.color_cutoffs))
+			lighting_color_cutoffs = blend_cutoff_colors(lighting_color_cutoffs, cyber_eyes.color_cutoffs)
 
 	if(client.eye && client.eye != src)
 		var/atom/atom = client.eye
@@ -962,23 +977,23 @@ so that different stomachs can handle things in different ways VB*/
 
 	if(HAS_TRAIT(src, TRAIT_XRAY))
 		add_sight(SEE_TURFS|SEE_MOBS|SEE_OBJS)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		lighting_cutoff = max(lighting_cutoff, LIGHTING_CUTOFF_HIGH)
 
 	if(HAS_TRAIT(src, TRAIT_THERMAL_VISION))
 		add_sight(SEE_MOBS)
-		lighting_alpha = min(lighting_alpha, LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
+		lighting_cutoff = max(lighting_cutoff, LIGHTING_CUTOFF_MEDIUM)
 
 	if(HAS_TRAIT(src, TRAIT_MESON_VISION))
 		add_sight(SEE_TURFS)
-		lighting_alpha = min(lighting_alpha, LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
+		lighting_cutoff = max(lighting_cutoff, LIGHTING_CUTOFF_MEDIUM)
 
 	if(HAS_TRAIT(src, TRAIT_NIGHT_VISION))
 		nightvision = max(nightvision, 8)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		lighting_cutoff = max(lighting_cutoff, LIGHTING_CUTOFF_HIGH)
 
 	if(HAS_TRAIT(src, TRAIT_ECHOLOCATOR))
 		add_sight(SEE_MOBS|SEE_TURFS)
-		lighting_alpha = max(lighting_alpha, LIGHTING_PLANE_ALPHA_INVISIBLE)
+		lighting_cutoff = max(lighting_cutoff, LIGHTING_CUTOFF_FULLBRIGHT)
 
 	return ..()
 
@@ -990,7 +1005,7 @@ so that different stomachs can handle things in different ways VB*/
 	..()
 
 /mob/living/carbon/proc/shock_reduction()
-	var/shock_reduction = 0
+	var/shock_reduction = HAS_TRAIT(src, TRAIT_HIGH_PAIN_THRESHOLD) ? /datum/reagent/medicine/sal_acid::shock_reduction : 0
 	if(reagents)
 		for(var/datum/reagent/R in reagents.reagent_list)
 			if(R.shock_reduction)
@@ -1014,7 +1029,7 @@ so that different stomachs can handle things in different ways VB*/
 	. = ..()
 	if(isnull(.))
 		return .
-	if(new_value == LYING_DOWN)
+	if(new_value == LYING_DOWN && (!HAS_TRAIT(src, TRAIT_NOKNOCKDOWNSLOWDOWN) || resting))
 		add_movespeed_modifier(/datum/movespeed_modifier/carbon_crawling)
 	else
 		remove_movespeed_modifier(/datum/movespeed_modifier/carbon_crawling)
@@ -1100,3 +1115,6 @@ so that different stomachs can handle things in different ways VB*/
 		if(!(covered & slot))
 			// /obj/item/wash() already updates our clothing slot
 			. = worn.wash_tg(clean_types) || .
+
+/mob/living/carbon/proc/get_covered_body_zones()
+	return list()

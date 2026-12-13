@@ -6,6 +6,7 @@
 #define BROKEN_NEEDS_SCREWDRIVER 2
 
 /obj/machinery/kitchen_machine
+	abstract_type = /obj/machinery/kitchen_machine
 	name = "Base Kitchen Machine"
 	desc = "If you are seeing this, a coder/mapper messed up. Please report it."
 	density = TRUE
@@ -93,8 +94,7 @@
 				span_notice("[user] начина[PLUR_ET_YUT(user)] чистить [declent_ru(ACCUSATIVE)]."),
 				span_notice("Вы начинаете чистить [declent_ru(ACCUSATIVE)]..."),
 			)
-			CALCULATE_SKILL_MOD(user, COOKING_SPEED_MOD, cooking_skill_mod)
-			if(!do_after(user, 2 SECONDS * I.toolspeed * cooking_skill_mod, src, category = DA_CAT_TOOL))
+			if(!do_after(user, 2 SECONDS * I.toolspeed, src, category = DA_CAT_TOOL))
 				return ATTACK_CHAIN_PROCEED_NO_AFTERATTACK
 			dirty = NO_DIRT // It's clean!
 			update_icon(UPDATE_ICON_STATE)
@@ -130,9 +130,9 @@
 		return ATTACK_CHAIN_PROCEED_SUCCESS|ATTACK_CHAIN_NO_AFTERATTACK
 
 	var/static/list/acceptable_containers = typecacheof(list(
-		/obj/item/reagent_containers/glass,
-		/obj/item/reagent_containers/food/drinks,
-		/obj/item/reagent_containers/food/condiment,
+		/obj/item/reagent_containers/cup,
+		/obj/item/reagent_containers/cup/glass,
+		/obj/item/reagent_containers/condiment,
 	))
 	if(is_type_in_typecache(I, acceptable_containers))
 		var/obj/item/reagent_containers/container = I
@@ -140,7 +140,7 @@
 			balloon_alert(user, "ёмкость пуста!")
 			return ATTACK_CHAIN_PROCEED_NO_AFTERATTACK
 		for(var/datum/reagent/reagent as anything in container.reagents.reagent_list)
-			if(!(reagent.id in GLOB.cooking_reagents[recipe_type]))
+			if(!(reagent.type in GLOB.cooking_reagents[recipe_type]))
 				balloon_alert(user, "содержит непригодные вещества!")
 				return ATTACK_CHAIN_PROCEED_NO_AFTERATTACK
 		container.reagents.trans_to(src, container.amount_per_transfer_from_this)
@@ -171,7 +171,7 @@
 	if(!istype(human) || !human.Adjacent(src))
 		return
 
-	if(human.incapacitated() || HAS_TRAIT(human, TRAIT_HANDS_BLOCKED))
+	if(human.incapacitated || HAS_TRAIT(human, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(operating)
@@ -303,7 +303,10 @@
 
 	for(var/obj/O in contents)
 		var/display_name = DECLENT_RU_CAP(O, NOMINATIVE)
-		items_counts[display_name]++
+		if(isitem(O))
+			items_counts[display_name] += logistics_item_units(O)
+		else
+			items_counts[display_name]++
 
 	data["ingredients"] += list()
 	for(var/item_name in items_counts)
@@ -317,9 +320,9 @@
 	data["reagents"] = list()
 	for(var/datum/reagent/R in reagents.reagent_list)
 		var/display_name = R.name
-		if(R.id == "capsaicin")
+		if(R.type == /datum/reagent/consumable/capsaicin)
 			display_name = "Hotsauce"
-		else if(R.id == "frostoil")
+		else if(R.type == /datum/reagent/consumable/frostoil)
 			display_name = "Coldsauce"
 
 		data["reagents"] += list(list(
@@ -348,10 +351,9 @@
 /obj/machinery/kitchen_machine/proc/cook(mob/user)
 	if(use_power != NO_POWER_USE && stat & (NOPOWER|BROKEN))
 		return
-	CALCULATE_SKILL_MOD(user, COOKING_SPEED_MOD, cooking_skill_mod)
 	start()
 	if(reagents.total_volume==0 && !(locate(/obj) in contents)) //dry run
-		if(!wzhzhzh(10 * cooking_skill_mod))
+		if(!wzhzhzh(10))
 			abort()
 			return
 		stop()
@@ -364,36 +366,35 @@
 		//If there are multiple sources, this bit gets skipped.
 		if(can_be_dirty)
 			dirty += 1
-		CALCULATE_SKILL_MOD(user, COOKING_BROKE_MOD, broke_skill_mod)
-		var/broke_chance = max(10, dirty * 5) * broke_skill_mod //chance to get so dirty we require cleaning before next use
+		var/broke_chance = max(10, dirty * 5) //chance to get so dirty we require cleaning before next use
 		if(prob(broke_chance))
-			if(!wzhzhzh(4 * cooking_skill_mod))
+			if(!wzhzhzh(4))
 				abort()
 				return
 			muck_start()
-			wzhzhzh(4 * cooking_skill_mod)
+			wzhzhzh(4)
 			muck_finish()
 			fail()
 			return
 		else if(has_extra_item())	//if extra items present, break down and require repair before next use
-			if(!wzhzhzh(4 * cooking_skill_mod))
+			if(!wzhzhzh(4))
 				abort()
 				return
 			broke()
 			fail()
 			return
 		else	//otherwise just stop without requiring cleaning/repair
-			if(!wzhzhzh(10 * cooking_skill_mod))
+			if(!wzhzhzh(10))
 				abort()
 				return
 			stop()
 			fail()
 			return
 	else
-		if(!wzhzhzh(5 * cooking_skill_mod))
+		if(!wzhzhzh(5))
 			abort()
 			return
-		if(!wzhzhzh(5 * cooking_skill_mod))
+		if(!wzhzhzh(5))
 			abort()
 			fail()
 			return
@@ -434,16 +435,13 @@
 				if(istype(O, /obj/item/mixing_bowl))	//ignore mixing bowls present among the ingredients in our source (only really applies to machine sourced recipes)
 					continue
 				if(O.reagents)
-					O.reagents.del_reagent("nutriment")
+					O.reagents.del_reagent(/datum/reagent/consumable/nutriment)
 					O.reagents.update_total()
 					O.reagents.trans_to(temp_reagents, O.reagents.total_volume, no_react = TRUE) // Don't react with the abstract holder please
 				qdel(O)
 			source.reagents.clear_reagents()
 
 			var/actual_efficiency = efficiency
-			CALCULATE_SKILL_MOD(user, COOKING_EXTRA_COUNT_CHANCE, skill_addition_efficiency_chance)
-			if(prob(skill_addition_efficiency_chance))
-				actual_efficiency += 1
 
 			for(var/e in 1 to actual_efficiency)		//upgraded machine? make additional servings and split the ingredient reagents among each serving equally.
 				var/obj/cooked = new recipe.result()
@@ -552,8 +550,8 @@
 	reagents.clear_reagents()
 	if(amount)
 		var/obj/item/reagent_containers/food/snacks/badrecipe/ffuu = new(src)
-		ffuu.reagents.add_reagent("carbon", amount)
-		ffuu.reagents.add_reagent("????", amount/10)
+		ffuu.reagents.add_reagent(/datum/reagent/carbon, amount)
+		ffuu.reagents.add_reagent(/datum/reagent/questionmark, amount/10)
 		ffuu.forceMove(get_turf(src))
 
 /obj/machinery/kitchen_machine/Topic(href, href_list)

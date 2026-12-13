@@ -19,7 +19,7 @@
 	/// The reference of the manifest paper attached to the cargo crate.
 	var/datum/weakref/manifest
 	// A list of beacon names that the crate will announce the arrival of, when delivered.
-	var/list/announce_beacons = list()
+	var/list/announce_beacons
 	/// Overlay for lightmask of our crate
 	var/overlay_lightmask
 	/// Can our crate make emissive light?
@@ -55,12 +55,11 @@
 
 /obj/structure/closet/crate/update_overlays()
 	// . = ..() is not needed here because of different overlay handling logic for crates
-	underlays.Cut()
 	. = list()
 	if(manifest)
 		. += "manifest"
 	if(can_be_emissive)
-		underlays += emissive_appearance(icon, overlay_lightmask, src)
+		. += emissive_appearance(icon, overlay_lightmask, src)
 
 /obj/structure/closet/crate/after_open(mob/living/user, force)
 	. = ..()
@@ -189,6 +188,8 @@
 
 /// Called when a crate is delivered by MULE at a location, for notifying purposes
 /obj/structure/closet/crate/proc/notify_recipient(destination)
+	if(!announce_beacons)
+		return
 	var/message = "[capitalize(name)] has arrived at [destination]."
 	if(!(destination in announce_beacons))
 		return

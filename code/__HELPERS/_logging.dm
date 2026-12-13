@@ -57,6 +57,9 @@ GLOBAL_PROTECT(log_end)
 
 	WRITE_LOG(GLOB.mapmanip_log, "MAPMANIP: [text][GLOB.log_end]")
 
+/proc/log_circuit(text)
+	WRITE_LOG(GLOB.circuit_log, "Integrated Circuit: [text][GLOB.log_end]")
+
 /proc/log_vote(text)
 	if(CONFIG_GET(flag/log_vote))
 		WRITE_LOG(GLOB.world_game_log, "VOTE: [text][GLOB.log_end]")
@@ -92,6 +95,10 @@ GLOBAL_PROTECT(log_end)
 /proc/log_ooc(text, client/user)
 	if(CONFIG_GET(flag/log_ooc))
 		WRITE_LOG(GLOB.world_game_log, "OOC: [user.simple_info_line()]: [html_decode(text)][GLOB.log_end]")
+
+/proc/log_ooc_discord(text, user_ckey)
+	if(CONFIG_GET(flag/log_ooc))
+		WRITE_LOG(GLOB.world_game_log, "OOC (Discord): [user_ckey]: [html_decode(text)][GLOB.log_end]")
 
 /proc/log_aooc(text, client/user)
 	if(CONFIG_GET(flag/log_ooc))
@@ -212,6 +219,13 @@ GLOBAL_PROTECT(log_end)
 	messages.Add(": [text]")
 	messages.Add("[GLOB.log_end]")
 	WRITE_LOG(GLOB.tgui_log, messages.Join())
+
+#if defined(REFERENCE_TRACKING) // Doing it locally
+#define log_reftracker(msg) log_gc("## REF SEARCH [msg]")
+
+#else //Not tracking at all
+#define log_reftracker(msg)
+#endif
 
 #ifdef REFERENCE_TRACKING
 /proc/log_gc(text)
@@ -433,10 +447,3 @@ GLOBAL_PROTECT(log_end)
 		return "([AREACOORD(T)])"
 	else if(A.loc)
 		return "(UNKNOWN (?, ?, ?))"
-
-#if defined(REFERENCE_TRACKING) // Doing it locally
-#define log_reftracker(msg) log_gc("## REF SEARCH [msg]")
-
-#else //Not tracking at all
-#define log_reftracker(msg)
-#endif

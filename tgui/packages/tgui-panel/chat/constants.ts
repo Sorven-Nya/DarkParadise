@@ -7,6 +7,7 @@
 export const MAX_VISIBLE_MESSAGES = 2500;
 export const MAX_PERSISTED_MESSAGES = 1000;
 export const MESSAGE_SAVE_INTERVAL = 10000;
+export const CHAT_RESTORE_WAIT = 2500;
 export const MESSAGE_PRUNE_INTERVAL = 60000;
 export const COMBINE_MAX_TIME_WINDOW = 5000;
 export const COMBINE_MAX_MESSAGES = 5;
@@ -39,8 +40,18 @@ export const MESSAGE_TYPE_ADMINLOG = 'adminlog';
 export const MESSAGE_TYPE_ATTACKLOG = 'attacklog';
 export const MESSAGE_TYPE_DEBUG = 'debug';
 
+type MessageType = {
+  type: string;
+  name: string;
+  description: string;
+} & Partial<{
+  selector: string;
+  important: boolean;
+  admin: boolean;
+}>;
+
 // Metadata for each message type
-export const MESSAGE_TYPES = [
+export const MESSAGE_TYPES: MessageType[] = [
   // Always-on types
   {
     type: MESSAGE_TYPE_SYSTEM,
@@ -139,13 +150,14 @@ export const MESSAGE_TYPES = [
     name: 'Admin Log',
     description:
       'ADMIN LOG: Vasya the Pedalique has jumped to coordinates X, Y, Z',
-    selector: '.log_message',
+    selector: '.admin',
     admin: true,
   },
   {
     type: MESSAGE_TYPE_ATTACKLOG,
     name: 'Attack Log',
     description: 'Vasya the Pedalique has shot Rob Uster',
+	selector: '.admin_attack ',
     admin: true,
   },
   {

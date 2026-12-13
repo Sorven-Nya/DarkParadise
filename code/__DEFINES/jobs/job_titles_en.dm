@@ -47,6 +47,7 @@
 #define JOB_TITLE_CARGOTECH "Cargo Technician"
 #define JOB_TITLE_MINER "Shaft Miner"
 #define JOB_TITLE_MINING_MEDIC "Mining Medic"
+#define JOB_TITLE_BITRUNNER "Bitrunner"
 
 // Service
 #define JOB_TITLE_HOP "Head of Personnel"
@@ -89,6 +90,8 @@
 #define JOB_TITLE_SYNDICATE_OFFICER "Syndicate Officer"
 #define JOB_TITLE_SYNDICATE_OPERATIVE "Syndicate Operative"
 #define JOB_TITLE_SYNDICATE_OPERATIVE_LEADER "Syndicate Operative Leader"
+#define JOB_TITLE_CLOWN_OPERATIVE "Syndicate Entertainment Operative"
+#define JOB_TITLE_CLOWN_OPERATIVE_LEADER "Syndicate Entertainment Operative Leader"
 #define JOB_TITLE_SYNDICATE_AGENT "Syndicate Agent"
 #define JOB_TITLE_SYNDICATE_COMMANDO "Syndicate Commando"
 

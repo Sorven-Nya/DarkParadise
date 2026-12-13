@@ -299,9 +299,9 @@
 		return
 
 	soul.possess_by_player(ghost.ckey)
-	LAZYOR(soul.languages, master.languages) //Make sure the sword can understand and communicate with the master.
+	soul.copy_languages(master, LANGUAGE_MASTER) //Make sure the sword can understand and communicate with the master.
 	soul.faction = list(PERSONAL_FACTION(master))
-	soul.default_language = master.get_default_language()
+	soul.set_active_language(master.get_selected_language())
 	balloon_alert(master, "коса светится")
 	add_overlay("soulscythe_gem")
 	density = TRUE
@@ -395,7 +395,7 @@
 	soul.set_health(new_value)
 	soul.update_stat("itemBodyDamaged")
 
-/obj/item/soulscythe/proc/on_attack(mob/living/source, atom/attacked_atom, modifiers)
+/obj/item/soulscythe/proc/on_attack(mob/living/source, atom/attacked_atom, list/modifiers)
 	SIGNAL_HANDLER
 
 	if(!COOLDOWN_FINISHED(src, attack_cooldown) || !isturf(loc))
@@ -507,7 +507,7 @@
 	faction = list()
 	weather_immunities = list(TRAIT_ASHSTORM_IMMUNE, TRAIT_SNOWSTORM_IMMUNE)
 	nightvision = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	hud_type = /datum/hud/simple_animal/lang
 	/// Blood level, used for movement and abilities in a soulscythe
 	var/blood_level = MAX_BLOOD_LEVEL

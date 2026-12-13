@@ -1,14 +1,16 @@
 /datum/species/monkey
 	name = SPECIES_MONKEY
 	name_plural = "Monkeys"
-	blurb = "Ook."
+	ru_genitive = "обезьяны"
+	blurb = "Примитивные предки разумных видов: обезьяны у людей, фарвы у таяран, вольпины у вульпканинов, неары у скреллов \
+	и стоки у унатхов. Чаще всего их держат для генетических и медицинских опытов."
 
 	icobase = 'icons/mob/human_races/monkeys/r_monkey.dmi'
 	deform = 'icons/mob/human_races/monkeys/r_monkey.dmi'
 	damage_overlays = 'icons/mob/human_races/masks/dam_monkey.dmi'
 	damage_mask = 'icons/mob/human_races/masks/dam_mask_monkey.dmi'
 	blood_mask = 'icons/mob/human_races/masks/blood_monkey.dmi'
-	default_language = LANGUAGE_MONKEY_HUMAN
+	species_language_holder = /datum/language_holder/monkey
 	inherent_traits = list(
 		TRAIT_HAS_REGENERATION,
 		TRAIT_NO_SPECIES_EXAMINE,
@@ -43,6 +45,17 @@
 	burn_mod = 1.5
 
 	meat_type = /obj/item/reagent_containers/food/snacks/meat/humanoid/monkey
+
+	has_organ = list(
+		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/monkey,
+		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/monkey,
+		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/monkey,
+		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/monkey,
+		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/monkey,
+		INTERNAL_ORGAN_APPENDIX = /obj/item/organ/internal/appendix,
+		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/monkey,
+		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears/monkey,
+	)
 
 	has_limbs = list(
 		BODY_ZONE_CHEST = list("path" = /obj/item/organ/external/chest),
@@ -79,18 +92,16 @@
 	. = ..()
 	H.force_gene_block(GLOB.monkeyblock, !remove)
 
-/datum/species/monkey/can_understand(mob/other)
-	return istype(other, /mob/living/simple_animal/hostile/gorilla)
-
 /datum/species/monkey/tajaran
 	name = SPECIES_FARWA
 	name_plural = "Farwa"
+	ru_genitive = "фарвы"
 
 	icobase = 'icons/mob/human_races/monkeys/r_farwa.dmi'
 	deform = 'icons/mob/human_races/monkeys/r_farwa.dmi'
 
 	greater_form = /datum/species/tajaran
-	default_language = LANGUAGE_MONKEY_TAJARAN
+	species_language_holder = /datum/language_holder/monkey/tajaran
 	blood_species = "Tajaran"
 	flesh_color = "#AFA59E"
 	base_color = "#000000"
@@ -98,14 +109,14 @@
 	skinned_type = /obj/item/stack/sheet/animalhide/farwa
 
 	has_organ = list(
-		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/tajaran,
-		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/tajaran,
-		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/tajaran,
-		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/tajaran,
-		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/tajaran,
+		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/monkey/tajaran,
+		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/monkey/tajaran,
+		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/monkey/tajaran,
+		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/monkey/tajaran,
+		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/monkey/tajaran,
 		INTERNAL_ORGAN_APPENDIX = /obj/item/organ/internal/appendix,
-		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/tajaran/farwa, //Tajara monkey-forms are uniquely colourblind and have excellent darksight, which is why they need a subtype of their greater-form's organ..
-		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears,
+		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/monkey/tajaran, //Tajara monkey-forms are uniquely colourblind and have excellent darksight, which is why they need a subtype of their greater-form's organ..
+		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears/monkey/tajaran,
 	)
 
 	meat_type = /obj/item/reagent_containers/food/snacks/meat/humanoid/farwa
@@ -125,18 +136,16 @@
 		BODY_ZONE_TAIL = list("path" = /obj/item/organ/external/tail/monkey/tajaran),
 	)
 
-/datum/species/monkey/tajaran/can_understand(mob/other)
-	return
-
 /datum/species/monkey/vulpkanin
 	name = SPECIES_WOLPIN
 	name_plural = "Wolpin"
+	ru_genitive = "вульпина"
 
 	icobase = 'icons/mob/human_races/monkeys/r_wolpin.dmi'
 	deform = 'icons/mob/human_races/monkeys/r_wolpin.dmi'
 
 	greater_form = /datum/species/vulpkanin
-	default_language = LANGUAGE_MONKEY_VULPKANIN
+	species_language_holder = /datum/language_holder/monkey/vulpkanin
 	blood_species = "Vulpkanin"
 	flesh_color = "#966464"
 	base_color = "#000000"
@@ -144,14 +153,14 @@
 	skinned_type = /obj/item/stack/sheet/animalhide/wolpin
 
 	has_organ = list(
-		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/vulpkanin,
-		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/vulpkanin,
-		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/vulpkanin,
-		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/vulpkanin,
-		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/vulpkanin,
+		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/monkey/vulpkanin,
+		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/monkey/vulpkanin,
+		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/monkey/vulpkanin,
+		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/monkey/vulpkanin,
+		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/monkey/vulpkanin,
 		INTERNAL_ORGAN_APPENDIX = /obj/item/organ/internal/appendix,
-		INTERNAL_ORGAN_EYES =  /obj/item/organ/internal/eyes/vulpkanin/wolpin, // Vulpkanin monkey-forms are uniquely colourblind and have excellent darksight, which is why they need a subtype of their greater-form's organ..
-		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears,
+		INTERNAL_ORGAN_EYES =  /obj/item/organ/internal/eyes/monkey/vulpkanin, // Vulpkanin monkey-forms are uniquely colourblind and have excellent darksight, which is why they need a subtype of their greater-form's organ..
+		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears/monkey/vulpkanin,
 	)
 
 	meat_type = /obj/item/reagent_containers/food/snacks/meat/humanoid/wolpin
@@ -171,18 +180,16 @@
 		BODY_ZONE_TAIL = list("path" = /obj/item/organ/external/tail/monkey/vulpkanin),
 	)
 
-/datum/species/monkey/vulpkanin/can_understand(mob/other)
-	return
-
 /datum/species/monkey/skrell
 	name = SPECIES_NEARA
 	name_plural = "Neara"
+	ru_genitive = "неары"
 
 	icobase = 'icons/mob/human_races/monkeys/r_neara.dmi'
 	deform = 'icons/mob/human_races/monkeys/r_neara.dmi'
 
 	greater_form = /datum/species/skrell
-	default_language = LANGUAGE_MONKEY_SKRELL
+	species_language_holder = /datum/language_holder/monkey/skrell
 	blood_species = "Skrell"
 	flesh_color = "#8CD7A3"
 	blood_color = BLOOD_COLOR_SKRELL
@@ -196,14 +203,15 @@
 	)
 
 	has_organ = list(
-		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/skrell,
-		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/skrell,
-		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/skrell,
-		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/skrell,
-		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/skrell,
+		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/monkey/skrell,
+		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/monkey/skrell,
+		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/monkey/skrell,
+		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/monkey/skrell,
+		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/monkey/skrell,
 		INTERNAL_ORGAN_APPENDIX = /obj/item/organ/internal/appendix,
-		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/skrell,
-		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears,
+		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/monkey/skrell,
+		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears/monkey/skrell,
+		INTERNAL_ORGAN_HEADPOCKET = /obj/item/organ/internal/headpocket/monkey/skrell,
 	)
 
 	meat_type = /obj/item/reagent_containers/food/snacks/meat/humanoid/neara
@@ -222,33 +230,31 @@
 		BODY_ZONE_PRECISE_R_FOOT = list("path" = /obj/item/organ/external/foot/right),
 	)
 
-/datum/species/monkey/skrell/can_understand(mob/other)
-	return
-
 /datum/species/monkey/unathi
 	name = SPECIES_STOK
 	name_plural = "Stok"
+	ru_genitive = "стока"
 
 	icobase = 'icons/mob/human_races/monkeys/r_stok.dmi'
 	deform = 'icons/mob/human_races/monkeys/r_stok.dmi'
 
 	tail = "stoktail"
 	greater_form = /datum/species/unathi
-	default_language = LANGUAGE_MONKEY_UNATHI
+	species_language_holder = /datum/language_holder/monkey/unathi
 	blood_species = "Unathi"
 	flesh_color = "#34AF10"
 	base_color = "#000000"
 	skinned_type = /obj/item/stack/sheet/animalhide/stok
 
 	has_organ = list(
-		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/unathi,
-		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/unathi,
-		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/unathi,
-		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/unathi,
-		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/unathi,
+		INTERNAL_ORGAN_HEART = /obj/item/organ/internal/heart/monkey/unathi,
+		INTERNAL_ORGAN_LUNGS = /obj/item/organ/internal/lungs/monkey/unathi,
+		INTERNAL_ORGAN_LIVER = /obj/item/organ/internal/liver/monkey/unathi,
+		INTERNAL_ORGAN_KIDNEYS = /obj/item/organ/internal/kidneys/monkey/unathi,
+		INTERNAL_ORGAN_BRAIN = /obj/item/organ/internal/brain/monkey/unathi,
 		INTERNAL_ORGAN_APPENDIX = /obj/item/organ/internal/appendix,
-		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/unathi,
-		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears,
+		INTERNAL_ORGAN_EYES = /obj/item/organ/internal/eyes/monkey/unathi,
+		INTERNAL_ORGAN_EARS = /obj/item/organ/internal/ears/monkey/unathi,
 	)
 
 	meat_type = /obj/item/reagent_containers/food/snacks/meat/humanoid/stok
@@ -267,7 +273,4 @@
 		BODY_ZONE_PRECISE_R_FOOT = list("path" = /obj/item/organ/external/foot/right),
 		BODY_ZONE_TAIL = list("path" = /obj/item/organ/external/tail/monkey/unathi),
 	)
-
-/datum/species/monkey/unathi/can_understand(mob/other)
-	return
 

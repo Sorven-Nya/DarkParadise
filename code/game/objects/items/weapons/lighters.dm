@@ -528,6 +528,24 @@
 		PREPOSITIONAL = "золотой зажигалке Зиппо",
 	)
 
+/obj/item/lighter/zippo/grenade
+	name = "grenade lighter"
+	desc = "Зажигалка в виде гранаты."
+	icon_state = "grenade_lighter"
+	item_state = "zippo_grenade"
+	icon_on = "grenade_lighter_on"
+	icon_off = "grenade_lighter"
+
+/obj/item/lighter/zippo/grenade/get_ru_names()
+	return alist(
+		NOMINATIVE = "граната-зажигалка",
+		GENITIVE = "гранаты-зажигалки",
+		DATIVE = "гранате-зажигалке",
+		ACCUSATIVE = "гранату-зажигалку",
+		INSTRUMENTAL = "гранатой-зажигалкой",
+		PREPOSITIONAL = "гранате-зажигалке",
+	)
+
 ///////////
 //MATCHES//
 ///////////
@@ -544,6 +562,7 @@
 	attack_verb = null
 	pickup_sound = 'sound/items/handling/pickup/generic_small_pickup.ogg'
 	drop_sound = 'sound/items/handling/drop/generic_small_drop.ogg'
+	scatter_distance = 10
 	var/lit = FALSE
 	var/burnt = FALSE
 	var/smoketime = 5
@@ -576,8 +595,8 @@
 	matchburnout()
 
 /obj/item/match/update_icon_state()
-	icon_state = lit ? "match_lit" : "match_burnt"
-	item_state = lit ? "match_lit" : "match_burnt"
+	icon_state = lit ? "match_lit" : burnt ? "match_burnt" : "match_unlit"
+	item_state = icon_state
 
 /obj/item/match/update_name(updates = ALL)
 	. = ..()
@@ -627,6 +646,7 @@
 		force = initial(force)
 		attack_verb = list("чиркнул")
 		STOP_PROCESSING(SSobj, src)
+		scatter_atom()
 		update_appearance(UPDATE_ICON_STATE|UPDATE_NAME|UPDATE_DESC)
 		return TRUE
 

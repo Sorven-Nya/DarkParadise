@@ -27,7 +27,7 @@
 		/obj/item/toy/crayon/rainbow = 1,
 		/obj/item/storage/fancy/crayons = 1,
 		/obj/item/reagent_containers/spray/waterflower = 1,
-		/obj/item/reagent_containers/food/drinks/bottle/bottleofbanana = 1,
+		/obj/item/reagent_containers/cup/glass/bottle/bottleofbanana = 1,
 		/obj/item/instrument/bikehorn = 1,
 		/obj/item/clown_recorder = 1,
 		/obj/item/clothing/head/beret/sec = 1,
@@ -68,7 +68,7 @@
 		/obj/item/toy/crayon/rainbow = 1,
 		/obj/item/storage/fancy/crayons = 1,
 		/obj/item/reagent_containers/spray/waterflower = 1,
-		/obj/item/reagent_containers/food/drinks/bottle/bottleofbanana = 1,
+		/obj/item/reagent_containers/cup/glass/bottle/bottleofbanana = 1,
 		/obj/item/clown_recorder = 1,
 		/obj/item/instrument/bikehorn = 1,
 
@@ -103,7 +103,7 @@
 		implant.insert(H)
 
 	H.force_gene_block(GLOB.comicblock, TRUE, TRUE)
-	H.add_language(LANGUAGE_CLOWN)
+	H.grant_language(/datum/language/clown)
 
 	var/clownsecurity_rank = pick("Офицер", "Кадет", "Новобранец", "Рядовой", "Ефрейтор", "Сержант", "Детектив", "Оперуполномоченный", "Расследователь", "Охранник", "Полевой офицер")
 	if(is_physician)

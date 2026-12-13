@@ -330,7 +330,7 @@
 	new /obj/effect/decal/cleanable/blood/gibs(T)
 	new /obj/effect/decal/cleanable/blood(T)
 	STOP_PROCESSING(SSobj, src)
-	..()
+	return ..()
 
 /obj/structure/decorative_structures/corpse/attack_hand(mob/living/user)
 	take_damage(pick(2,3), BRUTE, MELEE)
@@ -354,6 +354,8 @@
 				continue
 			if(HAS_TRAIT(H, TRAIT_NO_BREATH))
 				continue //no puking if you can't smell!
+			if(HAS_TRAIT(H, TRAIT_MORBID))
+				continue
 			to_chat(H, span_warning("You smell something foul..."))
 			H.fakevomit()
 
@@ -431,7 +433,7 @@
 	new /obj/effect/particle_effect/fluid/smoke/vomiting(T)
 	new /obj/effect/decal/cleanable/blood/gibs(T)
 	new /obj/effect/decal/cleanable/blood(T)
-	..()
+	return ..()
 
 /obj/structure/decorative_structures/snowcloud
 	name = "snow cloud"

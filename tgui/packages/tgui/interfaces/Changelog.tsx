@@ -1,6 +1,7 @@
-import { classes } from 'common/react';
-import { useBackend } from '../backend';
+import dateformat from 'dateformat';
+import yaml from 'js-yaml';
 import { Component, Fragment } from 'react';
+import { sendAct as act } from 'tgui/events/act';
 import {
   Box,
   Button,
@@ -9,11 +10,11 @@ import {
   Section,
   Stack,
   Table,
-} from '../components';
-import { Window } from '../layouts';
+} from 'tgui-core/components';
+import { classes } from 'tgui-core/react';
 import { resolveAsset } from '../assets';
-import dateformat from 'dateformat';
-import yaml from 'js-yaml';
+import { useBackend } from '../backend';
+import { Window } from '../layouts';
 
 const icons = {
   add: { icon: 'check-circle', color: 'green' },
@@ -49,13 +50,15 @@ type Data = {
   dates: string[];
 };
 
-type Props = {};
+type State = {
+  data: Record<string, Record<string, string[]>> | string;
+  selectedDate: string;
+  selectedIndex: number;
+};
 
-type State = { data: string; selectedDate: string; selectedIndex: number };
-
-export class Changelog extends Component<Props, State> {
+export class Changelog extends Component<unknown, State> {
   dateChoices: string[];
-  constructor(props: Props) {
+  constructor(props: unknown) {
     super(props);
     this.state = {
       data: 'Loading changelog data...',
@@ -78,26 +81,23 @@ export class Changelog extends Component<Props, State> {
   }
 
   getData = (date: string, attemptNumber = 1) => {
-    const { act } = useBackend();
     const self = this;
     const maxAttempts = 6;
 
     if (attemptNumber > maxAttempts) {
-      return this.setData(
-        'Failed to load data after ' + maxAttempts + ' attempts'
-      );
+      return this.setData(`Failed to load data after ${maxAttempts} attempts`);
     }
 
     act('get_month', { date });
 
-    fetch(resolveAsset(date + '.yml')).then(async (changelogData) => {
+    fetch(resolveAsset(`${date}.yml`)).then(async (changelogData) => {
       const result = await changelogData.text();
       const errorRegex = /^Cannot find/;
 
       if (errorRegex.test(result)) {
         const timeout = 50 + attemptNumber * 50;
 
-        self.setData('Loading changelog data' + '.'.repeat(attemptNumber + 3));
+        self.setData(`Loading changelog data${'.'.repeat(attemptNumber + 3)}`);
         setTimeout(() => {
           self.getData(date, attemptNumber + 1);
         }, timeout);
@@ -113,9 +113,9 @@ export class Changelog extends Component<Props, State> {
     } = useBackend<Data>();
 
     if (dates) {
-      dates.forEach((date) =>
-        this.dateChoices.push(dateformat(date, 'mmmm yyyy', true))
-      );
+      dates.forEach((date) => {
+        this.dateChoices.push(dateformat(date, 'mmmm yyyy', true));
+      });
       this.setSelectedDate(this.dateChoices[0]);
       this.getData(dates[0]);
     }
@@ -144,7 +144,7 @@ export class Changelog extends Component<Props, State> {
               window.scrollTo(
                 0,
                 document.body.scrollHeight ||
-                  document.documentElement.scrollHeight
+                  document.documentElement.scrollHeight,
               );
               return this.getData(dates[index]);
             }}
@@ -163,7 +163,7 @@ export class Changelog extends Component<Props, State> {
               window.scrollTo(
                 0,
                 document.body.scrollHeight ||
-                  document.documentElement.scrollHeight
+                  document.documentElement.scrollHeight,
               );
               return this.getData(dates[index]);
             }}
@@ -185,7 +185,7 @@ export class Changelog extends Component<Props, State> {
               window.scrollTo(
                 0,
                 document.body.scrollHeight ||
-                  document.documentElement.scrollHeight
+                  document.documentElement.scrollHeight,
               );
               return this.getData(dates[index]);
             }}
@@ -196,18 +196,18 @@ export class Changelog extends Component<Props, State> {
 
     const header = (
       <Section>
-        <h1>Paradise Station</h1>
+        <h1>Dark Paradise</h1>
         <p>
           <b>Thanks to: </b>
-          Baystation 12, /tg/station, /vg/station, NTstation, CDK Station devs,
-          FacepunchStation, GoonStation devs, the original SpaceStation
-          developers and Radithor for the title image. Also a thanks to anybody
-          who has contributed who is not listed here :( Ask to be added here on
-          irc.
+          Paradise Station, Baystation 12, /tg/station, /vg/station, NTstation,
+          CDK Station devs, FacepunchStation, GoonStation devs, the original
+          SpaceStation developers and Radithor for the title image. Also a
+          thanks to anybody who has contributed who is not listed here :( Ask to
+          be added here on irc.
         </p>
         <p>
           {'Recent GitHub contributors can be found '}
-          <a href="https://github.com/ss220-space/Paradise/pulse/monthly">
+          <a href="https://github.com/KINGDICE666/DarkParadise/pulse/monthly">
             here
           </a>
           .
@@ -272,12 +272,13 @@ export class Changelog extends Component<Props, State> {
                   <h4>{name} changed:</h4>
                   <Box ml={3}>
                     <Table>
-                      {changes.map((c) => {
+                      {changes.map((c, index) => {
                         const changeTypes = Object.keys(c)[0];
                         const change = c[changeTypes];
                         const prMatch = change.match(prNumberMatcher);
                         const icon = (
                           <Table.Cell
+                            key={index}
                             className={classes([
                               'Changelog__Cell',
                               'Changelog__Cell--Icon',
@@ -289,12 +290,12 @@ export class Changelog extends Component<Props, State> {
                                 color={
                                   icons[changeType]
                                     ? icons[changeType].color
-                                    : icons['unknown'].color
+                                    : icons.unknown.color
                                 }
                                 name={
                                   icons[changeType]
                                     ? icons[changeType].icon
-                                    : icons['unknown'].icon
+                                    : icons.unknown.icon
                                 }
                               />
                             ))}
@@ -308,7 +309,7 @@ export class Changelog extends Component<Props, State> {
                               <Table.Cell className="Changelog__Cell">
                                 <a
                                   href={
-                                    'https://github.com/ss220-space/Paradise/pull/' +
+                                    'https://github.com/KINGDICE666/DarkParadise/pull/' +
                                     prMatch[0].substring(1)
                                   }
                                 >

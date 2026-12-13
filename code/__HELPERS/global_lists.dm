@@ -1,32 +1,14 @@
 /proc/makeDatumRefLists()
-	// Markings
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/body_markings, GLOB.marking_styles_list)
-	// Head accessory
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/head_accessory, GLOB.head_accessory_styles_list)
-	// Hair
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/hair, GLOB.hair_styles_public_list, GLOB.hair_styles_male_list, GLOB.hair_styles_female_list, GLOB.hair_styles_full_list)
-	// Hair gradients
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/hair_gradient, GLOB.hair_gradients_list)
-	// Facial hair
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/facial_hair, GLOB.facial_hair_styles_list, GLOB.facial_hair_styles_male_list, GLOB.facial_hair_styles_female_list)
-	// Underwear
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/underwear, GLOB.underwear_list, GLOB.underwear_m, GLOB.underwear_f)
-	// Undershirt
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/undershirt, GLOB.undershirt_list, GLOB.undershirt_m, GLOB.undershirt_f)
-	// Socks
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/socks, GLOB.socks_list, GLOB.socks_m, GLOB.socks_f)
-	// Alt heads
-	init_sprite_accessory_subtypes(/datum/sprite_accessory/alt_heads, GLOB.alt_heads_list)
 
 	init_datum_subtypes(/datum/wryn_building, GLOB.wryn_structures, null, "name")
+	init_datum_subtypes(/datum/zombie_class, GLOB.zombie_classes, null, "name")
+	init_datum_subtypes(/datum/chem_property, GLOB.chemical_properties_list, null, "name")
 
 	init_datum_subtypes(/datum/robot_skin, GLOB.robot_skins, null, "type")
 
 	init_subtypes(/datum/surgery_step, GLOB.surgery_steps)
 	init_subtypes(/obj/item/slimepotion, GLOB.slime_potions)
 	init_subtypes(/datum/preference_info, GLOB.preferences_info)
-	// Different bodies
-	__init_body_accessory(/datum/body_accessory/body)
 	// Different tails
 	__init_body_accessory(/datum/body_accessory/tail)
 	// Different wings
@@ -40,21 +22,9 @@
 
 	init_datum_subtypes(/datum/job, GLOB.joblist, list(/datum/job/ai, /datum/job/cyborg), "title")
 	init_datum_subtypes(/datum/superheroes, GLOB.all_superheroes, null, "name")
-	init_datum_subtypes(/datum/language, GLOB.all_languages, null, "name")
 	init_datum_subtypes(/datum/secspear_mode, GLOB.secspear_modes, null, "name")
 
 	init_datum_subtypes(/datum/devil_contract, GLOB.devil_contracts, list(/datum/devil_contract), "contract_type")
-
-	// Setup languages
-	for(var/language_name in GLOB.all_languages)
-		var/datum/language/language = GLOB.all_languages[language_name]
-		if(!(language.flags & NONGLOBAL))
-			GLOB.language_keys[":[lowertext(language.key)]"] = language
-			GLOB.language_keys[".[lowertext(language.key)]"] = language
-			GLOB.language_keys["#[lowertext(language.key)]"] = language
-			GLOB.language_keys[":[sanitize_english_string_to_russian(language.key)]"] = language
-			GLOB.language_keys[".[sanitize_english_string_to_russian(language.key)]"] = language
-			GLOB.language_keys["#[sanitize_english_string_to_russian(language.key)]"] = language
 
 	var/race_key_counter = 0
 	for(var/species_path in subtypesof(/datum/species))
@@ -65,7 +35,9 @@
 	for(var/nuke_path in typesof(/obj/machinery/nuclearbomb))
 		GLOB.nuke_codes[nuke_path] = rand(10000, 99999)
 
-	init_subtypes(/datum/crafting_recipe, GLOB.crafting_recipes)
+	for(var/recipe_path in valid_subtypesof(/datum/crafting_recipe))
+		GLOB.crafting_recipes += new recipe_path()
+	init_crafting_recipes_atoms()
 
 	// Pipe list building
 	init_subtypes(/datum/pipes, GLOB.construction_pipe_list)
@@ -84,46 +56,23 @@
 		GLOB.pai_software_by_key[software_instance.id] = software_instance
 
 	// Setup loadout gear
-	for(var/datum/gear/gear_type as anything in subtypesof(/datum/gear))
+	for(var/datum/gear/gear_type as anything in valid_subtypesof(/datum/gear))
 		if(gear_type == gear_type.path)
-			continue
-
-		if(gear_type == gear_type.subtype_path)
 			continue
 
 		if(!gear_type.index_name)
 			stack_trace("Loadout - Missing index name: [gear_type]")
 			continue
+
 		if(!gear_type.cost)
 			stack_trace("Loadout - Missing cost: [gear_type]")
 			continue
+
 		if(!gear_type.path)
 			stack_trace("Loadout - Missing path definition: [gear_type]")
 			continue
+
 		gear_type = new gear_type
-		var/obj/gear_item = gear_type.path
-		var/list/gear_tweaks = list()
-		for(var/datum/gear_tweak/tweak_type as anything in gear_type.gear_tweaks)
-			gear_tweaks[tweak_type.type] += list(list(
-				"name" = tweak_type.display_type,
-				"icon" = tweak_type.fa_icon,
-				"tooltip" = tweak_type.info,
-			))
-
-		GLOB.gear_tgui_info[gear_type.sort_category] += list(
-			"[gear_type]" = list(
-				"name" = gear_type.get_display_name(),
-				"index_name" = gear_type.index_name,
-				"desc" = gear_type.description,
-				"icon" = gear_item.icon,
-				"icon_state" = gear_item.icon_state,
-				"cost" = gear_type.cost,
-				"gear_tier" = gear_type.donator_tier,
-				"allowed_roles" = gear_type.allowed_roles,
-				"tweaks" = gear_tweaks,
-			)
-		)
-
 		GLOB.gear_datums[gear_type.index_name] = gear_type
 
 	// Setup a list of robolimbs
@@ -167,7 +116,12 @@
 		GLOB.preference_toggles[preference_toggle_type] = new preference_toggle_type()
 
 	// Init chemical reagents
-	init_datum_subtypes(/datum/reagent, GLOB.chemical_reagents_list, null, "id")
+	for(var/reagent_path in subtypesof(/datum/reagent))
+		var/datum/reagent/reagent = new reagent_path()
+		if(reagent.id == null)
+			continue
+
+		GLOB.chemical_reagents_list[reagent_path] = reagent
 
 	// Chemical Reactions - Initialises all /datum/chemical_reaction into an assoc list of: reagent -> list of chemical reactions
 	// For example:
@@ -220,36 +174,13 @@
 
 	init_dice_rolls()
 
-	// Init list for skills
-	init_datum_subtypes(/datum/skill, GLOB.skills, null, "name")
 
-	var/list/banned_skill_books = list(
-		/obj/item/book/skill_manual/random,
-		/obj/item/book/skill_manual/general,
-		/obj/item/book/skill_manual/general/random,
-		/obj/item/book/skill_manual/service,
-		/obj/item/book/skill_manual/service/random,
-		/obj/item/book/skill_manual/combat,
-		/obj/item/book/skill_manual/combat/random,
-		/obj/item/book/skill_manual/engineering,
-		/obj/item/book/skill_manual/engineering/random,
-		/obj/item/book/skill_manual/medical,
-		/obj/item/book/skill_manual/medical/random,
-		/obj/item/book/skill_manual/research,
-		/obj/item/book/skill_manual/research/random,
-	)
-	GLOB.skill_manual_types = subtypesof(/obj/item/book/skill_manual) - banned_skill_books
-
-	GLOB.skill_neurotrainers = subtypesof(/obj/item/neurotrainer) - GLOB.skill_neurotrainer_blacklist
-
-	var/list/banned_skill_types = list(
-		/datum/skill/general,
-		/datum/skill/service,
-		/datum/skill/combat,
-		/datum/skill/medical,
-		/datum/skill/research,
-	)
-	GLOB.skill_types = subtypesof(/datum/skill) - banned_skill_types
+/proc/init_crafting_recipes_atoms()
+	for(var/datum/crafting_recipe/recipe as anything in GLOB.crafting_recipes)
+		GLOB.crafting_recipes_datums |= recipe.result
+		GLOB.crafting_recipes_datums |= recipe.reqs
+		GLOB.crafting_recipes_datums |= recipe.chem_catalysts
+		GLOB.crafting_recipes_datums |= recipe.pathtools
 
 /**
  * Creates every subtype of a given prototype (excluding the prototype itself) and adds them to a list
@@ -278,7 +209,7 @@
 /proc/init_datum_subtypes(prototype, list/output_list, list/excluded_types, association_variable)
 	if(!istype(output_list))
 		output_list = list()
-	for(var/subtype_path in subtypesof(prototype) - excluded_types)
+	for(var/subtype_path in valid_subtypesof(prototype) - excluded_types)
 		var/datum/new_datum = new subtype_path()
 		if(istype(new_datum))
 			var/association_value
@@ -358,7 +289,8 @@
 		EQUIPMENT("Industrial Mining Satchel", /obj/item/storage/bag/ore/bigger, 500),
 		EQUIPMENT("Meson Health Scanner HUD", /obj/item/clothing/glasses/hud/health/meson, 1500),
 		EQUIPMENT("Mining Charge Detonator", /obj/item/detonator, 150),
-		EQUIPMENT("Mining Satchel Upgrade", /obj/item/mining_satchel_upgrade, 600)
+		EQUIPMENT("Mining Satchel Upgrade", /obj/item/mining_satchel_upgrade, 600),
+		EQUIPMENT("Grapple Gun", /obj/item/grapple_gun, 1500),
 	)
 	prize_list["Consumables"] = list(
 		EQUIPMENT("Marker Beacons (10)", /obj/item/stack/marker_beacon/ten, 100),
@@ -400,6 +332,14 @@
 		EQUIPMENT("KA Hyper Chassis", /obj/item/borg/upgrade/modkit/chassis_mod/orange, 500),
 		EQUIPMENT("KA White Tracer Rounds", /obj/item/borg/upgrade/modkit/tracer, 250),
 	)
+	prize_list["Kinetic Spear"] = list(
+		EQUIPMENT("Kinetic Spear", /obj/item/twohanded/mining_spear, 500),
+		EQUIPMENT("Standart Spear Core", /obj/item/mining_spear_core/standart, 300),
+		EQUIPMENT("Recall Spear Core", /obj/item/mining_spear_core/recall, 400),
+		EQUIPMENT("Healing Spear Core", /obj/item/mining_spear_core/healing, 600),
+		EQUIPMENT("AoE Spear Core", /obj/item/mining_spear_core/aoe_effect, 600),
+		EQUIPMENT("Hunting Spear Core", /obj/item/mining_spear_core/hunting, 1000),
+	)
 	prize_list["Digging Tools"] = list(
 		EQUIPMENT("Diamond Pickaxe", /obj/item/pickaxe/diamond, 1500),
 		EQUIPMENT("Kinetic Accelerator", /obj/item/gun/energy/kinetic_accelerator, 1000),
@@ -417,7 +357,7 @@
 		EQUIPMENT("Minebot Melee Upgrade", /obj/item/mine_bot_upgrade, 400),
 	)
 	prize_list["Miscellaneous"] = list(
-		EQUIPMENT("Absinthe", /obj/item/reagent_containers/food/drinks/bottle/absinthe/premium, 500),
+		EQUIPMENT("Absinthe", /obj/item/reagent_containers/cup/glass/bottle/absinthe/premium, 500),
 		EQUIPMENT("Alien Toy", /obj/item/clothing/mask/facehugger/toy, 300),
 		EQUIPMENT("Richard & Co cigarettes", /obj/item/storage/fancy/cigarettes/cigpack_richard, 400),
 		EQUIPMENT("Cigar", /obj/item/clothing/mask/cigarette/cigar/havana, 300),
@@ -428,7 +368,7 @@
 		EQUIPMENT("Luxury Elite Bar Capsule", /obj/item/survivalcapsule/luxuryelite, 10000),
 		EQUIPMENT("Soap", /obj/item/soap/nanotrasen, 400),
 		EQUIPMENT("Space Cash", /obj/item/stack/spacecash/magic_linked, 2500),
-		EQUIPMENT("Whiskey", /obj/item/reagent_containers/food/drinks/bottle/whiskey, 500),
+		EQUIPMENT("Whiskey", /obj/item/reagent_containers/cup/glass/bottle/whiskey, 500),
 		EQUIPMENT("HRD-MDE Project Box", /obj/item/storage/box/hardmode_box, 2500),
 	)
 	prize_list["Extra"] = list(
@@ -444,9 +384,9 @@
 	)
 	prize_list["Scum"] = list(
 		EQUIPMENT("Trauma Kit", /obj/item/stack/medical/bruise_pack/advanced, 150),
-		EQUIPMENT("Whisky", /obj/item/reagent_containers/food/drinks/bottle/whiskey, 100),
-		EQUIPMENT("Beer", /obj/item/reagent_containers/food/drinks/cans/beer, 50),
-		EQUIPMENT("Absinthe", /obj/item/reagent_containers/food/drinks/bottle/absinthe/premium, 250),
+		EQUIPMENT("Whisky", /obj/item/reagent_containers/cup/glass/bottle/whiskey, 100),
+		EQUIPMENT("Beer", /obj/item/reagent_containers/cup/soda_cans/beer, 50),
+		EQUIPMENT("Absinthe", /obj/item/reagent_containers/cup/glass/bottle/absinthe/premium, 250),
 		EQUIPMENT("Cigarettes", /obj/item/storage/fancy/cigarettes, 100),
 		EQUIPMENT("Medical Marijuana", /obj/item/storage/fancy/cigarettes/cigpack_med, 250),
 		EQUIPMENT("Richard & Co cigarettes", /obj/item/storage/fancy/cigarettes/cigpack_richard, 400),

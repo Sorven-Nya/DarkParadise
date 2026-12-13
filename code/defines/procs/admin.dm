@@ -37,6 +37,12 @@
 	else
 		return "INVALID/(INVALID)"
 
+	var/account_ckey = C ? C.account_ckey : M?.get_account_ckey()
+	if(account_ckey && account_ckey != ckey(key))
+		key = (C?.ss14_name && ckey(C.ss14_name) == account_ckey) ? C.ss14_name : account_ckey
+	if(is_ss14_ckey(key))
+		key = C?.ss14_name || copytext(key, length(SS14_CKEY_PREFIX) + 1)
+
 	. = ""
 
 	if(key)

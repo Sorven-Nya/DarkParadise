@@ -1,21 +1,27 @@
 /datum/species/vox
 	name = SPECIES_VOX
 	name_plural = "Vox"
+	ru_genitive = "вокса"
 	icobase = 'icons/mob/human_races/vox/r_vox.dmi'
 	deform = 'icons/mob/human_races/vox/r_def_vox.dmi'
+	fit_profile = /datum/species_fit/vox
 	dangerous_existence = TRUE
-	language = LANGUAGE_VOX
+	species_language_holder = /datum/language_holder/vox
 	tail = "voxtail"
 	speech_sounds = list('sound/voice/shriek1.ogg')
 	speech_chance = 20
 	unarmed_type = /datum/unarmed_attack/claws	//I dont think it will hurt to give vox claws too.
 
-	blurb = "The Vox are the broken remnants of a once-proud race, now reduced to little more than \
-	scavenging vermin who prey on isolated stations, ships or planets to keep their own ancient arkships \
-	alive. They are four to five feet tall, reptillian, beaked, tailed and quilled; human crews often \
-	refer to them as 'shitbirds' for their violent and offensive nature, as well as their horrible \
-	smell.<br/><br/>Most humans will never meet a Vox raider, instead learning of this insular species through \
-	dealing with their traders and merchants; those that do rarely enjoy the experience."
+	blurb = "Воксы — скрытные птицеподобные существа с огромных кораблей-ковчегов. Они дышат только азотом, а кислород для \
+	них ядовит. Воксы дерутся когтями и могут переварить почти что угодно, но кости у них хрупкие, а клонировать \
+	вокса невозможно.<br/><br/>Родного мира у воксов нет: они живут на ковчегах — огромных шарообразных кораблях, \
+	сваренных из чего попало, которые служат им одновременно домом и складом ресурсов. Большинство обитателей \
+	космоса знает об этой расе очень мало.<br/><br/>Станционные воксы относятся к подвиду прималис. Их создают в \
+	мастерских истинных воксов — ауралис: мозговой стек получает базовую «прошивку», а сам вокс проходит долгий \
+	цикл перерождений. Жизнью ковчега правит Нерушимый кодекс: убивайте как можно меньше, тратьте как можно \
+	меньше, оберегайте ковчеги и материалы, приспосабливайтесь к любым обстоятельствам.<br/><br/>Воксы одинаково \
+	недолюбливают все прочие расы и общаются с ними лишь по необходимости. Между собой они говорят на \
+	вокс-пиджине, а их рейдеры славятся умением незаметно вынести со станции всё самое ценное."
 
 	bonefragility = 1.2 //20% more chance to break bones. Fragile bird bones.
 
@@ -117,23 +123,14 @@
 		"ч" = list("ч", "чч", "чич"),
 		"к" = list("к", "кк", "кик"),
 	)
-	autohiss_exempt = list("Вокс-пиджин")
+	autohiss_exempt = list(/datum/language/vox)
 
-	max_select_skills = list(
-		/datum/skill/general/carrying = 1,
-		/datum/skill/combat/fists = 1,
-		/datum/skill/engineering/electrician = 3,
-		/datum/skill/engineering/atmos = 3,
-	)
 
 /datum/species/vox/handle_death(gibbed, mob/living/carbon/human/H)
 	H.stop_tail_wagging()
 
 /datum/species/vox/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	add_verb(H, /mob/living/carbon/human/proc/emote_wag)
-	add_verb(H, /mob/living/carbon/human/proc/emote_swag)
-	add_verb(H, /mob/living/carbon/human/proc/emote_quill)
 	H.faction |= list("Vox")
 
 /datum/species/vox/gain_muscles(mob/living/target, default, max_level, can_become_stronger)
@@ -141,9 +138,6 @@
 
 /datum/species/vox/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
-	remove_verb(H, /mob/living/carbon/human/proc/emote_wag)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_swag)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_quill)
 	H.faction -= "Vox"
 
 /datum/species/vox/after_equip_job(datum/job/J, mob/living/carbon/human/H)
@@ -151,7 +145,7 @@
 		H.drop_item_ground(H.wear_mask)
 
 	H.equip_or_collect(new /obj/item/clothing/mask/breath/vox(H), ITEM_SLOT_MASK)
-	var/tank_pref = H.client && H.client.prefs ? H.client.prefs.speciesprefs : null
+	var/tank_pref = H.client && H.client.prefs ? H.client.prefs.read_preference(/datum/preference/toggle/species_preference) : null
 	var/obj/item/tank/internals/internal_tank
 	if(tank_pref)//Diseasel, here you go
 		internal_tank = new /obj/item/tank/internals/nitrogen(H)
@@ -203,9 +197,9 @@
 		H.update_dna()
 
 /datum/species/vox/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "oxygen") //Armalis are above such petty things.
+	if(R.type == /datum/reagent/oxygen) //Armalis are above such petty things.
 		H.adjustToxLoss(0.5) //Same as plasma.
-		H.reagents.remove_reagent(R.id, REAGENTS_METABOLISM)
+		H.reagents.remove_reagent(R.type, REAGENTS_METABOLISM)
 		return FALSE //Handling reagent removal on our own.
 
 	return ..()
@@ -216,8 +210,11 @@
 /datum/species/vox/armalis
 	name = SPECIES_VOX_ARMALIS
 	name_plural = "Vox Armalis"
+	blurb = "Армалис — огромный боевой подвид воксов, созданный ауралис для тяжёлой работы и войны. Они гораздо крупнее и \
+	сильнее обычных воксов-прималис и почти никогда не покидают ковчеги."
 	icobase = 'icons/mob/human_races/r_armalis.dmi'
 	deform = 'icons/mob/human_races/r_armalis.dmi'
+	fit_profile = null
 	unarmed_type = /datum/unarmed_attack/claws/armalis
 	blacklisted = TRUE
 
@@ -271,18 +268,6 @@
 
 /datum/species/vox/armalis/handle_reagents() //Skip the Vox oxygen reagent toxicity. Armalis are above such things.
 	return TRUE
-
-/datum/species/vox/armalis/on_species_gain(mob/living/carbon/human/H)
-	. = ..()
-	if(/mob/living/carbon/human/proc/emote_wag in H.verbs)
-		remove_verb(H, /mob/living/carbon/human/proc/emote_wag)
-	if(/mob/living/carbon/human/proc/emote_swag in H.verbs)
-		remove_verb(H, /mob/living/carbon/human/proc/emote_swag)
-
-/datum/species/vox/armalis/on_species_loss(mob/living/carbon/human/H)
-	. = ..()
-	if(/mob/living/carbon/human/proc/emote_quill in H.verbs)
-		remove_verb(H, /mob/living/carbon/human/proc/emote_quill)
 
 /datum/species/vox/compressor_grind(location)
 	new /obj/item/reagent_containers/food/snacks/fried_vox(location)

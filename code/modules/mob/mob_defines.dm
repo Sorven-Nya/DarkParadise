@@ -26,7 +26,7 @@
 
 	see_in_dark = DEFAULT_SEE_IN_DARK
 
-	/// Backward compatibility var for determining nightvision like it used to be see_in_dark and see_through_darkness screen-overlay
+	/// Backward compatibility var for determining nightvision like it used to be see_in_dark
 	var/nightvision = 0
 
 	/// On /mob so clientless mobs will throw alerts properly
@@ -70,6 +70,19 @@
 
 	/// Whether a mob is alive or dead. TODO: Move this to living - Nodrak
 	var/stat = CONSCIOUS
+
+	/**
+	 * Whether and how a mob is incapacitated
+	 *
+	 * Normally being restrained, agressively grabbed, or in stasis counts as incapacitated
+	 * unless there is a flag being used to check if it's ignored
+	 *
+	 * * bitflags: (see code/__DEFINES/status_effects.dm)
+	 * * INCAPABLE_RESTRAINTS - if our mob is in a restraint (handcuffs)
+	 * * INCAPABLE_GRAB - if our mob is being agressively grabbed
+	 *
+	**/
+	VAR_FINAL/incapacitated = NONE
 
 	/// The zone this mob is currently targeting
 	var/zone_selected = BODY_ZONE_CHEST
@@ -117,16 +130,9 @@
 	var/sec_record = ""
 	var/gen_record = ""
 	var/exploit_record = ""
-	/// For speaking/listening.
-	var/list/datum/language/languages
-	/// For reagents that grant language knowlege.
-	var/list/temporary_languages
+	initial_language_holder = /datum/language_holder/empty
 	/// Verb used when speaking phrases (e.g. "states", "chirps", "beeps"). Appears before speak messages. Defaults to 'say' if speak_emote is null.
 	var/list/speak_emote = list()
-	var/verb_say = "говорит"
-	var/verb_ask = "спрашивает"
-	var/verb_exclaim = list("восклицает", "выкрикивает")
-	var/verb_yell = "кричит"
 	/// Define emote default type, EMOTE_VISIBLE for seen emotes, EMOTE_AUDIBLE for heard emotes.
 	var/emote_type = EMOTE_VISIBLE
 	var/gunshot_residue
@@ -173,7 +179,6 @@
 	/// For research scanner equipped mobs. Enable to show research data when examining.
 	var/research_scanner = 0
 
-	var/lighting_alpha = LIGHTING_PLANE_ALPHA_VISIBLE
 	var/list/mapobjs
 
 	var/in_throw_mode = FALSE
@@ -216,8 +221,8 @@
 	/// Override for sound_environments. If this is set the user will always hear a specific type of reverb (Instead of the area defined reverb)
 	var/sound_environment_override = SOUND_ENVIRONMENT_NONE
 
-	/// The last mob/living/carbon to push/drag/grab this mob (mostly used by slimes friend recognition)
-	var/mob/living/carbon/LAssailant = null
+	/// Weak reference to the last mob/living/carbon to push/drag/grab this mob (mostly used by slimes friend recognition)
+	var/datum/weakref/LAssailant = null
 
 	/// Construct spells and mime spells. Spells that do not transfer from one mob to another and can not be lost in mindswap.
 	var/list/mob_spell_list
@@ -242,11 +247,6 @@
 	/// Calls relaymove() to whatever it is
 	var/atom/movable/remote_control
 
-	//Whether or not mobs can understand other mobtypes. These stay in /mob so that ghosts can hear everything.
-	/// Set to 1 to enable the mob to speak to everyone -- TLE
-	var/universal_speak = 0
-	/// Set to 1 to enable the mob to understand everyone, not necessarily speak
-	var/universal_understand = 0
 
 	/// Whether this mob have any limbs he can move with
 	var/has_limbs = TRUE
@@ -299,9 +299,6 @@
 	var/list/tkgrabbed_objects = list()
 
 	var/registered_z
-
-	/// Any ranged ability the mob has, as a click override
-	var/obj/effect/proc_holder/ranged_ability
 
 	/// The datum receiving keyboard input. src by default
 	var/datum/focus
@@ -357,4 +354,4 @@
 
 	///Cursor icon used when holding shift over things
 	var/examine_cursor_icon = 'icons/effects/mouse_pointers/examine_pointer.dmi'
-
+	var/scope_pointer_icon

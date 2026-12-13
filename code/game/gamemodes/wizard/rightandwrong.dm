@@ -7,14 +7,14 @@ GLOBAL_LIST_INIT(summoned_guns, list(
 	/obj/item/gun/energy/disabler,
 	/obj/item/gun/energy/gun,
 	/obj/item/gun/energy/gun/advtaser,
-	/obj/item/gun/energy/laser,
+	/obj/item/gun/energy/laser/hitscan/carbine,
 	/obj/item/gun/projectile/revolver,
 	/obj/item/gun/projectile/revolver/detective,
 	/obj/item/gun/projectile/automatic/pistol/deagle,
 	/obj/item/gun/projectile/revolver/rsh_12,
 	/obj/item/gun/projectile/automatic/gyropistol,
 	/obj/item/gun/energy/pulse,
-	/obj/item/gun/projectile/automatic/pistol,
+	/obj/item/gun/projectile/automatic/pistol/stechkin,
 	/obj/item/gun/projectile/revolver/doublebarrel,
 	/obj/item/gun/projectile/shotgun,
 	/obj/item/gun/projectile/shotgun/automatic/combat,
@@ -26,7 +26,7 @@ GLOBAL_LIST_INIT(summoned_guns, list(
 	/obj/item/gun/energy/kinetic_accelerator/crossbow/large,
 	/obj/item/gun/energy/gun/nuclear,
 	/obj/item/gun/projectile/automatic/smg/saber,
-	/obj/item/gun/projectile/automatic/smg/c20r,
+	/obj/item/gun/projectile/automatic/smg/c20r/auto,
 	/obj/item/gun/projectile/automatic/l6_saw,
 	/obj/item/gun/projectile/automatic/m90,
 	/obj/item/gun/energy/alien,
@@ -104,9 +104,7 @@ GLOBAL_VAR_INIT(summon_magic_triggered, FALSE)
 		if(iswizard(H))
 			return
 
-	if(prob(GLOB.summon_guns_triggered) && !(H.mind in SSticker.mode.traitors))
-		SSticker.mode.traitors += H.mind
-
+	if(prob(GLOB.summon_guns_triggered) && !H.mind.has_antag_datum(/datum/antagonist/survivalist) && !H.mind.has_antag_datum(/datum/antagonist/traitor))
 		H.mind.add_antag_datum(/datum/antagonist/survivalist/guns)
 		add_conversion_logs(H, "was made into a survivalist")
 
@@ -125,9 +123,7 @@ GLOBAL_VAR_INIT(summon_magic_triggered, FALSE)
 		if(iswizard(H))
 			return
 
-	if(prob(GLOB.summon_magic_triggered) && !(H.mind in SSticker.mode.traitors))
-		SSticker.mode.traitors += H.mind
-
+	if(prob(GLOB.summon_magic_triggered) && !H.mind.has_antag_datum(/datum/antagonist/survivalist) && !H.mind.has_antag_datum(/datum/antagonist/traitor))
 		H.mind.add_antag_datum(/datum/antagonist/survivalist/magic)
 		add_conversion_logs(H, "was made into a survivalist")
 

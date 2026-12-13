@@ -30,7 +30,7 @@
 		mob.adjust_bodytemperature(-100)
 		mob.apply_status_effect(/datum/status_effect/freon)
 		if(ishuman(mob))
-			mob.reagents.add_reagent("frostoil", 5)
+			mob.reagents.add_reagent(/datum/reagent/consumable/frostoil, 5)
 
 	var/turf/simulated/turf = get_turf(src)
 	if(istype(turf))
@@ -83,7 +83,7 @@
 
 	var/mob/dead/observer/chosen = pick(candidates)
 	slime.possess_by_player(chosen.key)
-	slime.mind.special_role = SPECIAL_ROLE_PYROCLASTIC_SLIME
+	slime.mind.add_antag_datum(/datum/antagonist/pyro_slime)
 	add_game_logs("was made into a slime by pyroclastic anomaly at [AREACOORD(turf)].", slime)
 
 /obj/effect/anomaly/atmospheric/tier1

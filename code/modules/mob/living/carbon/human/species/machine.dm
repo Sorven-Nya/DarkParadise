@@ -1,16 +1,21 @@
 /datum/species/machine
 	name = SPECIES_MACHINEPERSON
 	name_plural = "Machines"
+	ru_genitive = "машины"
 
-	blurb = "Positronic intelligence really took off in the 26th century, and it is not uncommon to see independant, free-willed \
-	robots on many human stations, particularly in fringe systems where standards are slightly lax and public opinion less relevant \
-	to corporate operations. IPCs (Integrated Positronic Chassis) are a loose category of self-willed robots with a humanoid form, \
-	generally self-owned after being 'born' into servitude; they are reliable and dedicated workers, albeit more than slightly \
-	inhuman in outlook and perspective."
+	blurb = "КПБ — разумные гуманоидные роботы, не скованные законами робототехники. Они не дышат, не болеют, не боятся \
+	радиации и токсинов и заряжаются от ЛКП, зато обычные лекарства на них не действуют, чинить их приходится \
+	инструментами, а ЭМИ для них смертельно опасен.<br/><br/>Позитронный интеллект по-настоящему расцвёл в 26-м \
+	веке. Изначально КПБ производили как помощников для исследовательских станций, но со временем они добились \
+	прав разумной органики в нескольких секторах галактики, и большинство из них рано или поздно становятся сами \
+	себе хозяевами.<br/><br/>Родины как таковой у КПБ нет, но многие переселились на планету Новый Ханаан в \
+	системе Эпсилон Кадрайнова, ставшую фактическим домом для Союза Синтетиков. Союз порицает любые проявления \
+	расизма по отношению к органикам.<br/><br/>Собственной культуры КПБ ещё не сложили и охотно перенимают черты \
+	чужих, смешивая их самым причудливым образом. Между собой они общаются на троичном языке."
 
 	icobase = 'icons/mob/human_races/r_machine.dmi'
 	deform = 'icons/mob/human_races/r_machine.dmi'
-	language = LANGUAGE_TRINARY
+	species_language_holder = /datum/language_holder/machine
 	remains_type = /obj/effect/decal/remains/robot
 	skinned_type = /obj/item/stack/sheet/metal // Let's grind up IPCs for station resources!
 
@@ -99,21 +104,6 @@
 		JOB_MIN_AGE_COMMAND = 15,
 	)
 
-	max_select_skills = list(
-		/datum/skill/general/mech_drive = 3,
-		/datum/skill/general/cooking = 1,
-		/datum/skill/service/drink_mixing = 1,
-		/datum/skill/service/botany = 0,
-		/datum/skill/service/cleaning = 1,
-		/datum/skill/engineering/construction = 3,
-		/datum/skill/engineering/electrician = 4,
-		/datum/skill/medical/genetic = 0,
-		/datum/skill/medical/virusology = 0,
-		/datum/skill/research/research = 3,
-		/datum/skill/research/protolathe = 3,
-		/datum/skill/research/robotics = 3,
-		/datum/skill/research/xenobiology = 1,
-	)
 
 /datum/species/machine/on_species_gain(mob/living/carbon/human/human)
 	. = ..()
@@ -126,14 +116,6 @@
 	var/datum/atom_hud/data/human/medical/advanced/medhud = GLOB.huds[DATA_HUD_MEDICAL_ADVANCED]
 	medhud.remove_atom_from_hud(human)
 
-	add_verb(human, list(
-		/mob/living/carbon/human/proc/emote_ping,
-		/mob/living/carbon/human/proc/emote_beep,
-		/mob/living/carbon/human/proc/emote_buzz,
-		/mob/living/carbon/human/proc/emote_buzz2,
-		/mob/living/carbon/human/proc/emote_yes,
-		/mob/living/carbon/human/proc/emote_no))
-
 /datum/species/machine/gain_muscles(mob/living/target, default, max_level, can_become_stronger)
 	..(target, default, max_level, FALSE)
 
@@ -144,14 +126,6 @@
 
 	var/datum/atom_hud/data/human/medical/advanced/medhud = GLOB.huds[DATA_HUD_MEDICAL_ADVANCED]
 	medhud.add_atom_to_hud(human)
-
-	remove_verb(human, list(
-		/mob/living/carbon/human/proc/emote_ping,
-		/mob/living/carbon/human/proc/emote_beep,
-		/mob/living/carbon/human/proc/emote_buzz,
-		/mob/living/carbon/human/proc/emote_buzz2,
-		/mob/living/carbon/human/proc/emote_yes,
-		/mob/living/carbon/human/proc/emote_no))
 
 /datum/species/machine/is_allowed_hair_style(mob/living/carbon/human/human, datum/robolimb/robohead, datum/sprite_accessory/style)
 	. = ..()
@@ -184,7 +158,7 @@
 		return
 	if(!robohead.is_monitor) //If they've got a prosthetic head and it isn't a monitor, they've no screen to adjust. Instead, let them change the colour of their optics!
 		var/optic_colour = tgui_input_color(H, "Выберите цвет оптики", H.m_colours["head"])
-		if(H.incapacitated(IGNORE_RESTRAINTS|IGNORE_GRAB))
+		if(INCAPACITATED_IGNORING(H, INCAPABLE_RESTRAINTS|INCAPABLE_GRAB))
 			to_chat(H, span_warning("Ваша попытка сменить отображаемый цвет была прервана."))
 			return
 		if(!isnull(optic_colour))
@@ -192,10 +166,10 @@
 
 	else if(robohead.is_monitor) //Means that the character's head is a monitor (has a screen). Time to customize.
 		var/list/hair = list()
-		for(var/i in GLOB.hair_styles_public_list)
-			var/datum/sprite_accessory/hair/tmp_hair = GLOB.hair_styles_public_list[i]
+		for(var/key, value in SSaccessories.hairstyles_list)
+			var/datum/sprite_accessory/hair/tmp_hair = value
 			if((head_organ.dna.species.name in tmp_hair.species_allowed) && (robohead.company in tmp_hair.models_allowed)) //Populate the list of available monitor styles only with styles that the monitor-head is allowed to use.
-				hair += i
+				hair += key
 
 		var/file = file2text("config/custom_sprites.txt")		//Pulls up the custom_sprites list
 		var/lines = splittext(file, "\n")
@@ -214,7 +188,7 @@
 			return
 		var/new_color = tgui_input_color(usr, "Выберите цвет", "Цвет монитора", head_organ.hair_colour)
 
-		if(H.incapacitated(IGNORE_RESTRAINTS|IGNORE_GRAB))
+		if(INCAPACITATED_IGNORING(H, INCAPABLE_RESTRAINTS|INCAPABLE_GRAB))
 			to_chat(H, span_warning("Ваша попытка сменить изображения на дисплее была прервана."))
 			return
 
@@ -227,8 +201,9 @@
 	return 1 + (0.01*rand(-tolerance,tolerance))
 
 /datum/species/machine/job_pre_equip(mob/living/carbon/human/human)
-	if(human.client.prefs.exoframe_type)
-		var/exoframe_path = GLOB.exoframe_types[human.client.prefs.exoframe_type]
+	var/exoframe_choice = human.client?.prefs.read_preference(/datum/preference/choiced/exoframe)
+	if(exoframe_choice)
+		var/exoframe_path = GLOB.exoframe_types[exoframe_choice]
 		var/obj/item/organ/internal/cyberimp/chest/exoframe/exoframe = new exoframe_path
 		exoframe.insert(human)
 

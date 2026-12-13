@@ -30,6 +30,10 @@
 		SPECIES_STOK = 'icons/mob/clothing/species/monkey/mask.dmi',
 		SPECIES_WRYN = 'icons/mob/clothing/species/wryn/mask.dmi',
 	)
+	sound_vary = TRUE
+	pickup_sound = SFX_GAS_MASK_PICKUP
+	drop_sound = SFX_GAS_MASK_DROP
+	equip_sound = SFX_GAS_MASK_EQUIP
 
 /obj/item/clothing/mask/gas/get_ru_names()
 	return alist(
@@ -86,6 +90,7 @@
 	armor = list(MELEE = 10, BULLET = 5, LASER = 5, ENERGY = 5, BOMB = 0, BIO = 50, FIRE = 20, ACID = 40)
 	resistance_flags = FIRE_PROOF
 	can_toggle = TRUE
+	actions_types = list(/datum/action/item_action/adjust)
 
 	sprite_sheets = list(
 		SPECIES_VOX = 'icons/mob/clothing/species/vox/mask.dmi',
@@ -416,9 +421,10 @@
 	if(!user?.mind || slot != ITEM_SLOT_MASK)
 		return
 
-	//var/obj/effect/proc_holder/spell/mime/speak/mask/mask_spell = null
-	for(var/obj/effect/proc_holder/spell/mime/speak/spell in user.mind.spell_list)
-		if(istype(spell, /obj/effect/proc_holder/spell/mime/speak/mask))
+
+	/*//var/datum/action/cooldown/spell/mime/speak/mask/mask_spell = null
+	for(var/datum/action/cooldown/spell/mime/speak/spell in user.mind.spell_list)
+		if(istype(spell, /datum/action/cooldown/spell/mime/speak/mask))
 			//mask_spell = spell
 			continue
 		if(spell)
@@ -428,7 +434,7 @@
 	// 	mask_spell.action.enable_invisibility(FALSE)
 	// 	return
 
-	user.mind.AddSpell(new /obj/effect/proc_holder/spell/mime/speak/mask)
+	user.mind.AddSpell(new /datum/action/cooldown/spell/mime/speak/mask)*/
 
 /obj/item/clothing/mask/gas/mime/dropped(mob/user, slot, silent = FALSE)
 	. = ..()
@@ -436,7 +442,8 @@
 	if(!user?.mind || slot != ITEM_SLOT_MASK)
 		return
 
-	var/obj/effect/proc_holder/spell/mime/speak/mask/spell = locate() in user.mind.spell_list
+
+	/*var/datum/action/cooldown/spell/mime/speak/mask/spell = locate() in user.mind.spell_list
 	if(!spell)
 		return
 
@@ -444,9 +451,9 @@
 	// 	spell.action.enable_invisibility(TRUE)
 	// 	return
 
-	if(user.mind.miming)
+	if(HAS_MIND_TRAIT(user, TRAIT_MIMING))
 		spell.cast(list(user))
-	user.mind.RemoveSpell(spell)
+	user.mind.RemoveSpell(spell)*/
 
 /obj/item/clothing/mask/gas/mime/sad
 	name = "sad mime mask"
@@ -650,9 +657,8 @@
 	clothing_traits = list(TRAIT_SECDEATH)
 	var/phrase = 1
 	var/aggressiveness = AGGRESSIVENESS_FIRST_POSITION
-	var/safety = 1
 	can_toggle = TRUE
-	actions_types = list(/datum/action/item_action/halt)
+	actions_types = list(/datum/action/item_action/halt, /datum/action/item_action/adjust)
 	custom_price = PAYCHECK_CREW
 	var/static/list/phrase_list = list(
 
@@ -714,6 +720,7 @@
 	desc = "Тактический противогаз чёрного цвета с красными обзорными стёклами. Разработан компанией \"Стальная Гвардия\" специально для сотрудников станционной службы безопасности \"Нанотрейзен\". Обеспечивает защиту лица, глаз и органов дыхания от неблагоприятных условий внешней среды."
 	icon_state = "tactical_mask"
 	armor = list(MELEE = 10, BULLET = 5, LASER = 5, ENERGY = 5, BOMB = 0, BIO = 50, FIRE = 10, ACID = 30)
+	flags_cover = MASKCOVERSMOUTH|MASKCOVERSEYES
 	aggressiveness = AGGRESSIVENESS_THIRD_POSITION
 	phrase = 12
 	can_toggle = FALSE
@@ -735,6 +742,7 @@
 	desc = "Тактический противогаз чёрного цвета с более агрессивным Подчи-о-натором 3000."
 	icon_state = "hosmask"
 	armor = list(MELEE = 10, BULLET = 10, LASER = 10, ENERGY = 10, BOMB = 10, BIO = 50, FIRE = 100, ACID = 50)
+	flags_cover = MASKCOVERSMOUTH|MASKCOVERSEYES
 	aggressiveness = AGGRESSIVENESS_THIRD_POSITION
 	phrase = 12
 	can_toggle = FALSE
@@ -755,6 +763,7 @@
 	desc = "Тактический противогаз синего цвета с более агрессивным Подчи-о-натором 3000."
 	icon_state = "wardenmask"
 	armor = list(MELEE = 10, BULLET = 10, LASER = 10, ENERGY = 10, BOMB = 10, BIO = 50, FIRE = 100, ACID = 50)
+	flags_cover = MASKCOVERSMOUTH|MASKCOVERSEYES
 	aggressiveness = AGGRESSIVENESS_THIRD_POSITION
 	phrase = 12
 	can_toggle = FALSE
@@ -775,6 +784,7 @@
 	desc = "Тактический противогаз с более агрессивным Подчи-о-натором 3000."
 	icon_state = "officermask"
 	armor = list(MELEE = 10, BULLET = 10, LASER = 10, ENERGY = 10, BOMB = 10, BIO = 50, FIRE = 100, ACID = 50)
+	flags_cover = MASKCOVERSMOUTH|MASKCOVERSEYES
 	aggressiveness = AGGRESSIVENESS_THIRD_POSITION
 	phrase = 12
 	can_toggle = FALSE
@@ -796,6 +806,7 @@
 	icon_state = "blue_sechailer"
 	item_state = "blue_sechailer"
 	armor = list(MELEE = 10, BULLET = 10, LASER = 10, ENERGY = 10, BOMB = 10, BIO = 50, FIRE = 100, ACID = 50)
+	flags_cover = MASKCOVERSMOUTH|MASKCOVERSEYES
 	aggressiveness = AGGRESSIVENESS_THIRD_POSITION
 	phrase = 12
 	can_toggle = FALSE
@@ -838,12 +849,14 @@
 		if(halt_action)
 			halt_action.name = "[uppertext(key)]!"
 			halt_action.UpdateButtonIcon()
+	else
+		return ..()
 
 /obj/item/clothing/mask/gas/sechailer/proc/switch_halt_phrase(mob/user)
 	var/key = phrase_list[phrase]
 	var/message = phrase_list[key]
 
-	if(!safety)
+	if(obj_flags & EMAGGED)
 		to_chat(user, span_notice("You set the restrictor to: FUCK YOUR CUNT YOU SHIT EATING COCKSUCKER MAN EAT A DONG FUCKING ASS RAMMING SHIT FUCK EAT PENISES IN YOUR FUCK FACE AND SHIT OUT ABORTIONS OF FUCK AND DO SHIT IN YOUR ASS YOU COCK FUCK SHIT MONKEY FUCK ASS WANKER FROM THE DEPTHS OF SHIT."))
 		return
 
@@ -903,7 +916,7 @@
 		to_chat(user, span_warning("The [name] is already broken."))
 		return .
 	var/confirm = tgui_alert(user, "Do you want to cut off the voice modulator? Warning: It will destroy mask's functionality.", "Cut voice modulator?", list("Yes", "No"))
-	if(confirm != "Yes" || aggressiveness == AGGRESSIVENESS_BROKEN || !Adjacent(user) || user.incapacitated())
+	if(confirm != "Yes" || aggressiveness == AGGRESSIVENESS_BROKEN || !Adjacent(user) || user.incapacitated)
 		return .
 	if(!I.use_tool(src, user, volume = I.tool_volume))
 		return .
@@ -913,18 +926,21 @@
 /obj/item/clothing/mask/gas/sechailer/attack_self(mob/user)
 	adjustmask(user)
 
-/obj/item/clothing/mask/gas/sechailer/emag_act(mob/user)
-	if(safety)
-		safety = FALSE
-		if(user)
-			to_chat(user, "<span class='warning'>You silently fry [src]'s vocal circuit with the cryptographic sequencer.")
+/obj/item/clothing/mask/gas/sechailer/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	if(user)
+		to_chat(user, "<span class='warning'>You silently fry [src]'s vocal circuit with the cryptographic sequencer.")
+	return TRUE
 
 /obj/item/clothing/mask/gas/sechailer/proc/halt()
 	var/key = phrase_list[phrase]
 	var/message = phrase_list[key]
 
 	if(cooldown < world.time - 35) // A cooldown, to stop people being jerks
-		if(!safety)
+		if(obj_flags & EMAGGED)
 			message = "FUCK YOUR CUNT YOU SHIT EATING COCKSUCKER MAN EAT A DONG FUCKING ASS RAMMING SHIT FUCK EAT PENISES IN YOUR FUCK FACE AND SHIT OUT ABORTIONS OF FUCK AND DO SHIT IN YOUR ASS YOU COCK FUCK SHIT MONKEY FUCK ASS WANKER FROM THE DEPTHS OF SHIT."
 			usr.visible_message("[usr]'s Compli-o-Nator: <font color='red' size='4'><b>[message]</b></font>")
 			playsound(src.loc, 'sound/voice/binsult.ogg', 100, FALSE, 4)
@@ -949,7 +965,7 @@
 	item_state = "ghostface_mask"
 	flags_inv = HIDEGLASSES
 	flags_cover = HIDENAME|MASKCOVERSMOUTH|MASKCOVERSEYES
-	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_DIONA, SPECIES_NUCLEATION)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_DIONA, SPECIES_NUCLEATION, SPECIES_SWINE)
 
 /obj/item/clothing/mask/gas/ghostface/get_ru_names()
 	return alist(

@@ -51,7 +51,12 @@
 		current_turf_slowdown = 0
 
 /mob/living/proc/get_strength_pull_slowdown_modifier()
-	CALCULATE_SKILL_MOD(src, PULL_SLOWDOWN_MODIFIERS, mod)
+	var/mod = 1
+	var/list/mods = list()
+	SEND_SIGNAL(src, COMSIG_GET_PULL_SLOWDOWN_MODIFIERS, mods)
+	for(var/modifier in mods)
+		mod *= modifier
+
 	return mod
 
 /mob/living/proc/update_pull_movespeed()
@@ -222,7 +227,7 @@
 	return buckled.zMove(dir, target, z_move_flags) // Return value is a loc.
 
 /mob/living/can_z_move(direction, turf/start, turf/destination, z_move_flags = ZMOVE_FLIGHT_FLAGS, mob/living/rider)
-	if(z_move_flags & ZMOVE_INCAPACITATED_CHECKS && incapacitated())
+	if(z_move_flags & ZMOVE_INCAPACITATED_CHECKS && incapacitated)
 		if(z_move_flags & ZMOVE_FEEDBACK)
 			to_chat(rider || src, span_warning("[rider ? src : "Ты"] не можешь сделать это прямо сейчас"))
 		return FALSE
@@ -246,7 +251,7 @@
 
 ///Checks if the user is incapacitated or on cooldown.
 /mob/living/proc/can_look_up()
-	return !(incapacitated(IGNORE_RESTRAINTS) || !isturf(loc))
+	return !(INCAPACITATED_IGNORING(src, INCAPABLE_RESTRAINTS) || !isturf(loc))
 
 /**
  * look_up Changes the perspective of the mob to any openspace turf above the mob
@@ -349,18 +354,14 @@
 	UnregisterSignal(src, COMSIG_MOVABLE_PRE_MOVE)
 	UnregisterSignal(src, COMSIG_MOVABLE_MOVED)
 
-/mob/living/verb/lookup()
-	set name = "Смотреть наверх"
-	set category = VERB_CATEGORY_IC
+GAME_VERB(/mob/living, lookup, "Смотреть наверх", VERB_CATEGORY_IC)
 
 	if(client.perspective != MOB_PERSPECTIVE)
 		end_look_up()
 	else
 		look_up()
 
-/mob/living/verb/lookdown()
-	set name = "Смотреть вниз"
-	set category = VERB_CATEGORY_IC
+GAME_VERB(/mob/living, lookdown, "Смотреть вниз", VERB_CATEGORY_IC)
 
 	if(client.perspective != MOB_PERSPECTIVE)
 		end_look_down()

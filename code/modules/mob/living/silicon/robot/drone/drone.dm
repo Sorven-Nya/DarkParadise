@@ -1,5 +1,6 @@
 /mob/living/silicon/robot/drone
 	name = "drone"
+	initial_language_holder = /datum/language_holder/drone
 	real_name = "drone"
 	desc = "Крошечный ремонтный дрон. На корпусе выбит логотип НТ и надпись: \"Системы рекурсивного ремонта \"Нанотрейзен\": Решаем проблемы завтрашнего дня уже сегодня!\"."
 	icon_state = "repairbot"
@@ -53,10 +54,10 @@
 	holder_type = /obj/item/holder/drone
 
 	silicon_subsystems = list(
-		/mob/living/silicon/proc/subsystem_open_gps,
-		/mob/living/silicon/robot/proc/self_diagnosis,
-		/mob/living/silicon/proc/subsystem_law_manager,
-		/mob/living/silicon/proc/subsystem_power_monitor,
+		VERB_META(/mob/living/silicon, subsystem_open_gps),
+		VERB_META(/mob/living/silicon/robot, self_diagnosis),
+		VERB_META(/mob/living/silicon, subsystem_law_manager),
+		VERB_META(/mob/living/silicon, subsystem_power_monitor),
 	)
 	hat_offset_y = -15
 	isCentered = TRUE
@@ -79,10 +80,8 @@
 /mob/living/silicon/robot/drone/Initialize(mapload)
 	. = ..()
 
-	remove_language(LANGUAGE_BINARY)
-	remove_language(LANGUAGE_GALACTIC_COMMON)
-	add_language(LANGUAGE_DRONE_BINARY, TRUE)
-	add_language(LANGUAGE_DRONE, TRUE)
+	ADD_TRAIT(src, TRAIT_DRONE_BINARY, INNATE_TRAIT)
+	ADD_TRAIT(src, TRAIT_SHOW_WIRE_INFO, ROUNDSTART_TRAIT)
 
 	// Disable the microphone wire on Drones
 	if(radio)
@@ -106,7 +105,7 @@
 		var/datum/robot_component/C = components[V]
 		C.max_damage = 10
 
-	remove_verb(src, /mob/living/silicon/robot/verb/Namepick)
+	UNASSIGN_GAME_VERB(src, /mob/living/silicon/robot, Namepick)
 	module = new /obj/item/robot_module/drone(src)
 
 	//Allows Drones to hear the Engineering channel.
@@ -151,7 +150,7 @@
 	set_connected_ai(null)
 
 	aiCamera = new /obj/item/camera/siliconcam/drone_camera(src)
-	additional_law_channels["Drone"] = get_language_prefix(LANGUAGE_DRONE_BINARY)
+	additional_law_channels["Drone"] = ":[MODE_KEY_DRONE] "
 
 	playsound(loc, 'sound/machines/twobeep.ogg', 50, FALSE)
 
@@ -213,7 +212,7 @@
 			var/delta = (world.time / 10) - last_reboot
 			if(reboot_cooldown > delta)
 				var/cooldown_time = round(reboot_cooldown - ((world.time / 10) - last_reboot), 1)
-				to_chat(user, span_warning("Система перезагрузки в настоящее время отключена. Пожалуйста, подождите ещё [cooldown_time] секунд[DECL_SEC_MIN(cooldown_time)]."))
+				to_chat(user, span_warning("Система перезагрузки в настоящее время отключена. Пожалуйста, подождите ещё [cooldown_time] секунд[DECL_U_Y_0(cooldown_time)]."))
 				return ATTACK_CHAIN_PROCEED
 			user.visible_message(
 				span_warning("[user] провёл[GEND_A_O_I(user)] ID-картой по [declent_ru(DATIVE)], пытаясь перезагрузить его."),
@@ -254,19 +253,19 @@
 
 #define EMAG_TIMER 3000
 
-/mob/living/silicon/robot/drone/emag_act(mob/user)
+/mob/living/silicon/robot/drone/robot_emag_hack(mob/user, obj/item/card/emag/emag_card)
 	if(!client || stat == DEAD)
 		to_chat(user, span_warning("Нет смысла подчинять эту кучу хлама."))
-		return
+		return FALSE
 
 	if(!ishuman(user))
-		return
+		return FALSE
 	var/mob/living/carbon/human/H = user
 
 	if(emagged)
 		to_chat(src, span_warning("[user] пыта[PLUR_ET_YUT(user)]ся загрузить вредоносное ПО в вас, но ваши взломанные подпрограммы игнорируют попытку."))
 		to_chat(user, span_warning("Вы пытаетесь подчинить [declent_ru(GENITIVE)], но секвенсор не оказывает эффекта."))
-		return
+		return FALSE
 
 	to_chat(user, span_warning("Вы проводите секвенсором по интерфейсу [declent_ru(GENITIVE)] и наблюдаете, как его глаза мерцают."))
 
@@ -276,7 +275,6 @@
 	to_chat(src, span_warning("Вы чувствуете внезапный всплеск вредоносного ПО, загруженного в ваш буфер исполнения. Ваш крошечный мозг методично анализирует, загружает и выполняет скрипт. Вы понимаете, что у вас есть пять минут, прежде чем сервер дронов обнаружит это и автоматически выключит вас."))
 
 	message_admins("[ADMIN_LOOKUPFLW(H)] emagged drone [key_name_admin(src)].  Laws overridden.")
-	add_attack_logs(user, src, "emagged")
 	add_conversion_logs(src, "Converted as a slave to [key_name_log(H)]")
 	var/time = time2text(world.realtime,"hh:mm:ss")
 	GLOB.lawchanges.Add("[time] <b>:</b> [H.name]([H.key]) emagged [name]([key])")
@@ -298,6 +296,7 @@
 	to_chat(src, "<b>Соблюдайте эти законы:</b>")
 	laws.show_laws(src)
 	to_chat(src, span_boldwarning("ВНИМАНИЕ: [H.real_name] теперь ваш новый хозяин. Соблюдайте новые законы и команды [H.real_name]."))
+	return TRUE
 
 #undef EMAG_TIMER
 
@@ -390,7 +389,7 @@
 	full_law_reset()
 	to_chat(src, "<br><b>Вы — сервисный дрон, компактный ремонтный модуль</b>.")
 	to_chat(src, "У вас нет индивидуальной воли, личности, желаний или побуждений, кроме ваших законов.")
-	to_chat(src, "Для связи с другими дронами используйте <b>'[get_language_prefix(LANGUAGE_DRONE_BINARY)]'</b>. Вы так-же можете тихо говорить на языке, понятном только вашим собратьям.")
+	to_chat(src, "Для связи с другими дронами используйте <b>':[MODE_KEY_DRONE] '</b>. Вы так-же можете тихо говорить на языке, понятном только вашим собратьям.")
 	to_chat(src, "Помните, вам <b>запрещено вмешиваться в дела экипажа</b>. Также помните, <b>вы НЕ подчиняетесь приказам ИИ.</b>")
 	to_chat(src, "<b>Не вторгайтесь на их рабочие места, не крадите их ресурсы. Не рассказывайте им о генокраде в туалетах!</b>")
 	to_chat(src, "<b>Убедитесь, что члены экипажа не замечают вас.</b>")
@@ -417,10 +416,12 @@
 	return FALSE
 
 /mob/living/silicon/robot/drone/add_robot_verbs()
-	add_verb(src, silicon_subsystems)
+	for(var/verb in silicon_subsystems)
+		ASSIGN_GAME_VERB_DIRECT(src, verb)
 
 /mob/living/silicon/robot/drone/remove_robot_verbs()
-	remove_verb(src, silicon_subsystems)
+	for(var/verb in silicon_subsystems)
+		UNASSIGN_GAME_VERB_DIRECT(src, verb)
 
 /mob/living/simple_animal/drone/flash_eyes(intensity = 1, override_blindness_check, affect_silicon, visual, type = /atom/movable/screen/fullscreen/flash/noise)
 	if(affect_silicon)

@@ -33,6 +33,8 @@
 #define ABOVE_GAME_PLANE -3
 
 /// Slightly above the game plane but does not catch mouse clicks. Useful for certain visuals that should be clicked through, like seethrough trees
+/// MUST be its own value (not shared with ABOVE_GAME_PLANE) - Paradise keys plane masters by "[plane]", so a
+/// shared value would collapse into ABOVE_GAME_PLANE's click-catching master and the clickthrough would never work.
 #define SEETHROUGH_PLANE -2
 
 #define RENDER_PLANE_GAME_WORLD -1
@@ -45,6 +47,14 @@
 #define MASSIVE_OBJ_PLANE 3
 #define GHOST_PLANE 4
 #define POINT_PLANE 5
+
+/// Holds the render-target proxy of lock-heretic robe wearers. Relays to the game world like GAME_PLANE, so
+/// they look and light up normally in person, but every camera view (console popups, the AI, advanced camera
+/// consoles) renders this plane at alpha 0, so they don't appear on any feed. Its own value for the same per-"[plane]"-keying
+/// reason as SEETHROUGH_PLANE above. There is no free integer left between GAME_PLANE and RENDER_PLANE_GAME_WORLD,
+/// so it lives up here - its relay layer (derived from the plane value) still sorts above the game plane's within
+/// RENDER_PLANE_GAME_WORLD, which is all that matters for draw order.
+#define CAMERA_CAMO_PLANE 6
 
 //---------- LIGHTING -------------
 /// Normal 1 per turf dynamic lighting underlays
@@ -203,6 +213,7 @@
 #define PLATING_LAYER 1.7
 #define LATTICE_LAYER 1.701
 #define DISPOSAL_PIPE_LAYER 1.71
+#define LOGISTICS_PIPE_LAYER 1.711
 #define GAS_PIPE_HIDDEN_LAYER 1.72
 #define WIRE_LAYER 1.73
 #define WIRE_TERMINAL_LAYER 1.75
@@ -249,6 +260,7 @@
 #define PROJECTILE_HIT_THRESHOLD_LAYER 2.75 //projectiles won't hit objects at or below this layer if possible
 #define TABLE_LAYER 2.8
 #define BELOW_OBJ_LAYER 2.9
+#define HIGH_PIPE_LAYER 2.91
 #define CLEANABLE_OBJECT_LAYER 2.94
 #define LOW_ITEM_LAYER 2.95
 //#define OBJ_LAYER 3 //For easy recordkeeping; this is a byond define
@@ -269,6 +281,7 @@
 #define VEHICLE_LAYER 3.91
 #define MOB_BELOW_PIGGYBACK_LAYER 3.94
 //#define MOB_LAYER 4 //For easy recordkeeping; this is a byond define
+#define MOB_SHIELD_LAYER 4.01
 #define MOB_ABOVE_PIGGYBACK_LAYER 4.06
 #define HITSCAN_PROJECTILE_LAYER 4.09
 #define ABOVE_MOB_LAYER 4.1
@@ -337,12 +350,26 @@
 #define ABOVE_HUD_LAYER 32
 
 #define SPLASHSCREEN_LAYER 33
+#define LOBBY_BELOW_MENU_LAYER 33.1
+#define LOBBY_BACKGROUND_LAYER 33.2
+#define LOBBY_MENU_LAYER 33.3
+#define LOBBY_SHUTTER_LAYER 33.4
+#define LOBBY_BOTTOM_BUTTON_LAYER 33.5
+#define LOBBY_HINT_LAYER 33.6
+#define LOBBY_LAYOUT_FRAME_LAYER 33.7
+#define LOBBY_LAYOUT_CONTROL_LAYER 33.8
 
 ///Layer for screentips
 #define SCREENTIP_LAYER 34
 
 /// Layer for light overlays
 #define LIGHT_DEBUG_LAYER 35
+
+/// Layer for pathfinding arrows
+#define PATH_ARROW_DEBUG_LAYER 36
+
+/// Layer for pathfinding overlays
+#define PATH_DEBUG_LAYER 37
 
 //-------------------- Radial ---------------------
 

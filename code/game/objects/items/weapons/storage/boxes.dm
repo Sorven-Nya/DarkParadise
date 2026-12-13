@@ -31,8 +31,8 @@
 	item_state = "normal"
 	resistance_flags = FLAMMABLE
 	use_sound = 'sound/items/handling/cardboard_box_rustle.ogg'
-	drop_sound = 'sound/items/handling/drop/cardboardbox_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/cardboardbox_pickup.ogg'
+	drop_sound = 'sound/items/handling/cardboard_box/cardboardbox_drop.ogg'
+	pickup_sound =  'sound/items/handling/cardboard_box/cardboardbox_pickup.ogg'
 	foldable = /obj/item/stack/sheet/cardboard
 	foldable_amt = 1
 
@@ -95,7 +95,7 @@
 
 /obj/item/storage/box/beakers/populate_contents()
 	for(var/I in 1 to 7)
-		new /obj/item/reagent_containers/glass/beaker(src)
+		new /obj/item/reagent_containers/cup/beaker(src)
 
 /obj/item/storage/box/beakers/bluespace
 	name = "box of bluespace beakers"
@@ -103,7 +103,7 @@
 /obj/item/storage/box/beakers/bluespace/populate_contents()
 	..()
 	for(var/i in 1 to 7)
-		new /obj/item/reagent_containers/glass/beaker/bluespace(src)
+		new /obj/item/reagent_containers/cup/beaker/bluespace(src)
 
 /obj/item/storage/box/iv_bags
 	name = "IV Bags"
@@ -263,7 +263,7 @@
 
 /obj/item/storage/box/drinkingglasses/populate_contents()
 	for(var/I in 1 to 6)
-		new /obj/item/reagent_containers/food/drinks/drinkingglass(src)
+		new /obj/item/reagent_containers/cup/glass/drinkingglass(src)
 
 /obj/item/storage/box/cdeathalarm_kit
 	name = "Death Alarm Kit"
@@ -282,7 +282,7 @@
 
 /obj/item/storage/box/condimentbottles/populate_contents()
 	for(var/I in 1 to 6)
-		new /obj/item/reagent_containers/food/condiment(src)
+		new /obj/item/reagent_containers/condiment(src)
 
 /obj/item/storage/box/cups
 	name = "box of paper cups"
@@ -291,13 +291,14 @@
 
 /obj/item/storage/box/cups/populate_contents()
 	for(var/I in 1 to 7)
-		new /obj/item/reagent_containers/food/drinks/sillycup(src)
+		new /obj/item/reagent_containers/cup/glass/sillycup(src)
 
 /obj/item/storage/box/donkpockets
 	name = "box of donk-pockets"
 	desc = "<b>Инструкция:</b> <i>Разогрейте в микроволновой печи. Если продукт не употреблять в течение семи минут, он остынет.</i>"
 	icon_state = "donkpocket_box"
 	item_state = "donks"
+	cant_hold = list(/obj/item/holder)
 
 /obj/item/storage/box/donkpockets/get_ru_names()
 	return alist(
@@ -318,6 +319,7 @@
 	desc = "Коробка с уже разогретыми Донк-покетами. Ням-ням!"
 	icon_state = "donkpocket_box"
 	item_state = "donks"
+	cant_hold = list(/obj/item/holder)
 
 /obj/item/storage/box/warmdonkpockets/get_ru_names()
 	return alist(
@@ -339,6 +341,7 @@
 	desc = "Эта коробка кажется немного тёплой на ощупь."
 	icon_state = "donkpocket_box"
 	item_state = "donks"
+	cant_hold = list(/obj/item/holder)
 
 /obj/item/storage/box/syndidonkpockets/get_ru_names()
 	return alist(
@@ -666,9 +669,9 @@
 	desc = "A box intended for experienced bartenders."
 
 /obj/item/storage/box/bartender_rare_ingredients_kit/populate_contents()
-	var/list/reagent_list = list("sacid", "radium", "ether", "methamphetamine", "plasma", "gold", "silver", "capsaicin", "psilocybin")
+	var/list/reagent_list = list(/datum/reagent/acid, /datum/reagent/radium, /datum/reagent/medicine/ether, /datum/reagent/methamphetamine, /datum/reagent/plasma, /datum/reagent/gold, /datum/reagent/silver, /datum/reagent/consumable/capsaicin, /datum/reagent/psilocybin)
 	for(var/reag in reagent_list)
-		var/obj/item/reagent_containers/glass/bottle/B = new(src)
+		var/obj/item/reagent_containers/cup/bottle/B = new(src)
 		B.reagents.add_reagent(reag, 30)
 		B.name = "[reag] bottle"
 
@@ -679,13 +682,13 @@
 	item_state = "syndie"
 
 /obj/item/storage/box/chef_rare_ingredients_kit/populate_contents()
-	new /obj/item/reagent_containers/food/condiment/soysauce(src)
-	new /obj/item/reagent_containers/food/condiment/enzyme(src)
-	new /obj/item/reagent_containers/food/condiment/pack/hotsauce(src)
+	new /obj/item/reagent_containers/condiment/soysauce(src)
+	new /obj/item/reagent_containers/condiment/enzyme(src)
+	new /obj/item/reagent_containers/condiment/pack/hotsauce(src)
 	new /obj/item/kitchen/knife/butcher(src)
-	var/list/reagent_list = list("msg", "triple_citrus", "salglu_solution", "nutriment", "gravy", "honey", "vitfro")
+	var/list/reagent_list = list(/datum/reagent/questionmark, /datum/reagent/consumable/drink/triple_citrus, /datum/reagent/medicine/salglu_solution, /datum/reagent/consumable/nutriment, /datum/reagent/consumable/gravy, /datum/reagent/consumable/honey, /datum/reagent/consumable/vitfro)
 	for(var/reag in reagent_list)
-		var/obj/item/reagent_containers/glass/bottle/B = new(src)
+		var/obj/item/reagent_containers/cup/bottle/B = new(src)
 		B.reagents.add_reagent(reag, 30)
 		B.name = "[reag] bottle"
 
@@ -758,8 +761,8 @@
 	w_class = WEIGHT_CLASS_TINY
 	max_w_class = WEIGHT_CLASS_TINY
 	slot_flags = ITEM_SLOT_BELT
-	drop_sound = 'sound/items/handling/drop/matchbox_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/matchbox_pickup.ogg'
+	drop_sound = 'sound/items/handling/matchbox_drop.ogg'
+	pickup_sound =  'sound/items/handling/matchbox_pickup.ogg'
 	can_hold = list(/obj/item/match)
 	use_sound = SFX_PATCHPACK
 	custom_price = PAYCHECK_MIN * 0.5
@@ -860,9 +863,9 @@
 /obj/item/storage/box/barber/populate_contents()
 	new /obj/item/scissors/barber(src)
 	new /obj/item/hair_dye_bottle(src)
-	new /obj/item/reagent_containers/glass/bottle/reagent/hairgrownium(src)
-	new /obj/item/reagent_containers/glass/bottle/reagent/hair_dye(src)
-	new /obj/item/reagent_containers/glass/bottle/reagent(src)
+	new /obj/item/reagent_containers/cup/bottle/reagent/hairgrownium(src)
+	new /obj/item/reagent_containers/cup/bottle/reagent/hair_dye(src)
+	new /obj/item/reagent_containers/cup/bottle/reagent(src)
 	new /obj/item/reagent_containers/dropper(src)
 	new /obj/item/clothing/mask/fakemoustache(src) //totally necessary for successful barbering -Fox
 
@@ -932,7 +935,7 @@
 			return ATTACK_CHAIN_PROCEED
 		var/static/list/designs = list(NODESIGN, NANOTRASEN, SYNDI, HEART, SMILE)
 		var/switchDesign = tgui_input_list(user, "Select a Design:", "Paper Sack Design", designs)
-		if(!switchDesign || !Adjacent(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+		if(!switchDesign || !Adjacent(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 			return ATTACK_CHAIN_BLOCKED_ALL
 		if(design == switchDesign)
 			return ATTACK_CHAIN_PROCEED
@@ -999,7 +1002,7 @@
 	var/obj/item/clothing/head/paper_bag/on_head = new /obj/item/clothing/head/paper_bag
 	on_head.add_fingerprint(user)
 	target.equip_to_slot_if_possible(on_head, ITEM_SLOT_HEAD, qdel_on_fail = TRUE)
-	playsound(loc, 'sound/items/handling/pickup/paper_pickup.ogg', 50, TRUE, -5)
+	playsound(loc, 'sound/items/handling/paper_pickup.ogg', 50, TRUE, -5)
 	qdel(src)
 
 /obj/item/storage/box/clown
@@ -1321,7 +1324,7 @@
 	can_hold = list(
 		/obj/item/reagent_containers/food/snacks/crayfish_cooked/mr_chang,
 		/obj/item/reagent_containers/food/snacks/crayfish_cooked_small/mr_chang,
-		/obj/item/reagent_containers/food/drinks/cans/beer,
+		/obj/item/reagent_containers/cup/soda_cans/beer,
 	)
 
 /obj/item/storage/box/crayfish_bucket/populate_contents()
@@ -1331,7 +1334,7 @@
 		new /obj/item/reagent_containers/food/snacks/crayfish_cooked/mr_chang(src)
 	for(var/i in 1 to small_ones)
 		new /obj/item/reagent_containers/food/snacks/crayfish_cooked_small/mr_chang(src)
-	new /obj/item/reagent_containers/food/drinks/cans/beer(src)
+	new /obj/item/reagent_containers/cup/soda_cans/beer(src)
 
 /obj/item/storage/box/mr_cheng
 	name = "Mr. Cheng ad agent kit"
@@ -1405,11 +1408,9 @@
 		/obj/item/pen/red = 10,
 		/obj/item/pen/gray = 10,
 		/obj/item/pen/invisible = 5,
-		/obj/item/pen/fancy = 5,
+		/obj/item/pen/fountain = 5,
 		/obj/item/pen/multi = 3,
-		/obj/item/pen/multi/fountain = 3,
 		/obj/item/pen/survival = 3,
-		/obj/item/pen/multi/gold = 1,
 	)
 
 /obj/item/storage/box/pen_case/get_ru_names()

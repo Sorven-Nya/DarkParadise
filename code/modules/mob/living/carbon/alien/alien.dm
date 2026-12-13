@@ -12,6 +12,7 @@
 	dna = null
 	ventcrawler_trait = TRAIT_VENTCRAWLER_ALIEN
 	abstract_type = /mob/living/carbon/alien
+	initial_language_holder = /datum/language_holder/alien
 	blocks_emissive = EMISSIVE_BLOCK_UNIQUE
 	var/nightvision_enabled = FALSE
 	nightvision = 4
@@ -63,7 +64,7 @@
 /mob/living/carbon/alien/Initialize(mapload)
 	. = ..()
 	create_reagents(1000)
-	add_verb(src, /mob/living/verb/mob_sleep)
+	ASSIGN_GAME_VERB(src, /mob/living, mob_sleep)
 	thermal_toogle = new
 	thermal_toogle.Grant(src)
 
@@ -75,6 +76,7 @@
 
 /mob/living/carbon/alien/Initialize(mapload)
 	. = ..()
+	ADD_TRAIT(src, TRAIT_XENO_HIVEMIND, INNATE_TRAIT)
 	GLOB.aliens_list += src
 
 /mob/living/carbon/alien/Destroy()
@@ -111,19 +113,6 @@
 	status_tab_data[++status_tab_data.len] = list("Режим передвижения:", "[m_intent]")
 	if(can_evolve)
 		status_tab_data[++status_tab_data.len] = list("Evolution progress:", "[evolution_points]/[max_evolution_points]")
-
-/mob/living/carbon/alien/get_default_language()
-	if(default_language)
-		return default_language
-	return GLOB.all_languages[LANGUAGE_XENOS]
-
-/mob/living/carbon/alien/say_quote(message, datum/language/speaking = null)
-	var/ending = copytext(message, length(message))
-
-	if(speaking && (speaking.name != "Galactic Common"))						//this is so adminbooze xenos speaking common have their custom verbs,
-		return genderize_decode(src, speaking.get_spoken_verb(ending))          //and use normal verbs for their own languages and non-common languages
-	else
-		return ..()
 
 /mob/living/carbon/alien/adjustToxLoss(
 	amount = 0,
@@ -233,16 +222,14 @@
 /mob/living/carbon/alien/setDNA()
 	return
 
-/mob/living/carbon/alien/verb/nightvisiontoggle()
-	set name = "Toggle Night Vision"
-
+/mob/living/carbon/alien/proc/nightvisiontoggle()
 	if(!nightvision_enabled)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		lighting_cutoff = LIGHTING_CUTOFF_HIGH
 		nightvision = 8
 		nightvision_enabled = TRUE
 		usr.hud_used.nightvisionicon.icon_state = "nightvision1"
 	else if(nightvision_enabled)
-		lighting_alpha = initial(lighting_alpha)
+		lighting_cutoff = initial(lighting_cutoff)
 		nightvision_enabled = FALSE
 		usr.hud_used.nightvisionicon.icon_state = "nightvision0"
 
@@ -325,7 +312,7 @@ Des: Removes all infected images from the alien.
 	if(!vessel)
 		return
 	vessel.stored_plasma = clamp(vessel.stored_plasma + amount, 0, vessel.max_plasma)
-	for(var/datum/action/spell_action/action in actions)
+	for(var/datum/action/cooldown/spell/action in mob_spell_list)
 		action.UpdateButtonIcon()
 
 /**
@@ -334,7 +321,7 @@ Des: Removes all infected images from the alien.
  */
 /mob/living/carbon/proc/update_plasma_display(mob/owner, update_buttons = FALSE)
 	if(update_buttons)
-		for(var/datum/action/spell_action/action in actions)
+		for(var/datum/action/cooldown/spell/action in mob_spell_list)
 			action.UpdateButtonIcon()
 
 	if(!hud_used || !isalien(owner)) //clientless aliens or non aliens
@@ -362,9 +349,10 @@ Des: Removes all infected images from the alien.
 	set_invis_see(initial(see_invisible))
 	set_sight(SEE_MOBS)
 	if(nightvision_enabled)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	else
-		lighting_alpha = initial(lighting_alpha)
+		lighting_cutoff = initial(lighting_cutoff)
+	lighting_color_cutoffs = list(lighting_cutoff_red, lighting_cutoff_green, lighting_cutoff_blue)
 
 	if(client.eye != src)
 		var/atom/A = client.eye
@@ -377,11 +365,13 @@ Des: Removes all infected images from the alien.
 			nightvision = max(nightvision, cyber_eyes.see_in_dark)
 		if(cyber_eyes.see_invisible)
 			set_invis_see(min(see_invisible, cyber_eyes.see_invisible))
-		if(!isnull(cyber_eyes.lighting_alpha))
-			lighting_alpha = min(lighting_alpha, cyber_eyes.lighting_alpha)
+		if(!isnull(cyber_eyes.lighting_cutoff))
+			lighting_cutoff = max(lighting_cutoff, cyber_eyes.lighting_cutoff)
+		if(length(cyber_eyes.color_cutoffs))
+			lighting_color_cutoffs = blend_cutoff_colors(lighting_color_cutoffs, cyber_eyes.color_cutoffs)
 
 	SEND_SIGNAL(src, COMSIG_MOB_UPDATE_SIGHT)
-	sync_lighting_plane_alpha()
+	sync_lighting_plane_cutoff()
 
 #undef ALIEN_BURN_MOD
 #undef ALIEN_BRUTE_MOD

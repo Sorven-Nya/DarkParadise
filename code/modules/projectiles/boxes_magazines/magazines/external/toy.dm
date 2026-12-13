@@ -5,7 +5,7 @@
 
 // MARK: SMG
 /obj/item/ammo_box/magazine/toy/smg
-	gun_name = "игрушечного пистолет-пулемёта \"Saber SMG\""
+	gun_name = "игрушечного пистолета-пулемёта \"Saber SMG\""
 	icon_state = "smg9mm-20"
 	max_ammo = 20
 
@@ -50,13 +50,13 @@
 	var/ammo = ammo_count()
 	if(!ammo)
 		return FALSE
-	if(istype(contents[length(contents)], /obj/item/ammo_casing/caseless/foam_dart/riot))
+	if(ispath(top_round_type(), /obj/item/ammo_casing/caseless/foam_dart/riot))
 		return TRUE
 	return FALSE
 
 // MARK: C-20r
 /obj/item/ammo_box/magazine/toy/smgm45
-	gun_name = "игрушечного пистолет-пулемёта C-20r"
+	gun_name = "игрушечного пистолета-пулемёта C-20r"
 	ammo_type = /obj/item/ammo_casing/caseless/foam_dart/riot
 	max_ammo = 20
 
@@ -90,7 +90,7 @@
 /obj/item/ammo_box/magazine/toy/sniper_rounds/update_overlays()
 	. = ..()
 	var/ammo = ammo_count()
-	if(ammo && istype(contents[length(contents)], /obj/item/ammo_casing/caseless/foam_dart/sniper/riot))
+	if(ammo && ispath(top_round_type(), /obj/item/ammo_casing/caseless/foam_dart/sniper/riot))
 		. += ".50mag-r"
 	else if(ammo)
 		. += ".50mag-f"

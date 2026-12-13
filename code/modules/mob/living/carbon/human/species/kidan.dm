@@ -1,13 +1,27 @@
 #define PHEROMONES_LIFESPAN 15 MINUTES
 #define PHEROMONES_MAX 3
+#define KIDAN_PESTICIDE_DAMAGE 20
 
 /datum/species/kidan
 	name = SPECIES_KIDAN
 	name_plural = "Kidan"
+	ru_genitive = "кидана"
+	blurb = "Киданы — муравьиноподобные гуманоиды с крепким экзоскелетом и когтями. Они умеют светиться, оставлять \
+	сородичам метки-феромоны и, клацая мандибулами, нащупывать залежи руды поблизости.<br/><br/>Родина киданов — \
+	Аурум, некогда богатый жизнью мир, который промышленность и хищническая добыча ископаемых превратили в \
+	пустынную истощённую пустошь с бесплодными грязевыми равнинами.<br/><br/>Киданы живут в семьях, похожих на \
+	человеческие, но иметь больше двух детей у них считается позором — это память о пережитом голоде. Общество \
+	разделено на касты, от которых во многом зависят образование и воспитание.<br/><br/>Несмотря на плохое первое \
+	впечатление, правительство киданов, которым фактически управляет клика дворян и олигархов, поддерживает ровные \
+	отношения с остальной галактикой и нехотя соблюдает наложенные на него ограничения и санкции. Говорят киданы \
+	на хитиновом языке."
 	icobase = 'icons/mob/human_races/r_kidan.dmi'
 	deform = 'icons/mob/human_races/r_def_kidan.dmi'
-	language = LANGUAGE_KIDAN
+	species_language_holder = /datum/language_holder/kidan
 	unarmed_type = /datum/unarmed_attack/claws
+	hunger_drain_mod = 1.5
+	brute_mod = 0.8
+	tox_mod = 0.7
 
 	inherent_traits = list(
 		TRAIT_HAS_REGENERATION,
@@ -109,10 +123,17 @@
 		"s" = list("z", "zs", "zzz", "zzsz"),
 		"с" = list("з", "зс", "ззз", "ззсз"),
 	)
-	autohiss_exempt = list("Хитин")
-	max_select_skills = list(
-		/datum/skill/service/cleaning = 3,
-	)
+	autohiss_exempt = list(/datum/language/kidan)
+
+/datum/species/kidan/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
+	if(istype(R, /datum/reagent/pestkiller))
+		H.adjustToxLoss(KIDAN_PESTICIDE_DAMAGE)
+	return ..()
+
+/datum/species/kidan/on_reagent_contact(mob/living/carbon/human/human, datum/reagent/reagent, volume)
+	. = ..()
+	if(istype(reagent, /datum/reagent/pestkiller))
+		human.reagents.add_reagent(reagent.id, volume)
 
 /datum/species/kidan/get_species_runechat_color(mob/living/carbon/human/H)
 	var/obj/item/organ/internal/eyes/E = H.get_int_organ(/obj/item/organ/internal/eyes)
@@ -120,26 +141,6 @@
 
 /datum/species/kidan/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	add_verb(H, list(
-		/mob/living/carbon/human/proc/emote_click,
-		/mob/living/carbon/human/proc/emote_clack,
-		/mob/living/carbon/human/proc/emote_wiggle,
-		/mob/living/carbon/human/proc/emote_wave_k
-	))
-	remove_verb(H, list(
-		/mob/living/carbon/human/verb/emote_pale,
-		/mob/living/carbon/human/verb/emote_blink,
-		/mob/living/carbon/human/verb/emote_blink_r,
-		/mob/living/carbon/human/verb/emote_blush,
-		/mob/living/carbon/human/verb/emote_wink,
-		/mob/living/carbon/human/verb/emote_smile,
-		/mob/living/carbon/human/verb/emote_snuffle,
-		/mob/living/carbon/human/verb/emote_grin,
-		/mob/living/carbon/human/verb/emote_eyebrow,
-		/mob/living/carbon/human/verb/emote_frown,
-		/mob/living/carbon/human/verb/emote_sniff,
-		/mob/living/carbon/human/verb/emote_glare
-	))
 	// HUD for detecting pheromones
 	var/datum/atom_hud/kidan_hud = GLOB.huds[DATA_HUD_KIDAN_PHEROMONES]
 	kidan_hud.show_to(H)
@@ -152,24 +153,6 @@
 
 /datum/species/kidan/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
-	remove_verb(H, list(
-		/mob/living/carbon/human/proc/emote_click,
-		/mob/living/carbon/human/proc/emote_clack,
-		/mob/living/carbon/human/proc/emote_wiggle,
-		/mob/living/carbon/human/proc/emote_wave_k))
-	add_verb(H, list(
-		/mob/living/carbon/human/verb/emote_pale,
-		/mob/living/carbon/human/verb/emote_blink,
-		/mob/living/carbon/human/verb/emote_blink_r,
-		/mob/living/carbon/human/verb/emote_blush,
-		/mob/living/carbon/human/verb/emote_wink,
-		/mob/living/carbon/human/verb/emote_smile,
-		/mob/living/carbon/human/verb/emote_snuffle,
-		/mob/living/carbon/human/verb/emote_grin,
-		/mob/living/carbon/human/verb/emote_eyebrow,
-		/mob/living/carbon/human/verb/emote_frown,
-		/mob/living/carbon/human/verb/emote_sniff,
-		/mob/living/carbon/human/verb/emote_glare))
 
 	// Removing the HUD for detecting pheromones
 	var/datum/atom_hud/kidan_hud = GLOB.huds[DATA_HUD_KIDAN_PHEROMONES]
@@ -269,7 +252,7 @@
 		if("Создать")
 			// Can we create more pheromones?
 			if(length(active_pheromones_current) >= active_pheromones_maximum)
-				to_chat(H, span_warning("У вас уже [length(active_pheromones_current)] [declension_ru(length(active_pheromones_current),"активный феромон","активных феромона","активных феромонов")], нельзя создать больше."))
+				to_chat(H, span_warning("У вас уже есть [length(active_pheromones_current)] активн[DECL_YJ_YH_YH(length(active_pheromones_current))] феромон[DECL_0_A_OV(length(active_pheromones_current))], нельзя создать больше."))
 				return
 
 			// Encode the message
@@ -318,3 +301,4 @@
 
 #undef PHEROMONES_LIFESPAN
 #undef PHEROMONES_MAX
+#undef KIDAN_PESTICIDE_DAMAGE

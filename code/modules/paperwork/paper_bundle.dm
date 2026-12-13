@@ -11,8 +11,9 @@
 	layer = 4
 	pressure_resistance = 2
 	attack_verb = list("стукнул")
-	drop_sound = 'sound/items/handling/drop/paper_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/paper_pickup.ogg'
+	drop_sound = 'sound/items/handling/paper_drop.ogg'
+	pickup_sound =  'sound/items/handling/paper_pickup.ogg'
+	scatter_distance = 8
 	var/list/papers
 	var/amount = 0 //Amount of total items clipped to the paper. Note: If you have 2 paper, this should be 1
 	var/photos = 0 //Amount of photos clipped to the paper.
@@ -147,7 +148,7 @@
 	if(resistance_flags & FIRE_PROOF)
 		return
 
-	if(P.lit && !user.incapacitated() && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(P.lit && !user.incapacitated && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		if(istype(P, /obj/item/lighter/zippo))
 			class = "<span class='rose'>"
 
@@ -170,13 +171,12 @@
 
 /obj/item/paper_bundle/examine(mob/user)
 	. = ..()
-	if(in_range(user, src))
-		if(user.is_literate())
-			show_content(user)
-		else
-			. += span_notice("You don't know how to read.")
-	else
+	if(!in_range(user, src))
 		. += span_notice("It is too far away.")
+		return
+	if(!user.is_literate())
+		. += span_notice("You don't know how to read.")
+	show_content(user)
 
 /obj/item/paper_bundle/proc/show_content(mob/user)
 	var/dat = ""
@@ -196,7 +196,7 @@
 			dat+= "<div style='float;left; text-align:right; with:33.33333%'></div>"
 	if(istype(papers[page], /obj/item/paper))
 		var/obj/item/paper/P = W
-		dat += P.show_content(usr, view = 0)
+		dat += P.show_content(user, view = 0)
 		var/datum/browser/popup = new(usr, "PaperBundle[UID()]", "", P.paper_width, P.paper_height)
 		popup.include_default_stylesheet = FALSE
 		popup.set_content(dat)
@@ -268,10 +268,7 @@
 		attack_self(loc)
 		updateUsrDialog()
 
-/obj/item/paper_bundle/verb/rename()
-	set name = "Переименовать пачку"
-	set category = VERB_CATEGORY_OBJECT
-	set src in usr
+GAME_VERB_SRC(/obj/item/paper_bundle, rename, usr, "Переименовать пачку", VERB_CATEGORY_HIDDEN)
 
 	var/n_name = tgui_input_text(usr, "What would you like to label the bundle?", "Bundle Labelling", name)
 	if(!Adjacent(usr) || !n_name || usr.stat)
@@ -280,10 +277,7 @@
 	add_fingerprint(usr)
 	return
 
-/obj/item/paper_bundle/verb/remove_all()
-	set name = "Распустить пачку"
-	set category = VERB_CATEGORY_OBJECT
-	set src in usr
+GAME_VERB_SRC(/obj/item/paper_bundle, remove_all, usr, "Распустить пачку", VERB_CATEGORY_HIDDEN)
 
 	to_chat(usr, span_notice("You loosen the bundle."))
 	for(var/obj/item/page in papers)

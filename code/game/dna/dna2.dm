@@ -103,9 +103,9 @@ GLOBAL_LIST_EMPTY(bad_blocks)
 	if(!character.m_styles)
 		character.m_styles = DEFAULT_MARKING_STYLES
 
-	var/head_marks	= GLOB.marking_styles_list.Find(character.m_styles["head"])
-	var/body_marks	= GLOB.marking_styles_list.Find(character.m_styles["body"])
-	var/tail_marks	= GLOB.marking_styles_list.Find(character.m_styles["tail"])
+	var/head_marks	= SSaccessories.body_markings_list.Find(character.m_styles["head"])
+	var/body_marks	= SSaccessories.body_markings_list.Find(character.m_styles["body"])
+	var/tail_marks	= SSaccessories.body_markings_list.Find(character.m_styles["tail"])
 
 	head_traits_to_dna(character, H)
 	eye_color_to_dna(eyes_organ)
@@ -129,9 +129,9 @@ GLOBAL_LIST_EMPTY(bad_blocks)
 	SetUIValueRange(DNA_UI_SKIN_TONE,	35-character.s_tone,	220,	1) // Value can be negative.
 
 	SetUIValueRange(DNA_UI_BACC_STYLE,		bodyacc,		length(GLOB.body_accessory_by_name),	1)
-	SetUIValueRange(DNA_UI_HEAD_MARK_STYLE,	head_marks,		length(GLOB.marking_styles_list),		1)
-	SetUIValueRange(DNA_UI_BODY_MARK_STYLE,	body_marks,		length(GLOB.marking_styles_list),		1)
-	SetUIValueRange(DNA_UI_TAIL_MARK_STYLE,	tail_marks,		length(GLOB.marking_styles_list),		1)
+	SetUIValueRange(DNA_UI_HEAD_MARK_STYLE,	head_marks,		length(SSaccessories.body_markings_list),		1)
+	SetUIValueRange(DNA_UI_BODY_MARK_STYLE,	body_marks,		length(SSaccessories.body_markings_list),		1)
+	SetUIValueRange(DNA_UI_TAIL_MARK_STYLE,	tail_marks,		length(SSaccessories.body_markings_list),		1)
 
 	SetUIValueRange(DNA_UI_BACC_STYLE, bodyacc, length(GLOB.body_accessory_by_name), 1)
 
@@ -364,20 +364,29 @@ GLOBAL_LIST_EMPTY(bad_blocks)
 	SetSEBlock(block, newBlock, defer)
 
 /proc/EncodeDNABlock(value)
-	return uppertext(add_zero2(num2hex(value, 1), 3))
+	var/static/list/encoded_blocks
+	if(!encoded_blocks)
+		encoded_blocks = new /list(DNA_BLOCK_MAX_VALUE + 1)
+		for(var/block_value in 0 to DNA_BLOCK_MAX_VALUE)
+			encoded_blocks[block_value + 1] = uppertext(add_zero2(num2hex(block_value, 1), 3))
+	if(value < 0 || value > DNA_BLOCK_MAX_VALUE || round(value) != value)
+		return uppertext(add_zero2(num2hex(value, 1), 3))
+	return encoded_blocks[value + 1]
 
 /datum/dna/proc/UpdateUI()
-	uni_identity = ""
+	var/list/encoded = list()
 	for(var/block in UI)
-		uni_identity += EncodeDNABlock(block)
+		encoded += EncodeDNABlock(block)
+	uni_identity = jointext(encoded, "")
 	//testing("New UI: [uni_identity]")
 	dirtyUI = 0
 
 /datum/dna/proc/UpdateSE()
 	//var/oldse=struc_enzymes
-	struc_enzymes = ""
+	var/list/encoded = list()
 	for(var/block in SE)
-		struc_enzymes += EncodeDNABlock(block)
+		encoded += EncodeDNABlock(block)
+	struc_enzymes = jointext(encoded, "")
 	//testing("Old SE: [oldse]")
 	//testing("New SE: [struc_enzymes]")
 	dirtySE = 0
@@ -451,6 +460,8 @@ GLOBAL_LIST_EMPTY(bad_blocks)
 	new_dna.species = destination.dna.species
 	destination.dna = new_dna
 	destination.dna.species.handle_dna(destination) // Handle DNA has to be re-called as the DNA was changed.
+	destination.sync_organ_dna()
 
 	destination.UpdateAppearance()
+	destination.force_update_limbs()
 	destination.check_genes(MUTCHK_FORCED)

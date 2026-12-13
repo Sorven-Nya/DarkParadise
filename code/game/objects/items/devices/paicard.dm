@@ -8,6 +8,8 @@
 	slot_flags = ITEM_SLOT_BELT
 	origin_tech = "programming=3;powerstorage=2" // Or it will be cloned in the experimentor
 	custom_price = 50
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	var/request_cooldown = 5 // five seconds
 	var/last_request
 	var/obj/item/radio/headset/radio
@@ -238,8 +240,12 @@
 
 	pai.reset_software()
 
-	SSticker.mode.update_cult_icons_removed(pai.mind)
-	SSticker.mode.update_rev_icons_removed(pai.mind)
+	for(var/antag_type in list(/datum/antagonist/cult, /datum/antagonist/rev))
+		var/datum/antagonist/antag = pai.mind?.has_antag_datum(antag_type)
+		if(!antag)
+			continue
+		antag.silent = TRUE
+		pai.mind.remove_antag_datum(antag_type)
 
 	var/list/welcome_message = list()
 	welcome_message.Add(span_notice("<b>Вы — персональный ИИ!</b>"))

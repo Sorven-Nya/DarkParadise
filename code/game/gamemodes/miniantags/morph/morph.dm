@@ -26,7 +26,7 @@
 	melee_damage_lower = 15
 	melee_damage_upper = 15
 	nightvision = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	vision_range = 1 // Only attack when target is close
 	wander = 0
 	attacktext = "кусает"
@@ -52,15 +52,15 @@
 	/// How much weaken a successful ambush attack applies
 	var/ambush_weaken = 6 SECONDS
 	/// The spell the morph uses to morph
-	var/obj/effect/proc_holder/spell/mimic/morph/mimic_spell
+	var/datum/action/cooldown/spell/pointed/mimic/morph/mimic_spell
 	/// The ambush action used by the morph
-	var/obj/effect/proc_holder/spell/morph_spell/ambush/ambush_spell
+	var/datum/action/cooldown/spell/morph_ambush/ambush_spell
 	/// The spell the morph uses to pass through airlocks
-	var/obj/effect/proc_holder/spell/morph_spell/pass_airlock/pass_airlock_spell
+	var/datum/action/cooldown/spell/pointed/pass_airlock/pass_airlock_spell
 	/// The spell the morph uses to open vent when crawling in them
-	var/obj/effect/proc_holder/spell/morph_spell/open_vent/open_vent_spell
+	var/datum/action/cooldown/spell/aoe/open_vent/open_vent_spell
 	/// The spell the morph uses to reproduce
-	var/obj/effect/proc_holder/spell/morph_spell/reproduce/reproduce_spell
+	var/datum/action/cooldown/spell/morph_reproduce/reproduce_spell
 
 	/// How much the morph has gathered in terms of food. Used to reproduce and such
 	var/gathered_food = 20 // Start with a bit to use abilities
@@ -89,29 +89,30 @@
 /mob/living/simple_animal/hostile/morph/Initialize(mapload)
 	. = ..()
 	mimic_spell = new
-	AddSpell(mimic_spell)
 	ambush_spell = new
-	AddSpell(ambush_spell)
 	open_vent_spell = new
-	AddSpell(open_vent_spell)
 	pass_airlock_spell = new
-	AddSpell(pass_airlock_spell)
 	reproduce_spell = new
+	AddSpell(mimic_spell)
+	AddSpell(ambush_spell)
+	AddSpell(open_vent_spell)
+	AddSpell(pass_airlock_spell)
 	AddSpell(reproduce_spell)
 	GLOB.morphs_alive_list += src
 	check_morphs()
 
 /mob/living/simple_animal/hostile/morph/Destroy()
 	RemoveSpell(mimic_spell)
-	mimic_spell = null
 	RemoveSpell(ambush_spell)
-	ambush_spell = null
 	RemoveSpell(open_vent_spell)
-	open_vent_spell = null
 	RemoveSpell(pass_airlock_spell)
-	pass_airlock_spell = null
 	RemoveSpell(reproduce_spell)
+	mimic_spell = null
+	ambush_spell = null
+	pass_airlock_spell = null
+	open_vent_spell = null
 	reproduce_spell = null
+	GLOB.morphs_alive_list -= src
 	return ..()
 
 /mob/living/simple_animal/hostile/morph/ComponentInitialize()
@@ -151,12 +152,8 @@
 
 /mob/living/simple_animal/hostile/morph/wizard/Initialize(mapload)
 	. = ..()
-	var/obj/effect/proc_holder/spell/smoke/smoke = new
-	var/obj/effect/proc_holder/spell/forcewall/forcewall = new
-	smoke.human_req = FALSE
-	forcewall.human_req = FALSE
-	AddSpell(smoke)
-	AddSpell(forcewall)
+	AddSpell(new /datum/action/cooldown/spell/smoke)
+	AddSpell(new /datum/action/cooldown/spell/forcewall)
 
 /mob/living/simple_animal/hostile/morph/proc/try_eat(atom/movable/item)
 	var/food_value = calc_food_gained(item)
@@ -219,8 +216,8 @@
 	melee_damage_lower = 5
 	melee_damage_upper = 5
 	set_varspeed(MORPHED_SPEED)
-	ambush_spell.updateButtonIcon()
-	pass_airlock_spell.updateButtonIcon()
+	ambush_spell.UpdateButtonIcon()
+	pass_airlock_spell.UpdateButtonIcon()
 	move_resist = MOVE_FORCE_DEFAULT // They become more fragile and easier to move
 
 /mob/living/simple_animal/hostile/morph/proc/restore()
@@ -235,7 +232,7 @@
 	if(ambush_prepared)
 		to_chat(src, span_warning("Потенциал засады исчез, когда вы принимаете свою истинную форму."))
 	failed_ambush()
-	pass_airlock_spell.updateButtonIcon()
+	pass_airlock_spell.UpdateButtonIcon()
 	move_resist = MOVE_FORCE_STRONG // Return to their fatness
 
 /mob/living/simple_animal/hostile/morph/proc/prepare_ambush()
@@ -246,7 +243,7 @@
 
 /mob/living/simple_animal/hostile/morph/proc/failed_ambush()
 	ambush_prepared = FALSE
-	ambush_spell.updateButtonIcon()
+	ambush_spell.UpdateButtonIcon()
 	mimic_spell.perfect_disguise = FALSE // Reset the perfect disguise
 	remove_status_effect(/datum/status_effect/morph_ambush)
 	UnregisterSignal(src, COMSIG_MOVABLE_MOVED)
@@ -406,43 +403,10 @@
 	if(. && morphed)
 		restore_form()
 
-/mob/living/simple_animal/hostile/morph/proc/make_morph_antag(give_default_objectives = TRUE)
+/mob/living/simple_animal/hostile/morph/proc/make_morph_antag()
 	enable_reproduce(TRUE)
 	mind.assigned_role = SPECIAL_ROLE_MORPH
-	mind.special_role = SPECIAL_ROLE_MORPH
-	SSticker.mode.morphs |= mind
-
-	var/list/messages = list()
-	messages.Add(span_fontsize3(span_red("<b>Вы — морф.<br></b>")))
-	messages.Add(span_sinister("Вы жаждете съесть живых существ и желаете размножаться. Достигните этой цели, устраивая засады на ничего не подозревающую добычу, используя свои способности."))
-	messages.Add(span_specialnotice("Будучи мерзостью, созданным в основном из клеток генокрада, вы можете принимать форму любого объекта поблизости, используя свою способность \"Мимикрия\""))
-	messages.Add(span_specialnotice("Преобразование не останется незамеченным для наблюдателей."))
-	messages.Add(span_specialnotice("В изменённой форме вы двигаетесь медленнее и наносите меньше урона."))
-	messages.Add(span_specialnotice("Кроме того, любой, кто находится в радиусе трёх тайлов, заметит нечто странное, если осмотрит вас."))
-	messages.Add(span_specialnotice("В этой форме вы можете \"Подготовить засаду\", используя свою способность."))
-	messages.Add(span_specialnotice("Это позволит вам нанести огромный урон при первом ударе."))
-	messages.Add(span_specialnotice("Если они коснутся вас, то ещё больше."))
-	messages.Add(span_specialnotice("Наконец, вы можете атаковать любой предмет или мёртвое существо, чтобы поглотить его — это 1/3 вашего максимального здоровья и добавят к вашему запасу пищи."))
-	messages.Add(span_specialnotice("Поедание предметов уменьшит ваш запас пищи.\n"))
-	messages.Add(span_motd("<b>С полной информацией вы можете ознакомиться на вики: <a href=\"[CONFIG_GET(string/wikiurl)]/index.php/Morph\">Морф</a></b>\n"))
-
-	SEND_SOUND(src, sound('sound/magic/mutate.ogg'))
-	if(give_default_objectives)
-		var/datum/objective/eat = new /datum/objective
-		eat.owner = mind
-		eat.explanation_text = "Съешьте как можно больше живых существ, чтобы утолить голод внутри вас."
-		eat.completed = TRUE
-		eat.needs_target = FALSE
-		mind.objectives += eat
-		var/datum/objective/procreate = new /datum/objective
-		procreate.owner = mind
-		procreate.explanation_text = "Породите как можно больше себе подобных!"
-		procreate.completed = TRUE
-		procreate.needs_target = FALSE
-		mind.objectives += procreate
-		messages.Add(mind.prepare_announce_objectives(FALSE))
-
-	to_chat(src, custom_boxed_message("red_box center", messages.Join("<br>")))
+	mind.add_antag_datum(/datum/antagonist/morph)
 
 /mob/living/simple_animal/hostile/morph/get_visible_gender()
 	return morphed ? mimic_spell.selected_form.examine_gender : ..()

@@ -3,6 +3,7 @@ GLOBAL_LIST_EMPTY(closets)
 // MARK: Basic Closet
 /obj/structure/closet
 	name = "closet"
+	rad_insulation = RAD_LIGHT_INSULATION
 	desc = "It's a basic storage unit."
 	gender = MALE
 	icon = 'icons/obj/closet.dmi'
@@ -51,8 +52,6 @@ GLOBAL_LIST_EMPTY(closets)
 	var/breakout_time = 2 MINUTES
 	/// Whether the closet is considered 'large' (affects passing through certain openings).
 	var/large = TRUE
-	/// Can this closet be emagged?
-	var/can_be_emaged = FALSE
 	/// Can this closet be welded shut?
 	var/can_weld_shut = TRUE
 	/// If TRUE, this closet is wall-mounted and never blocks movement.
@@ -73,6 +72,7 @@ GLOBAL_LIST_EMPTY(closets)
 	var/storage_capacity = 30
 	/// Maximum number of mobs that can be scooped up when the closet is closed. If `null`, there is no limit.
 	var/mob_storage_capacity
+	var/store_large_structures = FALSE
 	/// Material type dropped when the closet is deconstructed.
 	var/material_drop = /obj/item/stack/sheet/metal
 	/// Amount of material dropped upon deconstruction.
@@ -266,7 +266,7 @@ GLOBAL_LIST_EMPTY(closets)
 	if(opened || !can_open(user, force))
 		return FALSE
 
-	if(!before_open(user, force))
+	if(!before_open(user, force) || (SEND_SIGNAL(src, COMSIG_CLOSET_PRE_OPEN, user, force) & BLOCK_OPEN))
 		return FALSE
 	welded = FALSE
 	unlock()
@@ -275,11 +275,13 @@ GLOBAL_LIST_EMPTY(closets)
 	else
 		playsound(loc, 'sound/machines/click.ogg', open_sound_volume, TRUE, -3)
 	opened = TRUE
+	rad_insulation = RAD_NO_INSULATION
 	if(!dense_when_open)
 		set_density(FALSE)
 	dump_contents()
 	update_appearance()
 	after_open(user, force)
+	SEND_SIGNAL(src, COMSIG_CLOSET_POST_OPEN, user, force)
 	return TRUE
 
 /obj/structure/closet/set_opened()
@@ -317,6 +319,17 @@ GLOBAL_LIST_EMPTY(closets)
 			I.forceMove(src)
 			itemcount++
 
+	if(store_large_structures)
+		for(var/obj/structure/structure in loc)
+			if(itemcount >= storage_capacity)
+				break
+			if(iscloset(structure))
+				continue
+			if(structure.anchored || structure.has_buckled_mobs())
+				continue
+			structure.forceMove(src)
+			itemcount++
+
 	for(var/mob/M in loc)
 		if(itemcount >= storage_capacity)
 			break
@@ -338,6 +351,7 @@ GLOBAL_LIST_EMPTY(closets)
 		mobcount++
 
 	opened = FALSE
+	rad_insulation = initial(rad_insulation)
 	set_density(ignore_density_closed ? FALSE : TRUE)
 	update_appearance()
 	after_close(user)
@@ -364,6 +378,8 @@ GLOBAL_LIST_EMPTY(closets)
 		return open(user)
 
 /obj/structure/closet/deconstruct(disassembled = TRUE)
+	if(resistance_flags & INDESTRUCTIBLE)
+		return
 	if(ispath(material_drop) && material_drop_amount && !(obj_flags & NODECONSTRUCT))
 		new material_drop(loc, material_drop_amount)
 	qdel(src)
@@ -393,7 +409,7 @@ GLOBAL_LIST_EMPTY(closets)
 	var/is_emag = istype(used, /obj/item/card/emag)
 	if(is_emag || istype(used, /obj/item/melee/energy/blade))
 		add_fingerprint(user)
-		if(!can_be_emaged || broken)
+		if(broken)
 			var/add_flags = NONE
 			if(is_emag)
 				add_flags |= ATTACK_CHAIN_NO_AFTERATTACK
@@ -414,7 +430,7 @@ GLOBAL_LIST_EMPTY(closets)
 /obj/structure/closet/proc/togglelock(mob/living/user)
 	if(!istype(user))
 		return FALSE
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		balloon_alert(user, "невозможно!")
 		return FALSE
 	if(opened)
@@ -446,9 +462,11 @@ GLOBAL_LIST_EMPTY(closets)
 	if(!used.tool_use_check(user, 0))
 		return
 	if(opened)
+		if(resistance_flags & INDESTRUCTIBLE)
+			to_chat(user, span_warning("Вам не под силу разрезать [declent_ru(ACCUSATIVE)]!"))
+			return
 		WELDER_ATTEMPT_SLICING_MESSAGE
-		CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-		if(used.use_tool(src, user, 4 SECONDS * construction_mod, volume = used.tool_volume))
+		if(used.use_tool(src, user, 4 SECONDS, volume = used.tool_volume))
 			WELDER_SLICING_SUCCESS_MESSAGE
 			deconstruct(TRUE)
 			return
@@ -461,8 +479,7 @@ GLOBAL_LIST_EMPTY(closets)
 			span_notice("You begin welding [src] [adjective]..."),
 			span_warning("You hear welding.")
 		)
-		CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-		if(used.use_tool(src, user, 1.5 SECONDS * construction_mod, volume = used.tool_volume))
+		if(used.use_tool(src, user, 1.5 SECONDS, volume = used.tool_volume))
 			if(opened)
 				to_chat(user, span_notice("Keep [src] shut while doing that!"))
 				return
@@ -580,9 +597,7 @@ GLOBAL_LIST_EMPTY(closets)
 	add_fingerprint(user)
 	toggle(user)
 
-/obj/structure/closet/verb/verb_toggleopen()
-	set name = "Toggle Open"
-	set src in view(1)
+GAME_VERB_SRC(/obj/structure/closet, verb_toggleopen, view(1), "Toggle Open", VERB_CATEGORY_HIDDEN)
 
 	if(!usr.can_perform_action(src) || !isturf(loc))
 		return

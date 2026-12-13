@@ -20,6 +20,7 @@
 	var/list/allowed_typecache
 	var/last_inserted_id
 	var/precise_insertion = FALSE
+	var/prompt_stack_amount = FALSE
 	var/datum/callback/precondition
 	var/datum/callback/after_insert
 
@@ -69,9 +70,9 @@
 			var/datum/material/M = materials[I]
 			var/amt = amount(M.id)
 			if(amt)
-				examine_list += span_notice("- [M.name] — <b>[amt]</b> единиц[declension_ru(amt, "а", "ы", "")] материала.")
+				examine_list += span_notice("- [M.name] — <b>[amt]</b> единиц[DECL_A_Y_0(amt)] материала.")
 
-/datum/component/material_container/proc/OnAttackBy(datum/source, obj/item/I, mob/living/user)
+/datum/component/material_container/proc/OnAttackBy(datum/source, obj/item/I, mob/living/user, list/modifiers)
 	var/list/tc = allowed_typecache
 	if(disable_attackby)
 		return
@@ -93,16 +94,25 @@
 	if(!has_space(material_amount))
 		I.balloon_alert(user, "отсек для материалов полон!")
 		return
-	user_insert(I, user)
+	var/choose_amount = prompt_stack_amount && !LAZYACCESS(modifiers, RIGHT_CLICK)
+	user_insert(I, user, choose_amount)
 
-/datum/component/material_container/proc/user_insert(obj/item/I, mob/living/user)
+/datum/component/material_container/proc/user_insert(obj/item/I, mob/living/user, choose_amount = FALSE)
 	set waitfor = FALSE
 	var/requested_amount
 	if(isstack(I) && precise_insertion)
 		var/atom/current_parent = parent
 		var/obj/item/stack/S = I
 		requested_amount = S.amount
-		if(QDELETED(I) || QDELETED(user) || QDELETED(src) || parent != current_parent || user.incapacitated() || !in_range(current_parent, user) || user.l_hand != I && user.r_hand != I)
+		if(choose_amount)
+			var/material_per_item = get_item_material_amount(S)
+			var/max_insert = min(S.amount, round((max_amount - total_amount) / material_per_item))
+			requested_amount = tgui_input_number(user, "Сколько объектов из стопки загрузить?", "Загрузка материала", max_insert, max_value = max_insert, min_value = 1)
+			if(!requested_amount)
+				return
+		if(QDELETED(I) || QDELETED(user) || QDELETED(src) || QDELETED(current_parent) || parent != current_parent || user.incapacitated || !in_range(current_parent, user) || user.l_hand != I && user.r_hand != I)
+			return
+		if(choose_amount && (user.a_intent != INTENT_HELP || (precondition && !precondition.Invoke(user))))
 			return
 	if(!user.drop_transfer_item_to_loc(I, parent))
 		I.balloon_alert(user, "не удаётся выпустить из руки!")
@@ -110,12 +120,12 @@
 	var/inserted = insert_item(I, stack_amt = requested_amount)
 	if(inserted)
 		if(isstack(I))
-			I.balloon_alert(user, "вставлен[declension_ru(inserted, "", "о", "о")] [inserted] объект[DECL_CREDIT(inserted)] из стопки")
+			I.balloon_alert(user, "вставлен[DECL_0_O_O(inserted)] [inserted] объект[DECL_0_A_OV(inserted)] из стопки")
 			if(!QDELETED(I) && !user.put_in_hands(I))
 				stack_trace("Warning: User could not put object back in hand during material container insertion, line [__LINE__]! This can lead to issues.")
 				I.forceMove(user.drop_location())
 		else
-			I.balloon_alert(user, "вставлен[declension_ru(inserted, "а", "о", "о")] [inserted] единиц[declension_ru(inserted, "а", "ы", "")] материала")
+			I.balloon_alert(user, "вставлен[DECL_A_O_O(inserted)] [inserted] единиц[DECL_A_Y_0(inserted)] материала")
 			qdel(I)
 		if(after_insert)
 			after_insert.Invoke(I.type, last_inserted_id, inserted)

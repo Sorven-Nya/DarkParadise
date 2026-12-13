@@ -304,11 +304,8 @@
 		D.registered_name = "[cardrank] [cardholdername]"
 		D.update_label()
 
-/obj/machinery/computer/id_upgrader/ussp/verb/set_name()
-	set name = "Ввести название"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-	if(!ishuman(usr) || usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
+GAME_VERB_SRC(/obj/machinery/computer/id_upgrader/ussp, set_name, oview(1), "Ввести название", VERB_CATEGORY_HIDDEN)
+	if(!ishuman(usr) || usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
 		return
 
 	var/temp_name = reject_bad_name(tgui_input_text(usr, "Enter cardholder name:", "Cardholder name", usr.name), TRUE)
@@ -339,7 +336,7 @@
 /////////////////// Paper notes
 
 /obj/item/paper/gorky17
-	language = LANGUAGE_NEO_RUSSIAN
+	language = /datum/language/com_srus
 
 /obj/item/paper/gorky17/talisman
 	name = "Проклятый талисман"
@@ -413,7 +410,7 @@
 			<br><hr></font>"
 	desc = "Strange and stinky paper with blood rune."
 	icon_state = "paper_talisman"
-	var/poison_type = "amanitin"
+	var/poison_type = /datum/reagent/amanitin
 	var/poison_dose = 20
 	var/poison_total = 60
 

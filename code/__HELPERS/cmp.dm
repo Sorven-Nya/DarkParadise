@@ -24,6 +24,9 @@
 		b = UID_of(b)
 	return sorttext("[a]", "[b]")
 
+/proc/cmp_antag_category(datum/antagonist/a, datum/antagonist/b)
+	return sorttext(b.roundend_category, a.roundend_category)
+
 /proc/cmp_list_len_asc(list/a, list/b)
 	return length(a) - length(b)
 
@@ -99,6 +102,10 @@
 	else
 		return a.layer - b.layer
 
+/// Orders heretic knowledge by priority.
+/proc/cmp_heretic_knowledge(datum/heretic_knowledge/knowledge_a, datum/heretic_knowledge/knowledge_b)
+	return initial(knowledge_b.priority) - initial(knowledge_a.priority)
+
 /proc/cmp_reagents_asc(datum/reagent/a, datum/reagent/b)
 	return sorttext(initial(b.name), initial(a.name))
 
@@ -145,6 +152,9 @@
 /// Orders cameras by their `c_tag` ascending
 /proc/cmp_camera_ctag_asc(obj/machinery/camera/a, obj/machinery/camera/b)
 	return sorttext(b.c_tag, a.c_tag)
+
+/proc/cmp_universal_icon_file(list/a, list/b)
+	return sorttext(b["icon_file"], a["icon_file"])
 
 /proc/cmp_sheet_list(list/a, list/b)
 	return a["value"] - b["value"]

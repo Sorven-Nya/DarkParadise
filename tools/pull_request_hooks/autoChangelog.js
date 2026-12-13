@@ -34,10 +34,10 @@ export async function processAutoChangelog({ github, context }) {
   const yml = changelogToYml(
     changelog,
     context.payload.pull_request.user.login,
-	context.payload.pull_request.number,
+    context.payload.pull_request.number,
   );
 
-  github.rest.repos.createOrUpdateFileContents({
+  await github.rest.repos.createOrUpdateFileContents({
     owner: context.repo.owner,
     repo: context.repo.repo,
     path: `html/changelogs/AutoChangeLog-pr-${context.payload.pull_request.number}.yml`,

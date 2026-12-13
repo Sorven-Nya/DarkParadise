@@ -97,17 +97,16 @@
 	access_card.access += J.get_access()
 	prev_access = access_card.access
 
-/mob/living/simple_animal/bot/secbot/griefsky/Destroy()
-	QDEL_NULL(weapon)
-	return ..()
-
 /mob/living/simple_animal/bot/secbot/griefsky/back_to_idle()
 	..()
 	playsound(loc, 'sound/weapons/saberoff.ogg', 50, TRUE, -1)
 
-/mob/living/simple_animal/bot/secbot/griefsky/emag_act(mob/user)
-	..()
+/mob/living/simple_animal/bot/secbot/griefsky/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(!.)
+		return FALSE
 	light_color = LIGHT_COLOR_INTENSE_RED //if you see a red one. RUN!!
+	return TRUE
 
 /mob/living/simple_animal/bot/secbot/griefsky/secbot_crossed(mob/living/carbon/arrived)
 	if(!iscarbon(arrived) || arrived != target || in_range(src, arrived))
@@ -126,7 +125,7 @@
 /mob/living/simple_animal/bot/secbot/griefsky/bullet_act(obj/projectile/P) //so uncivilized
 	retaliate(P.firer)
 	if((icon_state == spin_icon) && (prob(block_chance_ranged))) //only when the eswords are on
-		visible_message("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P] своим мечом!", projectile_message = TRUE)
+		visible_message("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P] своим мечом!")
 		playsound(loc, 'sound/weapons/blade1.ogg', 50, TRUE, 0)
 	else
 		..()
@@ -254,7 +253,7 @@
  * Taipan bullshit.
  */
 /mob/living/simple_animal/bot/secbot/griefsky/proc/check_for_mug(obj/item/slot_item)
-	if(istype(slot_item, /obj/item/reagent_containers/food/drinks/mug/comms))
+	if(istype(slot_item, /obj/item/reagent_containers/cup/glass/mug/comms))
 		return TRUE
 	return FALSE
 
@@ -287,7 +286,7 @@
 /mob/living/simple_animal/bot/secbot/griefsky/bullet_act(obj/projectile/P) //so uncivilized
 	retaliate(P.firer)
 	if((icon_state == spin_icon) && (prob(block_chance_ranged))) //only when the eswords are on
-		visible_message("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P] своим мечом!", projectile_message = TRUE)
+		visible_message("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P] своим мечом!")
 		playsound(loc, 'sound/weapons/blade1.ogg', 50, TRUE, 0)
 	else
 		..()

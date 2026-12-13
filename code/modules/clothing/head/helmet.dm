@@ -15,8 +15,8 @@
 	max_heat_protection_temperature = HELMET_MAX_TEMP_PROTECT
 	strip_delay = 60
 	dog_fashion = /datum/dog_fashion/head/helmet
-	pickup_sound = 'sound/items/handling/pickup/helmet_pickup.ogg'
-	drop_sound = 'sound/items/handling/drop/helmet_drop.ogg'
+	pickup_sound = 'sound/items/handling/helmet/helmet_pickup1.ogg'
+	drop_sound = 'sound/items/handling/helmet/helmet_drop1.ogg'
 	undyeable = TRUE
 	sprite_sheets = list(
 		SPECIES_VOX = 'icons/mob/clothing/species/vox/helmet.dmi',
@@ -29,6 +29,8 @@
 		SPECIES_STOK = 'icons/mob/clothing/species/monkey/head.dmi',
 		SPECIES_VULPKANIN = 'icons/mob/clothing/species/vulpkanin/helmet.dmi',
 	)
+	sound_vary = TRUE
+	equip_sound = 'sound/items/handling/helmet/helmet_equip1.ogg'
 
 /obj/item/clothing/head/helmet/ComponentInitialize()
 	. = ..()
@@ -70,7 +72,7 @@
 	desc = "A helmet with a built-in thermal scanning visor."
 	icon_state = "helmetthermals"
 	vision_flags = SEE_MOBS
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+	color_cutoffs = list(25, 8, 5)
 
 /obj/item/clothing/head/helmet/meson
 	name = "meson visor helmet"
@@ -99,7 +101,7 @@
 	desc = "A helmet with a built-in pair of night vision goggles."
 	icon_state = "helmetNVG"
 	see_in_dark = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE //don't render darkness while wearing these
+	color_cutoffs = list(10, 25, 10)
 
 /obj/item/clothing/head/helmet/alt
 	name = "bulletproof helmet"
@@ -152,6 +154,9 @@
 	item_flags = NONE
 	flags_inv = parent_type::flags_inv|HIDEMASK|HIDEHAIR|HIDENAME
 	dog_fashion = null
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 	sprite_sheets = list(
 		SPECIES_VULPKANIN = 'icons/mob/clothing/species/vulpkanin/helmet.dmi',
 	)
@@ -217,6 +222,9 @@
 	max_heat_protection_temperature = SPACE_HELM_MAX_TEMP_PROTECT
 	strip_delay = 80
 	dog_fashion = null
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 
 /obj/item/clothing/head/helmet/roman
 	name = "roman helmet"
@@ -228,6 +236,9 @@
 	item_state = "roman"
 	strip_delay = 100
 	dog_fashion = null
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 
 /obj/item/clothing/head/helmet/roman/fake
 	desc = "An ancient helmet made of plastic and leather."
@@ -256,6 +267,9 @@
 	toggle_cooldown = 20
 	toggle_sound = 'sound/items/zippoclose.ogg'
 	dog_fashion = null
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 
 /obj/item/clothing/head/helmet/gladiator/ComponentInitialize()
 	. = ..()
@@ -341,6 +355,9 @@
 	icon_state = "skull"
 	item_state = "skull"
 	strip_delay = 100
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 	sprite_sheets = list(
 		SPECIES_VULPKANIN = 'icons/mob/clothing/species/vulpkanin/helmet.dmi',
 		SPECIES_GREY = 'icons/mob/clothing/species/grey/helmet.dmi',
@@ -370,6 +387,9 @@
 	icon_state = "durathread"
 	item_state = "durathread"
 	armor = list(MELEE = 20, BULLET = 10, LASER = 30, ENERGY = 5, BOMB = 15, BIO = 0, FIRE = 40, ACID = 50)
+	pickup_sound = null
+	drop_sound = null
+	equip_sound = null
 
 /obj/item/clothing/head/helmet/ert
 	item_flags = NONE
@@ -465,7 +485,7 @@
 	desc = "Commonly used security headgear for the more theatrically inclined. Wear this in hostage situations to make everything worse."
 	icon_state = "streetjudge_helmet"
 	see_in_dark = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	sprite_sheets = list(
 		SPECIES_VOX = 'icons/mob/clothing/species/vox/helmet.dmi',
 		SPECIES_DRASK = 'icons/mob/clothing/species/drask/helmet.dmi',
@@ -509,7 +529,7 @@
 	sprite_sheets = list(
 		SPECIES_MONKEY = 'icons/mob/clothing/species/monkey/head.dmi',
 	)
-	species_restricted = list(SPECIES_HUMAN, SPECIES_SLIMEPERSON, SPECIES_SKELETON, SPECIES_NUCLEATION, SPECIES_MACHINEPERSON, SPECIES_DIONA, SPECIES_SHADOW_BASIC, SPECIES_MONKEY)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_SLIMEPERSON, SPECIES_SKELETON, SPECIES_NUCLEATION, SPECIES_MACHINEPERSON, SPECIES_DIONA, SPECIES_SHADOW_BASIC, SPECIES_MONKEY, SPECIES_SWINE)
 
 /obj/item/clothing/head/helmet/biker/Initialize(mapload)
 	. = ..()

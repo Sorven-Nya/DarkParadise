@@ -9,6 +9,7 @@
 #define CULT_TRAIT "cult"
 #define CLOCK_TRAIT "clockwork_cult"
 #define DEVIL_TRAIT "devil"
+#define ZOMBIE_TRAIT "zombie"
 #define INNATE_TRAIT "innate"
 #define EAR_DAMAGE "ear_damage"
 #define EYE_DAMAGE "eye_damage"
@@ -27,14 +28,14 @@
 // unique trait sources
 #define PULSEDEMON_TRAIT "pulse_demon"
 #define CHANGELING_TRAIT "changeling"
+#define SHADOWLING_TRAIT "shadowling"
 #define VAMPIRE_TRAIT "vampire"
 #define NINJA_TRAIT "space-ninja"
 #define REVENANT_TRAIT "revenant"
 /// (B)admins only.
 #define ADMIN_TRAIT "admin"
 
-#define CMAGGED "clown_emag"
-
+#define NO_HITSCAN_TURRET_TRAIT "no-hitscan-in-turret"
 #define ABSTRACT_ITEM_TRAIT "abstract-item"
 #define ABDUCTOR_VEST_TRAIT "abductor-vest"
 #define CYBORG_ITEM_TRAIT "cyborg-item"
@@ -57,6 +58,8 @@
 
 /// A trait given by any status effect
 #define STATUS_EFFECT_TRAIT "status-effect"
+
+#define CUFFED_ITEM_TRAIT "cuffed_item_trait"
 
 #define SPECIES_TRAIT "species_trait"
 
@@ -205,6 +208,12 @@
 /// Trait from mob/living/update_transform()
 #define UPDATE_TRANSFORM_TRAIT "update_transform"
 
+/// Heretic antagonist trait sources.
+#define HERETIC_TRAIT "heretic"
+#define HERETIC_ARENA_TRAIT "heretic_arena"
+#define HOLYWATER_TRAIT "holywater"
+#define HAND_REPLACEMENT_TRAIT "magic-hand"
+
 /// Trait acquired from being painted a certain color
 #define ATOM_COLOR_TRAIT "atom_color"
 
@@ -216,3 +225,10 @@
 
 /// Trait granted by lipstick
 #define LIPSTICK_TRAIT "lipstick_trait"
+
+#define TRAUMA_TRAIT "trauma"
+
+#define NETPOD_TRAIT "netpod"
+
+#define VIRTUAL_ENTITY_TRAIT "virtual_entity"
+

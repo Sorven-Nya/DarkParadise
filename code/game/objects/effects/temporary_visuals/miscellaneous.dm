@@ -524,7 +524,7 @@
 
 /obj/effect/temp_visual/thunderbolt/fancy
 
-/obj/effect/temp_visual/thunderbolt/fancy/Initialize(mapload, explosive = TRUE)
+/obj/effect/temp_visual/thunderbolt/fancy/Initialize(mapload, explosive = TRUE, hot_sparks = TRUE)
 	. = ..()
 	new /obj/effect/temp_visual/flash(src)
 	playsound(src, 'sound/effects/lightning_bolt.ogg', 60, TRUE)
@@ -535,4 +535,33 @@
 	if(explosive)
 		explosion(src, devastation_range = -1, heavy_impact_range = -1, light_impact_range = 1, flame_range = 2, silent = TRUE)
 
-	do_sparks(15, TRUE, src)
+	if(hot_sparks)
+		do_sparks(15, TRUE, src)
+	else
+		new /obj/effect/temp_visual/electricity(loc)
+
+/obj/effect/temp_visual/shadowling_phase
+	icon_state = "blank"
+	duration = 2 SECONDS
+
+/obj/effect/temp_visual/shadowling_phase/Initialize(mapload)
+	. = ..()
+	animate(src, alpha = 0, time = 2 SECONDS)
+
+/obj/effect/temp_visual/ai_pointer
+	duration = 4 SECONDS
+	randomdir = FALSE
+	icon = 'icons/mob/telegraphing/telegraph_holographic.dmi'
+	icon_state = "target_circle"
+
+/obj/effect/temp_visual/ai_sealant
+	duration = 10 SECONDS
+	randomdir = FALSE
+	icon = 'icons/mob/telegraphing/telegraph_holographic.dmi'
+	icon_state = "target_box"
+
+/obj/effect/temp_visual/rcd_effect
+	icon = 'icons/effects/effects_rcd.dmi'
+	icon_state = "rcd"
+	duration = 5 SECONDS
+	layer = ABOVE_ALL_MOB_LAYER

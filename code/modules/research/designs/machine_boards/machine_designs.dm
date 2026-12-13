@@ -66,6 +66,22 @@
 	build_path = /obj/item/circuitboard/power_turbine
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_ENGINEERING)
 
+/datum/design/civilian_bounty_pad
+	id = "civilian_bounty_pad"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_BLUESPACE = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/civilian_bounty_pad
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_TELEPORTATION)
+
+/datum/design/materials_market
+	id = "materials_market"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_MATERIALS = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/materials_market
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
 /datum/design/quantumpad
 	id = "quantumpad"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 4, RESEARCH_TREE_BLUESPACE = 4, RESEARCH_TREE_PLASMA = 3, RESEARCH_TREE_ENGINEERING = 4)
@@ -170,12 +186,28 @@
 	build_path = /obj/item/circuitboard/reagentgrinder
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_MEDICAL)
 
+/datum/design/radiation_scrubber
+	id = "radiation_scrubber"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3, RESEARCH_TREE_BIOTECH = 3, RESEARCH_TREE_ENGINEERING = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/radiation_scrubber
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MEDICAL)
+
 /datum/design/sleeper
 	id = "sleeper"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3, RESEARCH_TREE_BIOTECH = 2, RESEARCH_TREE_ENGINEERING = 3)
 	build_type = IMPRINTER
 	materials = list(MAT_GLASS = 1000)
 	build_path = /obj/item/circuitboard/sleeper
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MEDICAL)
+
+/datum/design/autodoc
+	id = "autodoc"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 6, RESEARCH_TREE_BIOTECH = 6, RESEARCH_TREE_ENGINEERING = 6)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/autodoc
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_MEDICAL)
 
 /datum/design/botanical_dispenser
@@ -185,6 +217,14 @@
 	materials = list(MAT_GLASS = 1000)
 	build_path = /obj/item/circuitboard/chem_dispenser/botanical
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_HYDROPONICS)
+
+/datum/design/bioprinter
+	id = "bioprinter"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3, RESEARCH_TREE_BIOTECH = 3, RESEARCH_TREE_MATERIALS = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/bioprinter
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MEDICAL)
 
 /datum/design/biogenerator
 	id = "biogenerator"
@@ -298,6 +338,22 @@
 	build_path = /obj/item/circuitboard/smartfridge
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
 
+/datum/design/smart_container
+	id = "smart_container"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_ENGINEERING = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/smart_container
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/logistics_interface
+	id = "logistics_interface"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 2, RESEARCH_TREE_ENGINEERING = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/logistics_interface
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
 /datum/design/monkey_recycler
 	id = "monkey_recycler"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 1)
@@ -394,6 +450,22 @@
 	build_path = /obj/item/circuitboard/arcade/slotmachine
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
 
+/datum/design/crash_machine
+	id = "arcadecrash"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/arcade/crash
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/wheel_machine
+	id = "arcadewheel"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/arcade/wheel
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
 /datum/design/orion_trail
 	id = "arcademachineonion"
 	req_tech = list(RESEARCH_TREE_PROGRAMMING = 1)
@@ -424,6 +496,46 @@
 	build_type = IMPRINTER
 	materials = list(MAT_GLASS=1000)
 	build_path = /obj/item/circuitboard/mining_equipment_vendor
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/quantum_server
+	id = "quantum_server"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 5, RESEARCH_TREE_BLUESPACE = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 2000)
+	build_path = /obj/item/circuitboard/machine/quantum_server
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/quantum_console
+	id = "quantum_console"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 4, RESEARCH_TREE_BLUESPACE = 2)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/quantum_console
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_COMPUTER)
+
+/datum/design/netpod
+	id = "netpod"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 4, RESEARCH_TREE_BIOTECH = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 2000)
+	build_path = /obj/item/circuitboard/machine/netpod
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/byteforge
+	id = "byteforge"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 4, RESEARCH_TREE_MATERIALS = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/machine/byteforge
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/bitrunner_orders
+	id = "bitrunner_orders"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000)
+	build_path = /obj/item/circuitboard/bitrunner_orders
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
 
 /datum/design/clawgame
@@ -603,3 +715,19 @@
 	materials = list(MAT_GLASS = 1000)
 	build_path = /obj/item/circuitboard/electrolyzer
 	category = list(CIRCUIT_IMPRINTER_CATEGORY_ENGINEERING)
+
+/datum/design/processing_node
+	id = "processing_node"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 5)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000, MAT_GOLD = 250)
+	build_path = /obj/item/circuitboard/processing_node
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)
+
+/datum/design/network_node
+	id = "network_node"
+	req_tech = list(RESEARCH_TREE_PROGRAMMING = 5)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 1000, MAT_GOLD = 250)
+	build_path = /obj/item/circuitboard/network_node
+	category = list(CIRCUIT_IMPRINTER_CATEGORY_MISC)

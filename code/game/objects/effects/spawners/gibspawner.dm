@@ -62,3 +62,6 @@
 	gibdirections = list(GLOB.alldirs, list()) //3 will go in any direction one will not move
 	return ..()
 
+/obj/effect/gibspawner/human/bodypartless
+	gibtypes = list(/obj/effect/decal/cleanable/blood/gibs, /obj/effect/decal/cleanable/blood/gibs/core, /obj/effect/decal/cleanable/blood/gibs, /obj/effect/decal/cleanable/blood/gibs/core, /obj/effect/decal/cleanable/blood/gibs, /obj/effect/decal/cleanable/blood/gibs/torso, /obj/effect/decal/cleanable/blood/gibs)
+	gibamounts = list(1, 1, 1, 1, 1, 1, 0)

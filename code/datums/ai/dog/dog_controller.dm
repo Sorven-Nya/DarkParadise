@@ -82,7 +82,7 @@
 
 	current_movement_target = thrown_thing
 	blackboard[BB_FETCH_TARGET] = thrown_thing
-	blackboard[BB_FETCH_DELIVER_TO] = throwing_datum.thrower
+	blackboard[BB_FETCH_DELIVER_TO] = throwing_datum.get_thrower()
 	queue_behavior(/datum/ai_behavior/fetch)
 
 /// Someone's interacting with us by hand, see if they're being nice or mean
@@ -176,7 +176,7 @@
 /datum/ai_controller/dog/proc/check_menu(mob/user)
 	if(!istype(user))
 		CRASH("A non-mob is trying to issue an order to [pawn].")
-	if(user.incapacitated() || !user.can_see(pawn, length = AI_DOG_VISION_RANGE))
+	if(user.incapacitated || !user.can_see(pawn, length = AI_DOG_VISION_RANGE))
 		return FALSE
 	return TRUE
 

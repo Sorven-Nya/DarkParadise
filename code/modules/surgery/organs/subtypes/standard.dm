@@ -7,6 +7,7 @@
 	desc = "Верхняя часть туловища."
 	gender = FEMALE
 	limb_zone = BODY_ZONE_CHEST
+	parent_zones = list(BODY_ZONE_PRECISE_GROIN)
 	icon_name = "torso"
 	max_damage = 100
 	min_broken_damage = 35
@@ -31,15 +32,15 @@
 	)
 
 /obj/item/organ/external/chest/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!is_robotic() || emp_proof || !tough) // Augmented chest suffocates the user on EMP.
+	if(!is_robotic() || !tough) // Augmented chest suffocates the user on EMP.
 		return
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			owner?.adjustStaminaLoss(20)
-		if(2)
+		if(EMP_LIGHT)
 			owner?.adjustStaminaLoss(10)
 	to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, вызывая сильное истощение!"))
 
@@ -74,6 +75,7 @@
 	gender = FEMALE
 	icon_name = "l_arm"
 	limb_zone = BODY_ZONE_L_ARM
+	parent_zones = list(BODY_ZONE_PRECISE_L_HAND)
 	max_damage = 50
 	max_bleeding_amount = 1
 	bleeding_mod = 0.8
@@ -125,10 +127,10 @@
 	owner.update_fractures_workspeed()
 
 /obj/item/organ/external/arm/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!owner || !is_robotic() || emp_proof || !tough) // Augmented arms and hands drop whatever they are holding on EMP.
+	if(!owner || !is_robotic() || !tough) // Augmented arms and hands drop whatever they are holding on EMP.
 		return
 	var/hand = (limb_zone == BODY_ZONE_L_ARM) ? owner.l_hand : owner.r_hand
 	if(hand && owner.can_unEquip(hand))
@@ -141,6 +143,7 @@
 	desc = "Правая рука."
 	icon_name = "r_arm"
 	limb_zone = BODY_ZONE_R_ARM
+	parent_zones = list(BODY_ZONE_PRECISE_R_HAND)
 	limb_body_flag = ARM_RIGHT
 	amputation_point = "правое плечо"
 	convertable_children = list(/obj/item/organ/external/hand/right)
@@ -161,6 +164,7 @@
 	gender = FEMALE
 	icon_name = "l_leg"
 	limb_zone = BODY_ZONE_L_LEG
+	parent_zones = list(BODY_ZONE_PRECISE_L_FOOT)
 	max_damage = 50
 	max_bleeding_amount = 1
 	bleeding_mod = 0.8
@@ -219,10 +223,10 @@
 	owner.update_fractures_fall()
 
 /obj/item/organ/external/leg/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!owner || !is_robotic() || emp_proof || !tough) // Augmented legs and feet make the user drop to the floor on EMP.
+	if(!owner || !is_robotic() || !tough) // Augmented legs and feet make the user drop to the floor on EMP.
 		return
 	if(owner.IsWeakened())
 		to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, не давая вам встать!"))
@@ -231,9 +235,9 @@
 		to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, заставляя вас упасть с ног!"))
 		owner.custom_emote(EMOTE_VISIBLE, "пада%(ет,ют)% на пол, %(его,её,его,их)% нога выходит из строя!")
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			owner.AdjustWeakened(8 SECONDS)
-		if(2)
+		if(EMP_LIGHT)
 			owner.AdjustWeakened(4 SECONDS)
 
 /obj/item/organ/external/leg/right
@@ -241,6 +245,7 @@
 	desc = "Правая нога."
 	icon_name = "r_leg"
 	limb_zone = BODY_ZONE_R_LEG
+	parent_zones = list(BODY_ZONE_PRECISE_R_FOOT)
 	limb_body_flag = LEG_RIGHT
 	icon_position = RIGHT
 	amputation_point = "правое бедро"
@@ -273,6 +278,7 @@
 	icon_position = LEFT
 	parent_organ_zone = BODY_ZONE_L_LEG
 	amputation_point = "левую лодыжку"
+	paralysis_trait = TRAIT_PARALYSIS_L_LEG
 
 /obj/item/organ/external/foot/get_ru_names()
 	return alist(
@@ -293,9 +299,10 @@
 	owner.update_fractures_fall()
 
 /obj/item/organ/external/foot/remove(mob/living/carbon/human/user, special = ORGAN_MANIPULATION_DEFAULT, ignore_children = FALSE)
+	var/was_usable = is_usable()
 	. = ..()
 	user.set_num_legs(user.num_legs - 1)
-	if(is_usable())
+	if(was_usable)
 		user.set_usable_legs(user.usable_legs - 1, special)
 	user.update_fractures_slowdown()
 	user.update_fractures_fall()
@@ -363,10 +370,10 @@
 		owner.set_usable_legs(owner.usable_legs + 1)
 
 /obj/item/organ/external/foot/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!owner || !is_robotic() || emp_proof || !tough) // Augmented legs and feet make the user drop to the floor on EMP.
+	if(!owner || !is_robotic() || !tough) // Augmented legs and feet make the user drop to the floor on EMP.
 		return
 	if(owner.IsWeakened())
 		to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, не давая вам встать!"))
@@ -375,9 +382,9 @@
 		to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, заставляя вас упасть!"))
 		owner.custom_emote(EMOTE_VISIBLE, "пада%(ет,ют)%, %(его,её,его,их)% ступня выходит из строя!")
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			owner.AdjustWeakened(8 SECONDS)
-		if(2)
+		if(EMP_LIGHT)
 			owner.AdjustWeakened(4 SECONDS)
 
 /obj/item/organ/external/foot/right
@@ -389,6 +396,7 @@
 	icon_position = RIGHT
 	parent_organ_zone = BODY_ZONE_R_LEG
 	amputation_point = "правую лодыжку"
+	paralysis_trait = TRAIT_PARALYSIS_R_LEG
 
 /obj/item/organ/external/foot/right/get_ru_names()
 	return alist(
@@ -417,6 +425,7 @@
 	parent_organ_zone = BODY_ZONE_L_ARM
 	amputation_point = "левое запястье"
 	can_grasp = TRUE
+	paralysis_trait = TRAIT_PARALYSIS_L_ARM
 
 /obj/item/organ/external/hand/get_ru_names()
 	return alist(
@@ -462,15 +471,20 @@
 	owner.set_num_hands(owner.num_hands + 1)
 	if(is_usable())
 		owner.set_usable_hands(owner.usable_hands + 1, special, limb_zone)
+	owner.update_worn_undersuit()
+	owner.update_worn_oversuit()
 
 /obj/item/organ/external/hand/remove(mob/living/carbon/human/user, special = ORGAN_MANIPULATION_DEFAULT, ignore_children = FALSE)
+	var/was_usable = is_usable()
 	. = ..()
 	user.set_num_hands(user.num_hands - 1)
-	if(is_usable())
+	if(was_usable)
 		user.set_usable_hands(user.usable_hands - 1, special, limb_zone)
 	if(special == ORGAN_MANIPULATION_DEFAULT)
 		user.drop_item_ground(user.gloves, force = TRUE)
 		user.drop_item_ground(limb_zone == BODY_ZONE_PRECISE_L_HAND ? user.l_hand : user.r_hand, force = TRUE)
+	user.update_worn_undersuit()
+	user.update_worn_oversuit()
 
 /obj/item/organ/external/hand/necrotize(silent = FALSE)
 	. = ..()
@@ -505,10 +519,10 @@
 		owner.set_usable_hands(owner.usable_hands + 1, hand_index = limb_zone)
 
 /obj/item/organ/external/hand/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!owner || !is_robotic() || emp_proof || !tough) // Augmented arms and hands drop whatever they are holding on EMP.
+	if(!owner || !is_robotic() || !tough) // Augmented arms and hands drop whatever they are holding on EMP.
 		return
 	var/hand = (limb_zone == BODY_ZONE_PRECISE_L_HAND) ? owner.l_hand : owner.r_hand
 	if(hand && owner.can_unEquip(hand))
@@ -524,8 +538,111 @@
 	limb_body_flag = HAND_RIGHT
 	parent_organ_zone = BODY_ZONE_R_ARM
 	amputation_point = "правое запястье"
+	paralysis_trait = TRAIT_PARALYSIS_R_ARM
 
 /obj/item/organ/external/hand/right/get_ru_names()
+	return alist(
+		NOMINATIVE = "правая кисть",
+		GENITIVE = "правой кисти",
+		DATIVE = "правой кисти",
+		ACCUSATIVE = "правую кисть",
+		INSTRUMENTAL = "правой кистью",
+		PREPOSITIONAL = "правой кисти",
+	)
+
+/obj/item/organ/external/hand/item
+	desc = "Место крепления предмета, пришитого вместо кисти."
+	cannot_break = TRUE
+	sterile = TRUE
+	max_bleeding_amount = 0
+	var/obj/item/attached_item
+
+/obj/item/organ/external/hand/item/Initialize(mapload, special = ORGAN_MANIPULATION_NOEFFECT, obj/item/attached_item)
+	. = ..()
+	src.attached_item = attached_item
+	if(!owner || !attached_item)
+		return INITIALIZE_HINT_QDEL
+	ADD_TRAIT(attached_item, TRAIT_NODROP, UID())
+	RegisterSignal(attached_item, COMSIG_QDELETING, PROC_REF(on_item_lost))
+	RegisterSignal(attached_item, COMSIG_MOVABLE_MOVED, PROC_REF(on_item_moved))
+	RegisterSignal(attached_item, COMSIG_ITEM_PRE_UNEQUIP, PROC_REF(on_item_unequipping))
+	RegisterSignal(owner, COMSIG_HUMAN_EQUIPPING_ITEM, PROC_REF(on_equipping_item))
+	RegisterSignal(owner, COMSIG_GET_ICON_RENDER_KEY_INFO, PROC_REF(get_icon_render_key_info))
+	RegisterSignal(owner, COMSIG_ATOM_EXAMINE, PROC_REF(on_owner_examine))
+	var/equipped = limb_zone == BODY_ZONE_PRECISE_L_HAND ? owner.put_in_l_hand(attached_item, force = TRUE) : owner.put_in_r_hand(attached_item, force = TRUE)
+	if(!equipped)
+		return INITIALIZE_HINT_QDEL
+
+/obj/item/organ/external/hand/item/Destroy()
+	. = ..()
+	attached_item = null
+	return .
+
+/obj/item/organ/external/hand/item/get_icon(skeletal)
+	mob_icon = icon('icons/mob/human.dmi', "blank")
+	icon = mob_icon
+	return mob_icon
+
+/obj/item/organ/external/hand/item/remove(mob/living/carbon/human/user, special = ORGAN_MANIPULATION_DEFAULT, ignore_children = FALSE)
+	if(!owner)
+		return
+	UnregisterSignal(owner, list(COMSIG_HUMAN_EQUIPPING_ITEM, COMSIG_GET_ICON_RENDER_KEY_INFO, COMSIG_ATOM_EXAMINE))
+	var/obj/item/removed_item = attached_item
+	if(removed_item)
+		UnregisterSignal(removed_item, list(COMSIG_QDELETING, COMSIG_MOVABLE_MOVED, COMSIG_ITEM_PRE_UNEQUIP))
+		REMOVE_TRAIT(removed_item, TRAIT_NODROP, UID())
+		attached_item = null
+	. = ..()
+	if(!QDELING(user))
+		user.recalculate_limbs_status()
+	if(!QDELETED(removed_item) && user.is_in_hands(removed_item))
+		user.drop_item_ground(removed_item, force = TRUE)
+	if(!QDELING(src))
+		QDEL_IN(src, 0)
+
+/obj/item/organ/external/hand/item/proc/on_item_unequipping(obj/item/source)
+	SIGNAL_HANDLER
+	if(!QDELING(source))
+		return COMPONENT_ITEM_BLOCK_UNEQUIP_FORCE
+
+/obj/item/organ/external/hand/item/proc/on_item_moved(obj/item/source)
+	SIGNAL_HANDLER
+	if(source.loc != owner)
+		on_item_lost(source)
+
+/obj/item/organ/external/hand/item/proc/on_item_lost(obj/item/source)
+	SIGNAL_HANDLER
+	if(!owner)
+		return
+	var/mob/living/carbon/human/previous_owner = owner
+	remove(previous_owner, ORGAN_MANIPULATION_NOEFFECT)
+	previous_owner.update_body()
+	previous_owner.updatehealth()
+	previous_owner.UpdateDamageIcon()
+
+/obj/item/organ/external/hand/item/proc/on_equipping_item(mob/living/carbon/human/source, obj/item/equip_target, slot)
+	SIGNAL_HANDLER
+	if(equip_target == attached_item)
+		return COMPONENT_BLOCK_EQUIP
+
+/obj/item/organ/external/hand/item/proc/get_icon_render_key_info(mob/living/carbon/human/source, list/info)
+	SIGNAL_HANDLER
+	info += "item_hand_[limb_zone]"
+
+/obj/item/organ/external/hand/item/proc/on_owner_examine(mob/living/carbon/human/source, mob/user, list/examine_list)
+	SIGNAL_HANDLER
+	examine_list += span_notice("Вместо [GLOB.body_zone[limb_zone][GENITIVE]] у [source] пришит предмет: [attached_item.declent_ru(NOMINATIVE)].")
+
+/obj/item/organ/external/hand/item/right
+	name = "right hand"
+	icon_name = "r_hand"
+	limb_zone = BODY_ZONE_PRECISE_R_HAND
+	limb_body_flag = HAND_RIGHT
+	parent_organ_zone = BODY_ZONE_R_ARM
+	amputation_point = "правое запястье"
+	paralysis_trait = TRAIT_PARALYSIS_R_ARM
+
+/obj/item/organ/external/hand/item/right/get_ru_names()
 	return alist(
 		NOMINATIVE = "правая кисть",
 		GENITIVE = "правой кисти",
@@ -540,6 +657,7 @@
 	desc = "Голова."
 	gender = FEMALE
 	limb_zone = BODY_ZONE_HEAD
+	parent_zones = list(BODY_ZONE_PRECISE_EYES, BODY_ZONE_PRECISE_MOUTH)
 	icon_name = "head"
 	max_damage = 75
 	min_broken_damage = 35
@@ -636,8 +754,8 @@
 			. += span_notice("Выглядит относительно целой, внутри что-то есть.")
 
 /obj/item/organ/external/head/proc/handle_alt_icon()
-	if(alt_head && GLOB.alt_heads_list[alt_head])
-		var/datum/sprite_accessory/alt_heads/alternate_head = GLOB.alt_heads_list[alt_head]
+	if(alt_head && SSaccessories.alt_heads_list[alt_head])
+		var/datum/sprite_accessory/alt_heads/alternate_head = SSaccessories.alt_heads_list[alt_head]
 		if(alternate_head.icon_state)
 			icon_name = alternate_head.icon_state
 		else //If alternate_head.icon_state doesn't exist, that means alternate_head is "None", so default icon_name back to "head".
@@ -656,15 +774,15 @@
 	new_dna?.write_head_attributes(src)
 
 /obj/item/organ/external/head/emp_act(severity)
-	if(emp_shielded(severity))
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
 		return
-	..()
-	if(!is_robotic() || emp_proof || !tough || !owner) // Augmented head confuses the user on EMP.
+	if(!is_robotic() || !tough || !owner) // Augmented head confuses the user on EMP.
 		return
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			owner.AdjustConfused(60 SECONDS)
-		if(2)
+		if(EMP_LIGHT)
 			owner.AdjustConfused(40 SECONDS)
 	to_chat(owner, span_userdanger("Ваша [declent_ru(NOMINATIVE)] выходит из строя, вызывая перегрузку управления!"))
 
@@ -686,6 +804,9 @@
 	var/list/m_styles = list("tail" = "None")
 	var/list/m_colours = list("tail" = "#000000")
 	s_col = "#000000"
+
+/obj/item/organ/external/tail/proc/get_healthdoll_state()
+	return dna?.species.tail
 
 /obj/item/organ/external/tail/get_ru_names()
 	return alist(
@@ -711,9 +832,9 @@
 
 /obj/item/organ/external/tail/sync_colour_to_human(mob/living/carbon/human/H)
 	..()
-	var/datum/sprite_accessory/tail_marking_style = GLOB.marking_styles_list[H.m_styles["tail"]]
-	if(body_accessory && (dna.species.name in body_accessory.allowed_species))
-		body_accessory = body_accessory
+	var/datum/sprite_accessory/tail_marking_style = SSaccessories.body_markings_list[H.m_styles["tail"]]
+	if(H.body_accessory && (dna.species.name in H.body_accessory.allowed_species))
+		body_accessory = H.body_accessory
 	if(body_accessory)
 		if(body_accessory.name in tail_marking_style.tails_allowed)
 			m_styles["tail"] = H.m_styles["tail"]

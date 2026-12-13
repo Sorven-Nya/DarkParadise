@@ -54,8 +54,10 @@
 	if(dna.species.has_organ[INTERNAL_ORGAN_BRAIN])
 		var/obj/item/organ/internal/brain/sponge = get_int_organ(/obj/item/organ/internal/brain)
 		if(sponge)
-			sponge.damage = clamp(round(sponge.damage + amount, DAMAGE_PRECISION), 0, 120)
-			if(sponge.damage >= 120 && stat != DEAD)
+			var/previous_damage = sponge.damage
+			sponge.damage = clamp(round(sponge.damage + amount, DAMAGE_PRECISION), 0, sponge.max_damage)
+			sponge.on_damage_changed(previous_damage)
+			if(sponge.damage >= sponge.max_damage && stat != DEAD)
 				visible_message(span_alert("<b>[DECLENT_RU_CAP(src, NOMINATIVE)]</b> обмяк[GEND_LA_LO_LI(src)], [GEND_HIS_HER(src)] выражение лица совершенно пустое."))
 				death()
 	if(updating_health)
@@ -69,8 +71,10 @@
 	if(dna.species.has_organ[INTERNAL_ORGAN_BRAIN])
 		var/obj/item/organ/internal/brain/sponge = get_int_organ(/obj/item/organ/internal/brain)
 		if(sponge)
-			sponge.damage = clamp(round(amount, DAMAGE_PRECISION), 0, 120)
-			if(sponge.damage >= 120 && stat != DEAD)
+			var/previous_damage = sponge.damage
+			sponge.damage = clamp(round(amount, DAMAGE_PRECISION), 0, sponge.max_damage)
+			sponge.on_damage_changed(previous_damage)
+			if(sponge.damage >= sponge.max_damage && stat != DEAD)
 				visible_message(span_alert("<b>[DECLENT_RU_CAP(src, NOMINATIVE)]</b> обмяк[GEND_LA_LO_LI(src)], [GEND_HIS_HER(src)] выражение лица совершенно пустое."))
 				death()
 	if(updating_health)
@@ -89,7 +93,7 @@
 	if(sponge)
 		return min(sponge.damage, maxHealth * 2)
 
-	if(ischangeling(src))
+	if(ischangeling(src) || HAS_TRAIT(src, TRAIT_I_WANT_BRAINS))
 		// if a changeling has no brain, they have no brain damage.
 		return 0
 
@@ -137,8 +141,10 @@
 
 	return 200
 
-/mob/living/carbon/human/proc/check_brain_for_complex_interactions()
+/mob/living/carbon/human/check_brain_for_complex_interactions()
 	if(getBrainLoss() >= 60 || prob(getBrainLoss()))
+		return FALSE
+	if(HAS_TRAIT(src, TRAIT_I_WANT_BRAINS))
 		return FALSE
 	var/datum/disease/virus/advance/A = locate(/datum/disease/virus/advance) in diseases
 	if(istype(A))

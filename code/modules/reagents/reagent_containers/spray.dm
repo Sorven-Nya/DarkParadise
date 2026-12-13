@@ -6,8 +6,9 @@
 	icon_state = "cleaner"
 	item_state = "cleaner"
 	belt_icon = "cleaner"
+	reagent_container_liquid_sound = SFX_DEFAULT_LIQUID_SLOSH
 	item_flags = NOBLUDGEON
-	container_type = OPENCONTAINER
+	container_type = OPENCONTAINER | NO_SPLASH
 	slot_flags = ITEM_SLOT_BELT
 	w_class = WEIGHT_CLASS_SMALL
 	throw_speed = 3
@@ -16,7 +17,7 @@
 	/// max spray distance mod
 	var/spray_maxrange_mod = 1
 	volume = 250
-	possible_transfer_amounts = null
+	has_variable_transfer_amount = FALSE
 	var/delay = CLICK_CD_RANGE * 2
 	var/spray_maxrange = 3 //what the sprayer will set spray_currentrange to in the attack_self.
 	var/spray_currentrange = 3 //the range of tiles the sprayer will reach when in fixed mode.
@@ -41,10 +42,7 @@
 	|| is_reagent_container(target) || istype(target, /obj/structure/sink) || istype(target, /obj/structure/janitorialcart) || istype(target, /obj/machinery/hydroponics))
 		return
 
-	if(istype(target, /obj/effect/proc_holder/spell))
-		return
-
-	if(istype(target, /obj/structure/reagent_dispensers) && get_dist(src, target) <= 1) //this block copypasted from reagent_containers/glass, for lack of a better solution
+	if(is_reagent_dispenser(target) && get_dist(src, target) <= 1) //this block copypasted from reagent_containers/glass, for lack of a better solution
 		if(!target.reagents.total_volume && target.reagents)
 			balloon_alert(user, "пусто!")
 			return
@@ -54,7 +52,7 @@
 			return
 
 		var/trans = target.reagents.trans_to(src, 50) //This is a static amount, otherwise, it'll take forever to fill.
-		to_chat(user, span_notice("Вы заполняете [declent_ru(ACCUSATIVE)] [trans] единиц[declension_ru(trans, "ей", "ами", "ами")] содержимого [target.declent_ru(GENITIVE)]."))
+		to_chat(user, span_notice("Вы заполняете [declent_ru(ACCUSATIVE)] [trans] единиц[DECL_YEJ_AMI_AMI(trans)] содержимого [target.declent_ru(GENITIVE)]."))
 		return
 
 	if(reagents.total_volume < amount_per_transfer_from_this)
@@ -73,12 +71,12 @@
 	if(reagents.chem_temp > 300 || reagents.chem_temp < 280)	//harmful temperature
 		attack_log_type = ATKLOG_MOST
 
-	if(length(reagents.reagent_list) == 1 && reagents.has_reagent("cleaner")) // Only create space cleaner logs if it's burning people from being too hot or cold
+	if(length(reagents.reagent_list) == 1 && reagents.has_reagent(/datum/reagent/space_cleaner)) // Only create space cleaner logs if it's burning people from being too hot or cold
 		if(attack_log_type == ATKLOG_ALMOSTALL)
 			return
 
 	//commonly used for griefing or just very annoying and dangerous
-	if(reagents.has_reagent("sacid") || reagents.has_reagent("facid") || reagents.has_reagent("lube"))
+	if(reagents.has_reagent(/datum/reagent/acid) || reagents.has_reagent(/datum/reagent/acid/facid) || reagents.has_reagent(/datum/reagent/lube))
 		attack_log_type = ATKLOG_FEW
 
 	add_attack_logs(user, target, "Used a spray bottle. Contents: [contents_log] - Temperature: [reagents.chem_temp]K", attack_log_type)
@@ -87,8 +85,7 @@
 /obj/item/reagent_containers/spray/proc/spray(mob/user, atom/target)
 	var/obj/effect/decal/chempuff/puff_decal = new /obj/effect/decal/chempuff(get_turf(src))
 	puff_decal.create_reagents(amount_per_transfer_from_this)
-	CALCULATE_SKILL_MOD(user, CLEANING_DISTANCE, cleaning_skill_mod)
-	var/spray_currentrange = close_clean_mode ? 1 : max(1, round(spray_maxrange_mod * cleaning_skill_mod, 1))
+	var/spray_currentrange = close_clean_mode ? 1 : max(1, round(spray_maxrange * spray_maxrange_mod, 1))
 	reagents.trans_to(puff_decal, amount_per_transfer_from_this, 1/spray_currentrange)
 	puff_decal.color = mix_color_from_reagents(puff_decal.reagents.reagent_list)
 	var/turf/target_turf = get_turf(target)
@@ -108,13 +105,13 @@
 /obj/item/reagent_containers/spray/examine(mob/user)
 	. = ..()
 	if(get_dist(user, src) && user == loc)
-		. += span_notice("Внутри остал[declension_ru(reagents.total_volume, "а", "о", "о")]сь примерно [round(reagents.total_volume)] единиц[declension_ru(reagents.total_volume, "а", "ы", "")] вещества.")
+		. += span_notice("Внутри остал[DECL_A_O_O(reagents.total_volume)]сь примерно [round(reagents.total_volume)] единиц[DECL_A_Y_0(reagents.total_volume)] вещества.")
 
 //space cleaner
 /obj/item/reagent_containers/spray/cleaner
 	name = "space cleaner"
 	desc = "Распылитель, заполненный непенящимся средством для очистки поверхностей. Произведено компанией \"BLAM!\"."
-	list_reagents = list("cleaner" = 250)
+	list_reagents = list(/datum/reagent/space_cleaner = 250)
 	amount_per_transfer_from_this = 10
 
 /obj/item/reagent_containers/spray/cleaner/get_ru_names()
@@ -244,8 +241,8 @@
 /obj/item/reagent_containers/spray/cleaner/safety/on_reagent_change()
 	for(var/filth in reagents.reagent_list)
 		var/datum/reagent/R = filth
-		if(R.id != "cleaner") //all chems other than space cleaner are filthy.
-			reagents.del_reagent(R.id)
+		if(R.type != /datum/reagent/space_cleaner) //all chems other than space cleaner are filthy.
+			reagents.del_reagent(R.type)
 			if(ismob(loc))
 				to_chat(loc, span_warning("[DECLENT_RU_CAP(src, NOMINATIVE)] определяет и удаляет недопустимое вещество."))
 			else
@@ -256,7 +253,7 @@
 	name = "spray tan"
 	volume = 50
 	desc = "Спрей-автозагар от бренда \"Gyaro\". Не попадите в глаза!"
-	list_reagents = list("spraytan" = 50)
+	list_reagents = list(/datum/reagent/spraytan = 50)
 
 /obj/item/reagent_containers/spray/spraytan/get_ru_names()
 	return alist(
@@ -279,7 +276,9 @@
 	belt_icon = "pepperspray"
 	volume = 40
 	spray_maxrange_mod = 2
-	list_reagents = list("condensedcapsaicin" = 40)
+	list_reagents = list(/datum/reagent/consumable/condensedcapsaicin = 40)
+	pickup_sound = 'sound/items/handling/pepper_spray/pepper_spray_pick_up.ogg'
+	drop_sound = 'sound/items/handling/pepper_spray/pepper_spray_drop.ogg'
 
 /obj/item/reagent_containers/spray/pepper/get_ru_names()
 	return alist(
@@ -300,7 +299,7 @@
 	item_state = "sunflower"
 	amount_per_transfer_from_this = 1
 	volume = 10
-	list_reagents = list("water" = 10)
+	list_reagents = list(/datum/reagent/water = 10)
 
 /obj/item/reagent_containers/spray/waterflower/get_ru_names()
 	return alist(
@@ -377,7 +376,7 @@
 
 /obj/item/reagent_containers/spray/chemsprayer/attack_self(mob/user)
 	amount_per_transfer_from_this = (amount_per_transfer_from_this == 10 ? 5 : 10)
-	to_chat(user, span_notice("Вы настраиваете объём распыления. Теперь вы будете распылять по [amount_per_transfer_from_this] единиц[declension_ru(amount_per_transfer_from_this, "е", "ы", "")] содержимого за раз."))
+	to_chat(user, span_notice("Вы настраиваете объём распыления. Теперь вы будете распылять по [amount_per_transfer_from_this] единиц[DECL_YE_Y_0(amount_per_transfer_from_this)] содержимого за раз."))
 
 // Plant-B-Gone
 /obj/item/reagent_containers/spray/plantbgone // -- Skie
@@ -387,7 +386,7 @@
 	icon_state = "plantbgone"
 	item_state = "plantbgone"
 	volume = 100
-	list_reagents = list("glyphosate" = 100)
+	list_reagents = list(/datum/reagent/glyphosate = 100)
 
 /obj/item/reagent_containers/spray/plantbgone/get_ru_names()
 	return alist(

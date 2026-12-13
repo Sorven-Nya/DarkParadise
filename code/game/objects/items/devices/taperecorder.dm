@@ -8,11 +8,13 @@
 	slot_flags = ITEM_SLOT_BELT
 	materials = list(MAT_METAL = 60, MAT_GLASS = 30)
 	force = 2
-	drop_sound = 'sound/items/handling/drop/taperecorder_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/taperecorder_pickup.ogg'
+	drop_sound = 'sound/items/handling/taperecorder_drop.ogg'
+	pickup_sound = 'sound/items/handling/taperecorder_pickup.ogg'
 	tts_seed = "Xenia"
 	/// If its currently recording.
 	var/recording = FALSE
+	/// Identifies the current recording loop if recording is restarted while a previous loop sleeps.
+	var/recording_session = 0
 	/// If its playing back auto via atom_say.
 	var/playing = FALSE
 	/// The amount of time between something said during playback.
@@ -27,6 +29,8 @@
 	var/datum/looping_sound/tape_recorder_hiss/soundloop
 	/// Sound or loud mode
 	var/silent_mode = FALSE
+	/// Whether the recorder uses its built-in microphone.
+	var/records_locally = TRUE
 
 /obj/item/taperecorder/empty
 	starts_with_tape = FALSE
@@ -37,7 +41,8 @@
 		mytape = new /obj/item/tape/random(src)
 		update_icon(UPDATE_ICON_STATE)
 	soundloop = new(src)
-	become_hearing_sensitive()
+	if(records_locally)
+		become_hearing_sensitive()
 
 /obj/item/taperecorder/Destroy()
 	QDEL_NULL(mytape)
@@ -135,7 +140,7 @@
 		SILENT_MODE = image(icon = silent_mode ? 'icons/obj/items.dmi' : 'icons/obj/device.dmi' , icon_state = silent_mode ? "earmuffs" : "megaphone")
 	)
 	var/choice = show_radial_menu(user, src, options, require_near = TRUE)
-	if(!choice || user.incapacitated())
+	if(!choice || user.incapacitated)
 		return CLICK_ACTION_BLOCKING
 	switch(choice)
 		if(PLAYBACK_TAPE)
@@ -188,6 +193,7 @@
 
 	if(mytape.used_capacity < mytape.max_capacity)
 		recording = TRUE
+		var/session = ++recording_session
 		recorder_say("Запись началась.")
 		update_sound()
 		update_icon(UPDATE_ICON_STATE)
@@ -202,13 +208,14 @@
 		var/used = mytape.used_capacity	//to stop runtimes when you eject the tape
 		var/max = mytape.max_capacity
 		for(used, used < max)
-			if(recording == FALSE)
-				break
+			if(!recording || session != recording_session)
+				return
 			mytape.used_capacity++
 			used++
 			mytape.remaining_capacity = mytape.max_capacity - mytape.used_capacity
 			sleep(1 SECONDS)
-		stop()
+		if(recording && session == recording_session)
+			stop()
 	else
 		recorder_say("Кассета заполнена.")
 		playsound(src, 'sound/items/taperecorder/taperecorder_stop.ogg', 50, FALSE)
@@ -280,12 +287,14 @@
 
 	stop(playback_override = TRUE)
 
-/obj/item/taperecorder/hear_talk(mob/living/M, list/message_pieces)
+/obj/item/taperecorder/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range)
 	. = ..()
-	var/msg = multilingual_to_message(message_pieces)
-	if(!mytape || !recording)
+	if(!records_locally || !mytape || !recording || !isliving(speaker))
 		return
 
+	record_speech(speaker, raw_message)
+
+/obj/item/taperecorder/proc/record_speech(mob/living/M, msg)
 	var/ending = copytext(msg, length(msg))
 	mytape.timestamp += mytape.used_capacity
 	var/datum/tape_piece/piece = new()
@@ -297,7 +306,7 @@
 
 	if(M.AmountStuttering())
 		piece.message_verb = "stammers"
-	else if(M.getBrainLoss() >= 60)
+	else if(!M.check_brain_for_complex_interactions())
 		piece.message_verb = "gibbers"
 	else if(ending == "?")
 		piece.message_verb = "asks"
@@ -306,7 +315,7 @@
 	mytape.storedinfo += piece
 
 /obj/item/taperecorder/hear_message(mob/living/M, msg)
-	if(mytape && recording)
+	if(records_locally && mytape && recording)
 		mytape.timestamp += mytape.used_capacity
 		var/datum/tape_piece/piece = new()
 		piece.time = mytape.used_capacity
@@ -365,8 +374,8 @@
 	w_class = WEIGHT_CLASS_TINY
 	materials = list(MAT_METAL = 20, MAT_GLASS = 5)
 	force = 1
-	drop_sound = 'sound/items/handling/drop/tape_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/tape_pickup.ogg'
+	drop_sound = 'sound/items/handling/tape_drop.ogg'
+	pickup_sound = 'sound/items/handling/tape_pickup.ogg'
 	var/max_capacity = 600
 	var/used_capacity = 0
 	var/remaining_capacity = 600
@@ -438,13 +447,10 @@
 		ruined = FALSE
 		update_icon(UPDATE_OVERLAYS)
 
-/obj/item/tape/verb/wipe()
-	set name = "Стереть плёнку"
-	set category = VERB_CATEGORY_OBJECT
-	set src in view(1)
+GAME_VERB_SRC(/obj/item/tape, wipe, view(1), "Стереть плёнку", VERB_CATEGORY_HIDDEN)
 
 	var/mob/living/carbon/user = usr
-	if(!istype(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!istype(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(ruined)
 		return

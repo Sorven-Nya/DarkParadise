@@ -7,7 +7,7 @@
 	id = "milk"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 25)
-	make_reagents = list("milk" = 10)
+	make_reagents = list(/datum/reagent/consumable/drink/milk = 10)
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/cream
@@ -15,7 +15,7 @@
 	id = "cream"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 25)
-	make_reagents = list("cream" = 10)
+	make_reagents = list(/datum/reagent/consumable/drink/milk/cream = 10)
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/sodiumchloride
@@ -23,7 +23,7 @@
 	id = "sodiumchloride"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 25)
-	make_reagents = list("sodiumchloride" = 10)
+	make_reagents = list(/datum/reagent/consumable/sodiumchloride = 10)
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/black_pepper
@@ -31,7 +31,7 @@
 	id = "black_pepper"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 25)
-	make_reagents = list("blackpepper" = 10)
+	make_reagents = list(/datum/reagent/consumable/blackpepper = 10)
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/milk_carton
@@ -39,7 +39,7 @@
 	id = "milk_carton"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/food/condiment/milk
+	build_path = /obj/item/reagent_containers/condiment/milk
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/cream_carton
@@ -47,7 +47,15 @@
 	id = "cream_carton"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/food/drinks/bottle/cream
+	build_path = /obj/item/reagent_containers/cup/glass/bottle/juice/cream
+	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
+
+/datum/design/kefir_carton
+	name = "Упаковка кефира"
+	id = "kefir_carton"
+	build_type = BIOGENERATOR
+	materials = list(MAT_BIOMASS = 50)
+	build_path = /obj/item/reagent_containers/cup/glass/bottle/juice/kefir
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
 /datum/design/salt_shaker
@@ -55,7 +63,7 @@
 	id = "salt_shaker"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/food/condiment/saltshaker
+	build_path = /obj/item/reagent_containers/condiment/saltshaker
 	make_reagents = list()
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
 
@@ -64,9 +72,10 @@
 	id = "pepper_mill"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/food/condiment/peppermill
+	build_path = /obj/item/reagent_containers/condiment/peppermill
 	make_reagents = list()
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_FOOD)
+
 /datum/design/monkey_cube
 	name = "Куб шимпанзе"
 	id = "mcube"
@@ -112,7 +121,7 @@
 	id = "ez_nut"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 10)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/ez
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/ez
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/l4z_nut
@@ -120,7 +129,7 @@
 	id = "l4z_nut"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 20)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/l4z
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/l4z
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/rh_nut
@@ -128,7 +137,7 @@
 	id = "rh_nut"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 25)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/rh
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/rh
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/weed_killer
@@ -136,7 +145,7 @@
 	id = "weed_killer"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/killer/weedkiller
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/killer/weedkiller
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/pest_spray
@@ -144,7 +153,7 @@
 	id = "pest_spray"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/killer/pestkiller
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/killer/pestkiller
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/botany_bottle
@@ -152,7 +161,7 @@
 	id = "botany_jug"
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 5)
-	build_path = /obj/item/reagent_containers/glass/bottle/nutrient/empty
+	build_path = /obj/item/reagent_containers/cup/bottle/nutrient/empty
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_CHEMICALS)
 
 /datum/design/cloth
@@ -193,6 +202,14 @@
 	build_type = BIOGENERATOR
 	materials = list(MAT_BIOMASS = 50)
 	build_path = /obj/item/storage/fancy/rollingpapers
+	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_ORGANIC)
+
+/datum/design/strange_seeds
+	name = "Странные семена"
+	id = "strange_seeds"
+	build_type = BIOGENERATOR
+	materials = list(MAT_BIOMASS = 5000)
+	build_path = /obj/item/seeds/random
 	category = list(PRINTER_CATEGORY_INITIAL, BIOGEN_ORGANIC)
 
 /datum/design/rice_hat

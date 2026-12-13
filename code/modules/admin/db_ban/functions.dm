@@ -69,7 +69,7 @@
 	var/ip
 
 	if(ismob(banned_mob) && banned_mob.ckey)
-		ckey = banned_mob.ckey
+		ckey = banned_mob.get_account_ckey()
 		if(banned_mob.client)
 			computerid = banned_mob.client.computer_id
 			ip = banned_mob.client.address
@@ -110,7 +110,7 @@
 	var/a_ip
 
 	if(src.owner && isclient(src.owner))
-		a_ckey = src.owner:ckey
+		a_ckey = src.owner:account_ckey
 		a_computerid = src.owner:computer_id
 		a_ip = src.owner:address
 
@@ -181,7 +181,7 @@
 		GLOB.discord_manager.send2discord_simple(DISCORD_WEBHOOK_ADMIN, "**\[Ban]** [a_ckey] applied a [bantype_str] on [ckey]")
 
 	if(kickbannedckey)
-		if(banned_mob?.client && banned_mob.client.ckey == banckey)
+		if(banned_mob?.client && banned_mob.client.account_ckey == ckey)
 			qdel(banned_mob.client)
 
 	if(isjobban)
@@ -294,7 +294,7 @@
 		qdel(query)
 		return
 
-	var/eckey = usr.ckey	//Editing admin ckey
+	var/eckey = usr.get_account_ckey()	//Editing admin ckey
 	var/pckey				//(banned) Player ckey
 	var/duration			//Old duration
 	var/reason				//Old reason
@@ -410,7 +410,7 @@
 	if(!src.owner || !isclient(src.owner))
 		return
 
-	var/unban_ckey = src.owner:ckey
+	var/unban_ckey = src.owner:account_ckey
 	var/unban_computerid = src.owner:computer_id
 	var/unban_ip = src.owner:address
 
@@ -447,6 +447,7 @@
 	output += "<td align='center'>"
 	output += "<form method='get' action='?src=[cached_UID]'><b>Add custom ban:</b> (ONLY use this if you can't ban through any other method)</b>"
 	output += "<input type='hidden' name='src' value='[cached_UID]'>"
+	output += "[HrefTokenFormField()]"
 	output += "<table width='100%'><tr>"
 	output += "<td width='50%' align='center'><b>Ban Type:</b><br><select name='dbbanaddtype'>"
 	output += "<option value=''>--</option>"
@@ -509,6 +510,7 @@
 	output += "<br><br><hr><br><br>"
 
 	output += "<form method='get' action='?src=[cached_UID]'><table width='100%'><tr><td colspan='2' align='center'><b>Search:</b>"
+	output += "[HrefTokenFormField()]"
 	output += "<input type='hidden' name='src' value='[cached_UID]'></td></tr>"
 	output += "<tr><td width='50%' align='center'><b>Ckey:</b><br><input type='text' name='dbsearchckey' value='[playerckey]'></td>"
 	output += "<td width='50%' align='center'><b>Admin ckey:</b><br><input type='text' name='dbsearchadmin' value='[adminckey]'></td></tr>"
@@ -640,7 +642,7 @@
 					if("PERMABAN")
 						typedesc = "<b>PERMABAN</b>"
 					if("TEMPBAN")
-						typedesc = "<b>TEMPBAN</b><br><font size='2'>([duration] minutes [(unbanned) ? "" : "(<a href=\"byond://?src=[UID()];dbbanedit=duration;dbbanid=[banid]\">Edit</a>))"]<br>Expires [expiration]</font>"
+						typedesc = "<b>TEMPBAN</b><br><font size='2'>([duration] minutes [(unbanned) ? "" : "(<a href=\"byond://?src=[UID()];[HrefToken()];dbbanedit=duration;dbbanid=[banid]\">Edit</a>))"]<br>Expires [expiration]</font>"
 					if("JOB_PERMABAN")
 						typedesc = "<b>JOBBAN</b><br><font size='2'>([job])"
 					if("JOB_TEMPBAN")
@@ -650,21 +652,21 @@
 					if("ADMIN_PERMABAN")
 						typedesc = "<b>ADMIN PERMABAN</b>"
 					if("ADMIN_TEMPBAN")
-						typedesc = "<b>ADMIN TEMPBAN</b><br><font size='2'>([duration] minutes [(unbanned) ? "" : "(<a href=\"byond://?src=[cached_UID];dbbanedit=duration;dbbanid=[banid]\">Edit</a>))"]<br>Expires<br>[expiration]</font>"
+						typedesc = "<b>ADMIN TEMPBAN</b><br><font size='2'>([duration] minutes [(unbanned) ? "" : "(<a href=\"byond://?src=[cached_UID];[HrefToken()];dbbanedit=duration;dbbanid=[banid]\">Edit</a>))"]<br>Expires<br>[expiration]</font>"
 
 				output += "<tr bgcolor='[dcolor]'>"
 				output += "<td align='center'>[typedesc]</td>"
 				output += "<td align='center'><b>[ckey]</b></td>"
 				output += "<td align='center'>[bantime]</td>"
 				output += "<td align='center'><b>[ackey]</b></td>"
-				output += "<td align='center'>[(unbanned) ? "" : "<b><a href=\"byond://?src=[cached_UID];dbbanedit=unban;dbbanid=[banid]\">Unban</a></b>"]</td>"
+				output += "<td align='center'>[(unbanned) ? "" : "<b><a href=\"byond://?src=[cached_UID];[HrefToken()];dbbanedit=unban;dbbanid=[banid]\">Unban</a></b>"]</td>"
 				output += "</tr>"
 				output += "<tr bgcolor='[dcolor]'>"
 				output += "<td align='center' colspan='2' bgcolor=''><b>IP:</b> [ip]</td>"
 				output += "<td align='center' colspan='3' bgcolor=''><b>CID:</b> [cid]</td>"
 				output += "</tr>"
 				output += "<tr bgcolor='[lcolor]'>"
-				output += "<td align='center' colspan='5'><b>Reason: [(unbanned) ? "" : "(<a href=\"byond://?src=[cached_UID];dbbanedit=reason;dbbanid=[banid]\">Edit</a>)"]</b> <cite>\"[reason]\"</cite></td>"
+				output += "<td align='center' colspan='5'><b>Reason: [(unbanned) ? "" : "(<a href=\"byond://?src=[cached_UID];[HrefToken()];dbbanedit=reason;dbbanid=[banid]\">Edit</a>)"]</b> <cite>\"[reason]\"</cite></td>"
 				output += "</tr>"
 				if(edits)
 					output += "<tr bgcolor='[dcolor]'>"

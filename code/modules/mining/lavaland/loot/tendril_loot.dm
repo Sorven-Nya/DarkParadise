@@ -88,7 +88,7 @@
 	add_fingerprint(user)
 	if(!bag)
 		return
-	if(loc != user || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(loc != user || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		if(user.s_active == bag)
 			user.s_active.close(user)
 		return
@@ -144,23 +144,23 @@
 		return
 
 	to_chat(user, "Вы упоённо пролистываете страницы книги, впитывая в себя знания всех существующих языков во Вселенной. К сожалению, [declent_ru(NOMINATIVE)] не выдерживает такого напора и рассыпается в прах. Ой...")
-	user.grant_all_babel_languages()
+	user.grant_all_babel_languages(source = LANGUAGE_BABEL)
 	new /obj/effect/decal/cleanable/ash(get_turf(user))
 	user.temporarily_remove_item_from_inventory(src)
 	qdel(src)
 
 //Potion of Flight: as we do not have the "Angel" species this currently does not work.
 
-/obj/item/reagent_containers/glass/bottle/potion
+/obj/item/reagent_containers/cup/bottle/potion
 	icon = 'icons/obj/lavaland/artefacts.dmi'
 	icon_state = "potionflask"
 
-/obj/item/reagent_containers/glass/bottle/potion/flight
+/obj/item/reagent_containers/cup/bottle/potion/flight
 	name = "strange elixir"
 	desc = "Флакон с едва ли не святой аурой, исходящей от него. Вы пытаетесь прочитать надпись на бутылке, но текст неразборчив."
-	list_reagents = list("flightpotion" = 5)
+	list_reagents = list(/datum/reagent/flightpotion = 5)
 
-/obj/item/reagent_containers/glass/bottle/potion/flight/get_ru_names()
+/obj/item/reagent_containers/cup/bottle/potion/flight/get_ru_names()
 	return alist(
 		NOMINATIVE = "странный эликсир",
 		GENITIVE = "странного эликсира",
@@ -170,7 +170,7 @@
 		PREPOSITIONAL = "странном эликсире",
 	)
 
-/obj/item/reagent_containers/glass/bottle/potion/update_icon_state()
+/obj/item/reagent_containers/cup/bottle/potion/update_icon_state()
 	if(reagents.total_volume)
 		icon_state = "potionflask"
 	else
@@ -256,7 +256,7 @@
 	light_range = 7
 	var/obj/effect/wisp/wisp
 	var/sight_flags = SEE_MOBS
-	var/lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+	var/lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 	light_system = OVERLAY_LIGHT
 	light_on = FALSE
 
@@ -336,8 +336,8 @@
 
 /obj/item/wisp_lantern/proc/update_user_sight(mob/user)
 	user.add_sight(sight_flags)
-	if(!isnull(lighting_alpha))
-		user.lighting_alpha = min(user.lighting_alpha, lighting_alpha)
+	if(!isnull(lighting_cutoff))
+		user.lighting_cutoff = max(user.lighting_cutoff, lighting_cutoff)
 
 /obj/effect/wisp
 	name = "friendly wisp"
@@ -467,6 +467,10 @@
 		INSTRUMENTAL = "талисманом бессмертия",
 		PREPOSITIONAL = "талисмане бессмертия",
 	)
+
+/obj/item/immortality_talisman/ComponentInitialize()
+	. = ..()
+	AddComponent(/datum/component/anti_magic, ALL_MAGIC_RESISTANCE)
 
 /datum/action/item_action/immortality
 	name = "Бессмертие"

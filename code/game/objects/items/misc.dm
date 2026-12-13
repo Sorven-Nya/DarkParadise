@@ -59,21 +59,21 @@
 
 /obj/item/syndicate_reverse_card/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "the attack", final_block_chance = 0, damage = 0, attack_type = ITEM_ATTACK)
 	if(attack_type != PROJECTILE_ATTACK)
-		return HIT_RESULT_FAILED //this means the attack goes through
+		return FALSE //this means the attack goes through
 	if(isprojectile(hitby))
 		var/obj/projectile/P = hitby
 		if(P?.firer && P.firer_source_atom && (P.firer != P.firer_source_atom)) //if the projectile comes from YOU, like your spit or some shit, you can't steal that bro. Also protects mechs
 			if(iscarbon(P.firer)) //You can't switcharoo with turrets or simplemobs, or borgs
 				return switcharoo(P.firer, owner, P.firer_source_atom)
-	return HIT_RESULT_FAILED
+	return FALSE
 
 /obj/item/syndicate_reverse_card/proc/switcharoo(mob/firer, mob/user, obj/item/gun/target_gun) //this proc teleports the target_gun out of the firer's hands and into the user's. The firer gets the card.
 	if(!user.drop_item_ground(src)) //firstly, check for ani-drop on card owner
-		return HIT_RESULT_FAILED
+		return FALSE
 
 	if(!firer.drop_item_ground(target_gun)) //then, check for anti-drop on gun owner. Don't do it in the same proc
 		user.put_in_hands(src)
-		return HIT_RESULT_FAILED
+		return FALSE
 	//first, the sparks!
 	do_sparks(12, TRUE, user)
 	//next, we move the gun to the user and the card to the firer
@@ -83,7 +83,7 @@
 	firer.put_in_hands(src)
 	used = TRUE
 	update_appearance(UPDATE_NAME|UPDATE_ICON_STATE)
-	return HIT_RESULT_SUCCESS
+	return TRUE
 
 
 /obj/item/ecig
@@ -97,7 +97,7 @@
 	custom_price = PAYCHECK_CREW
 	var/amount_left = 600
 	var/applying = FALSE
-	var/list/reagent = list("nicotine")
+	var/list/reagent = list(/datum/reagent/nicotine)
 
 /obj/item/ecig/get_ru_names()
 	return alist(
@@ -109,17 +109,14 @@
 		PREPOSITIONAL = "электронной сигарете"
 	)
 
-/obj/item/ecig/emag_act(mob/user)
-	if(emagged)
-		return
-
-	add_attack_logs(user, src, "emagged")
-	emagged = TRUE
-
-	if(!user)
-		return
-
-	balloon_alert(user, "протоколы безопасности взломаны")
+/obj/item/ecig/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	if(user)
+		balloon_alert(user, "протоколы безопасности взломаны")
+	return TRUE
 
 /obj/item/ecig/examine(mob/user)
 	. = ..()
@@ -200,7 +197,7 @@
 	if(cycle_count >= AWARD_THRESHOLD)
 		user.client?.give_award(/datum/award/achievement/misc/deep_draw, user)
 
-	if(emagged && cycle_count >= SAFE_THRESHOLD)
+	if((obj_flags & EMAGGED) && cycle_count >= SAFE_THRESHOLD)
 		applying = FALSE
 		to_chat(user, span_warning("[DECLENT_RU_CAP(src, NOMINATIVE)] становится обжигающе горячей!"))
 		addtimer(CALLBACK(src, PROC_REF(perform_sparks)), 15)
@@ -243,7 +240,7 @@
 	desc = "Гладкий никотиновый испаритель в подозрительном красном корпусе. Выдаёт плотное облако пара с лёгким химическим оттенком."
 	icon_state = "ecig_syndi"
 	item_state = "ecig_syndi"
-	reagent = list("nicotine", "syndiezine")
+	reagent = list(/datum/reagent/nicotine, /datum/reagent/medicine/syndiezine)
 
 /obj/item/ecig/syndi/get_ru_names()
 	return alist(

@@ -1,18 +1,24 @@
 /datum/species/tajaran
 	name = SPECIES_TAJARAN
 	name_plural = "Tajaran"
+	ru_genitive = "таярана"
 	icobase = 'icons/mob/human_races/r_tajaran.dmi'
 	deform = 'icons/mob/human_races/r_def_tajaran.dmi'
-	language = LANGUAGE_TAJARAN
+	species_language_holder = /datum/language_holder/tajaran
 	tail = "tajtail"
 	skinned_type = /obj/item/stack/sheet/fur
 	unarmed_type = /datum/unarmed_attack/claws
 
-	blurb = "The Tajaran race is a species of feline-like bipeds hailing from the planet of Ahdomai in the \
-	S'randarr system. They have been brought up into the space age by the Humans and Skrell, and have been \
-	influenced heavily by their long history of Slavemaster rule. They have a structured, clan-influenced way \
-	of family and politics. They prefer colder environments, and speak a variety of languages, mostly Siik'Maas, \
-	using unique inflections their mouths form."
+	blurb = "Таяраны — гуманоиды, похожие на земных кошачьих, с планеты Адомай. Они отлично видят в темноте, дерутся \
+	когтями и легко переносят холод, но плохо выносят жару и терпеть не могут воду.<br/><br/>Адомай — планета с \
+	разнообразным климатом и скудными запасами воды, одна из двух землеподобных планет у пары звёзд С’рандарр и \
+	Месса. Сотни лет таяраны были рабами технологически развитых пришельцев, которых они называют Рабовладельцами, \
+	и добывали для них ресурсы в многочисленных шахтах.<br/><br/>Освободившись в войне за свободу, таяраны вышли в \
+	космос при поддержке людей и скреллов. Их общество держится на кланах и великих домах, каждый из которых взял \
+	на себя свою роль во внутренней и внешней политике. Долгое время почти все таяраны были неграмотны, поэтому \
+	историю и чувства они передавали в песнях, и музыка до сих пор занимает важное место в их \
+	культуре.<br/><br/>Говорят таяраны на сик’таире, с характерным раскатистым «р». Живут они недолго — в среднем \
+	около 46 лет."
 
 	cold_level_1 = 240
 	cold_level_2 = 180
@@ -92,37 +98,17 @@
 		"r" = list("rr", "rrr", "rrrr"),
 		"р" = list("рр", "ррр", "рррр"),
 	)
-	autohiss_exempt = list("Сик'таир")
+	autohiss_exempt = list(/datum/language/tajaran)
 
-	max_select_skills = list(
-		/datum/skill/general/cooking = 1,
-		/datum/skill/medical/surgery = 1,
-	)
 
 /datum/species/tajaran/handle_death(gibbed, mob/living/carbon/human/H)
 	H.stop_tail_wagging()
 
 /datum/species/tajaran/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "moonlin")
-		H.reagents.add_reagent("psilocybin",(0.5))
+	if(R.type == /datum/reagent/moonlin)
+		H.reagents.add_reagent(/datum/reagent/psilocybin, 0.5)
 		return TRUE
 	return ..()
-
-/datum/species/tajaran/on_species_gain(mob/living/carbon/human/H)
-	. = ..()
-	add_verb(H, /mob/living/carbon/human/proc/emote_wag)
-	add_verb(H, /mob/living/carbon/human/proc/emote_swag)
-	add_verb(H, /mob/living/carbon/human/proc/emote_purr)
-	add_verb(H, /mob/living/carbon/human/proc/emote_purrl)
-	add_verb(H, /mob/living/carbon/human/proc/emote_hiss_tajaran)
-
-/datum/species/tajaran/on_species_loss(mob/living/carbon/human/H)
-	. = ..()
-	remove_verb(H, /mob/living/carbon/human/proc/emote_wag)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_swag)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_purr)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_purrl)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_hiss_tajaran)
 
 /datum/species/tajaran/compressor_grind(location)
 	new /obj/item/reagent_containers/food/snacks/tajaroni(location)

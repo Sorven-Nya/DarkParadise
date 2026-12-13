@@ -1,9 +1,10 @@
 /datum/job/head_of_staff/chief_engineer
+	bounty_types = CIV_JOB_ENG
 	title = JOB_TITLE_CHIEF_ENGINEER
 	flag = JOB_FLAG_CHIEF
 	department_flag = JOBCAT_ENGSEC
 	department = STATION_DEPARTMENT_ENGINEERING
-	is_engineering = 1
+	departments_bitflags = DEPARTMENT_BITFLAG_ENGINEERING
 	selection_color = "#ffba4c"
 	access = list(
 		ACCESS_ENGINE, ACCESS_ENGINE_EQUIP, ACCESS_TECH_STORAGE, ACCESS_MAINT_TUNNELS,
@@ -20,17 +21,6 @@
 	exp_type = EXP_TYPE_ENGINEERING
 	outfit = /datum/outfit/job/chief_engineer
 	liver_traits = list(TRAIT_ENGINEER_METABOLISM)
-	skill_levels = list(
-		/datum/skill/engineering/building = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/engineering/construction = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/engineering/electrician = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/engineering/atmos = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/combat/accuracy = SKILL_LEVEL_BEGINNER,
-		/datum/skill/combat/guns = SKILL_LEVEL_BEGINNER,
-		/datum/skill/combat/melee = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mech_drive = SKILL_LEVEL_BASIC,
-		/datum/skill/general/mod_use = SKILL_LEVEL_ADVANCED,
-	)
 
 /datum/outfit/job/chief_engineer
 	name = JOB_TITLE_RU_CHIEF_ENGINEER
@@ -60,7 +50,7 @@
 	abstract_type = /datum/job/engineering
 	department = STATION_DEPARTMENT_ENGINEERING
 	department_flag = JOBCAT_ENGSEC
-	is_engineering = 1
+	departments_bitflags = DEPARTMENT_BITFLAG_ENGINEERING
 	supervisors = "Главным инженером"
 	department_head = list(JOB_TITLE_CHIEF_ENGINEER)
 	selection_color = "#ffeaca"
@@ -71,6 +61,7 @@
 	liver_traits = list(TRAIT_ENGINEER_METABOLISM)
 
 /datum/job/engineering/engineer
+	bounty_types = CIV_JOB_ENG
 	title = JOB_TITLE_ENGINEER
 	flag = JOB_FLAG_ENGINEER
 	total_positions = 5
@@ -83,16 +74,6 @@
 		ALT_JOB_TITLE_RU_ELECTRICIAN,
 	)
 	outfit = /datum/outfit/job/engineer
-	skill_levels = list(
-		/datum/skill/engineering/building = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/engineering/construction = SKILL_LEVEL_ADVANCED,
-		/datum/skill/engineering/electrician = SKILL_LEVEL_ADVANCED,
-		/datum/skill/engineering/atmos = SKILL_LEVEL_BASIC,
-		/datum/skill/general/mech_drive = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mod_use = SKILL_LEVEL_BASIC,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/engineer
 	name = JOB_TITLE_RU_ENGINEER
@@ -116,6 +97,7 @@
 	implant_variant = /obj/item/organ/internal/cyberimp/eyes/meson
 
 /datum/job/engineering/atmos
+	bounty_types = CIV_JOB_ATMOS
 	title = JOB_TITLE_ATMOSTECH
 	flag = JOB_FLAG_ATMOSTECH
 	total_positions = 3
@@ -126,17 +108,6 @@
 		ALT_JOB_TITLE_RU_LIFE_SUPPORT_SPECIALIST,
 	)
 	outfit = /datum/outfit/job/atmos
-	skill_levels = list(
-		//engineering
-		/datum/skill/engineering/building = SKILL_LEVEL_ADVANCED,
-		/datum/skill/engineering/construction = SKILL_LEVEL_BASIC,
-		/datum/skill/engineering/electrician = SKILL_LEVEL_BASIC,
-		/datum/skill/engineering/atmos = SKILL_LEVEL_PROFESSIONAL,
-		/datum/skill/general/mech_drive = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mod_use = SKILL_LEVEL_BASIC,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/atmos
 	name = JOB_TITLE_RU_ATMOSTECH
@@ -169,15 +140,6 @@
 	is_novice = TRUE
 	outfit = /datum/outfit/job/engineer/trainee
 	paycheck = PAYCHECK_LOWER
-	skill_levels = list(
-		/datum/skill/engineering/building = SKILL_LEVEL_BEGINNER,
-		/datum/skill/engineering/construction = SKILL_LEVEL_BEGINNER,
-		/datum/skill/engineering/electrician = SKILL_LEVEL_BEGINNER,
-		/datum/skill/engineering/atmos = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-	)
 
 /datum/outfit/job/engineer/trainee
 	name = JOB_TITLE_RU_ENGINEER_TRAINEE

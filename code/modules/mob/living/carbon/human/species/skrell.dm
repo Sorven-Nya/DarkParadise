@@ -1,16 +1,23 @@
 /datum/species/skrell
 	name = SPECIES_SKRELL
 	name_plural = "Skrell"
+	ru_genitive = "скрелла"
 	icobase = 'icons/mob/human_races/r_skrell.dmi'
 	deform = 'icons/mob/human_races/r_def_skrell.dmi'
-	language = LANGUAGE_SKRELL
+	fit_profile = /datum/species_fit/skrell
+	species_language_holder = /datum/language_holder/skrell
 	primitive_form = /datum/species/monkey/skrell
 
-	blurb = "An amphibious species, Skrell come from the star system known as Qerr'Vallis, which translates to 'Star of \
-	the royals' or 'Light of the Crown'.<br/><br/>Skrell are a highly advanced and logical race who live under the rule \
-	of the Qerr'Katish, a caste within their society which keeps the empire of the Skrell running smoothly. Skrell are \
-	herbivores on the whole and tend to be co-operative with the other species of the galaxy, although they rarely reveal \
-	the secrets of their empire to their allies."
+	blurb = "Скреллы — растительноядные амфибии со склизкой кожей и тремя хвостообразными придатками на голове. Они \
+	устойчивы к токсинам, дышат под водой и не полнеют, но плохо переносят жару, а алкоголь для них крайне \
+	опасен.<br/><br/>Родина скреллов — планета Кверрбалак в системе Кверр’Валис, что переводится как «Свет \
+	короны». Скреллы создали Империю Квэррин — федеративную выборную монархию с двумя правящими монархами, где \
+	общество разделено на касты: от направляющей Кверр-Кэтиш до касты воителей Раскинта-Кэтиш.<br/><br/>В \
+	галактике скреллы известны профессионализмом, любознательностью и выдающимися дипломатическими способностями. \
+	Главный союзник Империи — Транс-Солнечная Федерация: их связывают тесные экономические и военные отношения, а \
+	культуры двух видов сильно повлияли друг на друга. И всё же своими секретами Империя неохотно делится даже с \
+	союзниками.<br/><br/>Живут скреллы долго — от 80 до 500 лет. Между собой они говорят на скреллианском языке, \
+	мелодичном и почти недоступном для чужого горла."
 
 	tox_mod = 0.75
 	bonefragility = 0.8
@@ -87,50 +94,8 @@
 		JOB_MIN_AGE_COMMAND = 25,
 	)
 
-/datum/species/skrell/on_species_gain(mob/living/carbon/human/H)
-	. = ..()
-	add_verb(H, list(
-		/mob/living/carbon/human/proc/emote_warble,
-		/mob/living/carbon/human/proc/emote_sad_trill,
-		/mob/living/carbon/human/proc/emote_joyfull_trill,
-		/mob/living/carbon/human/proc/emote_croaking,
-		/mob/living/carbon/human/proc/emote_discontent,
-		/mob/living/carbon/human/proc/emote_relax,
-		/mob/living/carbon/human/proc/emote_excitement,
-		/mob/living/carbon/human/proc/emote_confusion,
-		/mob/living/carbon/human/proc/emote_understand))
-	remove_verb(H, list(
-		/mob/living/carbon/human/verb/emote_grin,
-		/mob/living/carbon/human/verb/emote_wink,
-		/mob/living/carbon/human/verb/emote_eyebrow,
-		/mob/living/carbon/human/verb/emote_glare,
-		/mob/living/carbon/human/verb/emote_chuckle,
-		/mob/living/carbon/human/verb/emote_frown,
-		/mob/living/carbon/human/verb/emote_snuffle))
-
 /datum/species/skrell/gain_muscles(mob/living/target, datum/strength_level/default, max_level, can_become_stronger)
 	..(target, target.gender == FEMALE ? default.prev_level : default, max_level, can_become_stronger)
-
-/datum/species/skrell/on_species_loss(mob/living/carbon/human/H)
-	. = ..()
-	remove_verb(H, list(
-		/mob/living/carbon/human/proc/emote_warble,
-		/mob/living/carbon/human/proc/emote_sad_trill,
-		/mob/living/carbon/human/proc/emote_joyfull_trill,
-		/mob/living/carbon/human/proc/emote_croaking,
-		/mob/living/carbon/human/proc/emote_discontent,
-		/mob/living/carbon/human/proc/emote_relax,
-		/mob/living/carbon/human/proc/emote_excitement,
-		/mob/living/carbon/human/proc/emote_confusion,
-		/mob/living/carbon/human/proc/emote_understand))
-	add_verb(H, list(
-		/mob/living/carbon/human/verb/emote_grin,
-		/mob/living/carbon/human/verb/emote_wink,
-		/mob/living/carbon/human/verb/emote_eyebrow,
-		/mob/living/carbon/human/verb/emote_glare,
-		/mob/living/carbon/human/verb/emote_chuckle,
-		/mob/living/carbon/human/verb/emote_frown,
-		/mob/living/carbon/human/verb/emote_snuffle))
 
 /datum/species/skrell/water_act(mob/living/carbon/human/M, volume, temperature, source, method)
 	. = ..()
@@ -144,7 +109,7 @@
 			M.updatehealth()
 
 /datum/species/skrell/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "water")
+	if(R.type == /datum/reagent/water)
 		var/update = NONE
 		if(H.getFireLoss() < 25 && H.getBruteLoss() < 25)
 			update |= H.heal_overall_damage(1, 1, updating_health = FALSE)

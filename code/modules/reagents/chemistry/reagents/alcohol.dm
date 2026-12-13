@@ -13,6 +13,10 @@
 	var/dizzy_adj = 6 SECONDS
 	var/alcohol_perc = 1 //percentage of ethanol in a beverage 0.0 - 1.0
 	taste_description = "жидкого огня"
+	chemfiresupp = TRUE
+	burncolor = "#6897f7"
+	burncolormod = 2
+	properties = list(PROPERTY_FUELING = 3, PROPERTY_OXIDIZING = 3, PROPERTY_FLOWING = 2)
 
 /datum/reagent/consumable/ethanol/New()
 	addict_supertype = /datum/reagent/consumable/ethanol
@@ -53,6 +57,17 @@
 	drink_name = "стакан пива"
 	drink_desc = "Освежающая пинта пива."
 	taste_description = "пива"
+
+/datum/reagent/consumable/ethanol/rice_beer
+	name = "Рисовое пиво"
+	id = "rice_beer"
+	description = "Лёгкое рисовое лагерное пиво, популярное на Марсе. По Закону о чистоте пива 1516 года считается преступлением против баварцев."
+	color = "#664300"
+	alcohol_perc = 0.04
+	drink_icon = "rice_beer"
+	drink_name = "стакан рисового пива"
+	drink_desc = "Стакан лёгкого рисового пива. Лучше всего пить холодным."
+	taste_description = "мягкого газированного солода"
 
 /datum/reagent/consumable/ethanol/cider
 	name = "Сидр"
@@ -417,10 +432,9 @@
 /datum/reagent/consumable/ethanol/screwdrivercocktail/on_mob_life(mob/living/affected_mob)
 	var/update_flags = STATUS_UPDATE_NONE
 	var/obj/item/organ/internal/liver/liver = affected_mob.get_organ_slot(INTERNAL_ORGAN_LIVER)
-	if(HAS_TRAIT(liver, TRAIT_ENGINEER_METABOLISM))
+	if(liver && HAS_TRAIT(liver, TRAIT_ENGINEER_METABOLISM))
 		ADD_TRAIT(affected_mob, TRAIT_HALT_RADIATION_EFFECTS, UNIQUE_TRAIT_SOURCE(src))
-		if(HAS_TRAIT(affected_mob, TRAIT_IRRADIATED))
-			update_flags |= affected_mob.adjustToxLoss(-2 * REM, updating_health = FALSE)
+		affected_mob.adjust_radiation_dose(-2 * REM)
 	return ..() | update_flags
 
 /datum/reagent/consumable/ethanol/screwdrivercocktail/on_mob_end_metabolize(mob/living/drinker)
@@ -525,10 +539,30 @@
 	drink_name = "Удар Бипски"
 	drink_desc = "Тяжелый, горячий и крепкий. Как железный кулак ПРАВОСУДИЯ."
 	taste_description = "правосудия"
+	overdose_threshold = 40
+	var/datum/brain_trauma/special/beepsky/beepsky_hallucination
+
+/datum/reagent/consumable/ethanol/beepsky_smash/on_mob_add(mob/living/carbon/human/user)
+	. = ..()
+	if(!iscarbon(user))
+		return
+	beepsky_hallucination = new
+	user.gain_trauma(beepsky_hallucination, TRAUMA_RESILIENCE_ABSOLUTE)
+
+/datum/reagent/consumable/ethanol/beepsky_smash/on_mob_delete(mob/living/carbon/human/user)
+	. = ..()
+	QDEL_NULL(beepsky_hallucination)
 
 /datum/reagent/consumable/ethanol/beepsky_smash/on_mob_life(mob/living/M)
 	M.drop_from_hands()
 	return ..()
+
+/datum/reagent/consumable/ethanol/beepsky_smash/overdose_start(mob/living/M)
+	. = ..()
+	if(!iscarbon(M))
+		return
+	var/mob/living/carbon/drinker = M
+	drinker.gain_trauma(/datum/brain_trauma/mild/phobia/security, TRAUMA_RESILIENCE_BASIC)
 
 /datum/reagent/consumable/ethanol/irish_cream
 	name = "Ирландские Сливки"
@@ -1045,7 +1079,7 @@
 		M.AdjustStunned(-2 SECONDS)
 		M.AdjustWeakened(-2 SECONDS)
 	if(prob(8))
-		M.reagents.add_reagent("methamphetamine",1.2)
+		M.reagents.add_reagent(/datum/reagent/methamphetamine, 1.2)
 		var/sonic_message = pick("НАДО! ЕЩЁ! БЫСТРЕЕ!!!", "БЫСТРЕЕ, БЫСТРЕЕ, ЕЩЁ БЫСТРЕЕ!!!", "ДА, ДЕТКА!!!", "БОДРИТ!!!", "ПОШЁЛ, ПОШЁЛ!!!", "На старт... МАРШ!!!", "ПОНЕСЛАСЬ!!!")
 		if(prob(50))
 			M.say("[sonic_message]")
@@ -1113,10 +1147,10 @@
 
 /datum/reagent/consumable/ethanol/dragons_breath/on_mob_life(mob/living/M)
 	var/update_flags = STATUS_UPDATE_NONE
-	if(M.reagents.has_reagent("milk"))
+	if(M.reagents.has_reagent(/datum/reagent/consumable/drink/milk))
 		to_chat(M, span_notice("Молоко останавливает горение. Фух."))
-		M.reagents.del_reagent("milk")
-		M.reagents.del_reagent("dragonsbreath")
+		M.reagents.del_reagent(/datum/reagent/consumable/drink/milk)
+		M.reagents.del_reagent(/datum/reagent/consumable/ethanol/dragons_breath)
 		return
 	if(prob(8))
 		to_chat(M, span_userdanger("Господи! ГОСПОДИ БЛЯДЬ!!!"))
@@ -1769,11 +1803,11 @@
 
 /datum/reagent/consumable/ethanol/light/on_mob_life(mob/living/M)
 	. = ..()
-	if(M.lighting_alpha < LIGHTING_PLANE_ALPHA_NV_TRAIT)
+	if(M.lighting_cutoff > LIGHTING_CUTOFF_REAL_LOW)
 		return
-	M.lighting_alpha = LIGHTING_PLANE_ALPHA_NV_TRAIT
+	M.lighting_cutoff = LIGHTING_CUTOFF_REAL_LOW
 	if(volume < 0.4)
-		M.lighting_alpha = initial(M.lighting_alpha)
+		M.lighting_cutoff = initial(M.lighting_cutoff)
 
 /datum/reagent/consumable/ethanol/bees_knees
 	name = "Пчелиные Колени"
@@ -2075,7 +2109,7 @@
 /datum/reagent/consumable/ethanol/codelibre/on_mob_life(mob/living/M)
 	. = ..()
 	if(prob(10))
-		M.say("[get_language_prefix(LANGUAGE_TRINARY)] Вива ла Синтетика!")
+		M.say("[get_language_prefix(/datum/language/trinary)] Вива ла Синтетика!")
 
 /datum/reagent/consumable/ethanol/blackicp
 	name = "Чёрный КПБ"
@@ -2182,22 +2216,12 @@
 
 /datum/reagent/consumable/ethanol/trans_siberian_express/on_mob_life(mob/living/M)
 	. = ..()
-	var/datum/language/rus_lang = GLOB.all_languages[LANGUAGE_NEO_RUSSIAN]
-	if(LAZYIN(M.languages, rus_lang) && !LAZYIN(M.temporary_languages, rus_lang))
-		if(M.default_language != rus_lang)
-			M.default_language = rus_lang
-		if(volume < 0.4)
-			M.default_language = null //reset language we were speaking
+	if(volume < 0.4)
+		M.remove_language(/datum/language/com_srus, source = LANGUAGE_DRINK)
+		M.set_active_language(null)
 		return
-	else
-		if(!LAZYIN(M.languages, rus_lang))
-			LAZYADD(M.temporary_languages, rus_lang)
-			LAZYADD(M.languages, rus_lang)
-			M.default_language = rus_lang
-		if(volume < 0.4)
-			M.languages ^= M.temporary_languages
-			LAZYREMOVE(M.temporary_languages, rus_lang)
-			M.default_language = null
+	M.grant_language(/datum/language/com_srus, source = LANGUAGE_DRINK)
+	M.set_active_language(/datum/language/com_srus)
 
 /datum/reagent/consumable/ethanol/sun
 	name = "Солнце"
@@ -2400,6 +2424,6 @@
 			M.SetDruggy(0)
 			M.set_resting(FALSE, instant = TRUE)
 			M.get_up(instant = TRUE)
-			var/restart_amount = clamp(M.reagents.get_reagent_amount("restart")-0.4, 0, 330)
-			M.reagents.remove_reagent("restart",restart_amount)
+			var/restart_amount = clamp(M.reagents.get_reagent_amount(/datum/reagent/consumable/ethanol/synthanol/restart)-0.4, 0, 330)
+			M.reagents.remove_reagent(/datum/reagent/consumable/ethanol/synthanol/restart,restart_amount)
 	return ..() | update_flags

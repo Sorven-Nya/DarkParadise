@@ -1,8 +1,9 @@
-ADMIN_VERB(dsay, R_ADMIN|R_MOD, "DSay", "Speak to the dead.", ADMIN_CATEGORY_GAME, msg as text)
+ADMIN_VERB(dsay, R_ADMIN|R_MOD, "DSay", "Speak to the dead.", ADMIN_CATEGORY_GAME)
+	VERB_ARG(msg, VERB_ARG_TYPE_TEXT, VERB_ARG_SOURCE_INPUT)
 	if(!user.mob)
 		return
 
-	if(check_mute(user.ckey, MUTE_DEADCHAT))
+	if(check_mute(user.account_ckey, MUTE_DEADCHAT))
 		to_chat(user, span_danger("You cannot send DSAY messages (muted)."), confidential = TRUE)
 		return
 
@@ -30,7 +31,7 @@ ADMIN_VERB(dsay, R_ADMIN|R_MOD, "DSay", "Speak to the dead.", ADMIN_CATEGORY_GAM
 	if(!msg)
 		return
 
-	msg = handleDiscordEmojis(msg)
+	msg = handle_emojis(msg)
 
 	var/prefix = "[stafftype] ([user.key])"
 	if(user.holder.fakekey)
@@ -40,7 +41,7 @@ ADMIN_VERB(dsay, R_ADMIN|R_MOD, "DSay", "Speak to the dead.", ADMIN_CATEGORY_GAM
 	BLACKBOX_LOG_ADMIN_VERB("Dsay")
 
 /client/proc/get_dead_say()
-	var/msg = tgui_input_text(src, null, "dsay \"text\"", encode = FALSE)
+	var/msg = tgui_input_text(src, null, "dsay \"text\"")
 	if(isnull(msg))
 		return
 	SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/dsay, msg)

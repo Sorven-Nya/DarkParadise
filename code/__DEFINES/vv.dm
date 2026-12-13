@@ -28,6 +28,7 @@
 #define VV_WEAKREF "Weak Reference Datum"
 #define VV_REGEX "Regex"
 #define VV_MATRIX "Matrix"
+#define VV_HK_DEBUG_APPEARANCE "debugappearance"
 
 #define VV_MSG_MARKED "<br><font size='1' color='red'><b>Marked Object</b></font>"
 #define VV_MSG_TAGGED(num) "<br><font size='1' color='red'><b>Tagged Datum #[num]</b></font>"
@@ -41,8 +42,8 @@
 #define IS_VALID_ASSOC_KEY(V) (!isnum(V)) //hhmmm..
 
 // General helpers
-#define VV_HREF_TARGET_INTERNAL(target, href_key) "byond://?_src_=vars;[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(target)]"
-#define VV_HREF_TARGETREF_INTERNAL(targetref, href_key) "byond://?_src_=vars;[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[targetref]"
+#define VV_HREF_TARGET_INTERNAL(target, href_key) "byond://?_src_=vars;[HrefToken()];[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(target)]"
+#define VV_HREF_TARGETREF_INTERNAL(targetref, href_key) "byond://?_src_=vars;[HrefToken()];[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[targetref]"
 #define VV_HREF_TARGET(target, href_key, text) "<a href='[VV_HREF_TARGET_INTERNAL(target, href_key)]'>[text]</a>"
 #define VV_HREF_TARGETREF(targetref, href_key, text) "<a href='[VV_HREF_TARGETREF_INTERNAL(targetref, href_key)]'>[text]</a>"
 #define VV_HREF_TARGET_1V(target, href_key, text, varname) "<a href='[VV_HREF_TARGET_INTERNAL(target, href_key)];[VV_HK_VARNAME]=[varname]'>[text]</a>" //for stuff like basic varedits, one variable
@@ -51,10 +52,10 @@
 #define GET_VV_VAR_TARGET href_list[VV_HK_VARNAME]
 
 // Helper for getting something to vv_do_topic in general
-#define VV_TOPIC_LINK(datum, href_key, text) "<a href='byond://?_src_=vars;[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(datum)]'>text</a>"
+#define VV_TOPIC_LINK(datum, href_key, text) "<a href='byond://?_src_=vars;[HrefToken()];[href_key];[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(datum)]'>text</a>"
 
 // Helpers for vv_get_dropdown()
-#define VV_DROPDOWN_OPTION(href_key, name) . += "<a href='byond://?_src_=vars;[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(src)]' style='display:none;'>[name]</a>"
+#define VV_DROPDOWN_OPTION(href_key, name) . += "<a href='byond://?_src_=vars;[HrefToken()];[href_key]=TRUE;[VV_HK_TARGET]=[UID_of(src)]' style='display:none;'>[name]</a>"
 
 // VV HREF KEYS
 #define VV_HK_TARGET "target"
@@ -99,6 +100,7 @@
 #define VV_HK_EDIT_FILTERS "edit_filters"
 #define VV_HK_EDIT_PARTICLES "edit_particles"
 #define VV_HK_EDIT_COLOR_MATRIX "edit_color_matrix"
+#define VV_HK_SPELL_CREATOR "spell_creator"
 #define VV_HK_TEST_MATRIXES "test_matrixes"
 #define VV_HK_ADD_AI "add_ai"
 #define VV_HK_ARMOR_MOD "mod_obj_armor"
@@ -109,6 +111,7 @@
 #define VV_HK_OBSERVE_FOLLOW "observe_follow"
 #define VV_HK_GET_MOVABLE "get_movable"
 #define VV_HK_DEADCHAT_PLAYS "deadchat_plays"
+#define VV_HK_MOVEMENT_TRAIL "movement_trail"
 #define VV_HK_ADD_REMOVE_FACTION "add_remove_faction"
 #define VV_HK_GET_FACTIONS "add_remove_factions"
 
@@ -148,13 +151,11 @@
 #define VV_HK_GIVE_AI_SPEECH "give_ai_speech"
 #define VV_HK_GIVE_ACCESS "give_access"
 #define VV_HK_MAKE_SKELETON "make_skeleton"
-#define VV_HK_ADD_LANGUAGE "addlanguage"
-#define VV_HK_REMOVE_LANGUAGE "remlanguage"
+#define VV_HK_LANGUAGE_MENU "languagemenu"
 #define VV_HK_ADD_ORGAN "addorgan"
 #define VV_HK_REMOVE_ORGAN "remorgan"
 #define VV_HK_ADD_VERB "addverb"
 #define VV_HK_REMOVE_VERB "remverb"
-#define VV_HK_GRANT_ALL_LANGUAGE "grantalllanguage"
 #define VV_HK_CHANGE_VOICE "changevoice"
 
 // /mob/living

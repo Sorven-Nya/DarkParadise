@@ -44,6 +44,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 	var/display_icon
 
 	var/datum/announcer/announcer = new(config_type = /datum/announcement_configuration/comms_console)
+	var/streaming_data = FALSE
 
 	light_color = LIGHT_COLOR_BLUE
 
@@ -64,7 +65,80 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 /obj/machinery/computer/communications/Destroy()
 	GLOB.shuttle_caller_list -= src
 	SSshuttle.autoEvac()
+	stop_data_stream()
 	return ..()
+
+/obj/machinery/computer/communications/update_overlays()
+	. = ..()
+	if(streaming_data && !(stat & (NOPOWER|BROKEN)))
+		. += "syndicate_data_stream"
+
+/obj/machinery/computer/communications/power_change(forced = FALSE)
+	. = ..()
+	if(streaming_data && (stat & (NOPOWER|BROKEN)))
+		stop_data_stream()
+
+/obj/machinery/computer/communications/attack_hand_secondary(mob/user, list/modifiers)
+	. = ..()
+	if(. == SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN || !is_head_revolutionary(user))
+		return .
+	start_data_stream(user)
+	return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+
+/obj/machinery/computer/communications/proc/start_data_stream(mob/living/user)
+	var/datum/team/revolution/revolution = get_revolution_team()
+	if(!revolution)
+		balloon_alert(user, "нет связи с синдикатом!")
+		return
+	if(streaming_data)
+		balloon_alert(user, "поток уже идёт!")
+		return
+	if(stat & (NOPOWER|BROKEN))
+		balloon_alert(user, "нет питания!")
+		return
+	if(revolution.data_stream_console && revolution.data_stream_console != src)
+		balloon_alert(user, "поток уже настроен!")
+		return
+	if(revolution.victor)
+		balloon_alert(user, "война уже окончена!")
+		return
+
+	var/setup_time = max(DATA_STREAM_SETUP_TIME - (revolution.living_head_revolutionaries(user.mind) * DATA_STREAM_SETUP_BONUS), DATA_STREAM_SETUP_BONUS)
+	balloon_alert(user, "настраиваю поток...")
+	if(!do_after(user, setup_time, src) || streaming_data || (stat & (NOPOWER|BROKEN)))
+		return
+	if(revolution.data_stream_console || revolution.victor)
+		balloon_alert(user, "поток уже настроен!")
+		return
+
+	streaming_data = TRUE
+	revolution.data_stream_console = src
+	update_icon(UPDATE_OVERLAYS)
+	add_game_logs("started the syndicate data stream", user)
+	if(!revolution.war_declared)
+		revolution.declare_war()
+		return
+
+	GLOB.major_announcement.announce(
+		message = "Несанкционированная передача данных флоту Синдиката возобновлена с одной из консолей связи [station_name()]. Найдите и прервите её.",
+		new_title = ANNOUNCE_CCMSG_RU,
+		new_sound = SSstation.announcer.get_rand_report_sound()
+	)
+
+/obj/machinery/computer/communications/proc/stop_data_stream()
+	if(!streaming_data)
+		return
+	streaming_data = FALSE
+	var/datum/team/revolution/revolution = get_revolution_team()
+	if(revolution?.data_stream_console == src)
+		revolution.data_stream_console = null
+	if(!revolution?.victor)
+		GLOB.major_announcement.announce(
+			message = "Несанкционированная передача данных прервана: [get_area_name(src)].",
+			new_title = ANNOUNCE_CCMSG_RU,
+			new_sound = SSstation.announcer.get_rand_report_sound()
+		)
+	update_icon(UPDATE_OVERLAYS)
 
 /obj/machinery/computer/communications/proc/is_authenticated(mob/user, message = TRUE)
 	if(user.can_admin_interact())
@@ -182,7 +256,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 				if(message_cooldown > world.time)
 					to_chat(ui.user, span_warning("Пожалуйста, подождите, прежде чем сделать новое объявление."))
 					return
-				var/input = tgui_input_text(ui.user, "Пожалуйста, напишите своё сообщение экипажу станции.", "Приоритетное объявление", multiline = TRUE, encode = FALSE)
+				var/input = tgui_input_text(ui.user, "Пожалуйста, напишите своё сообщение экипажу станции.", "Приоритетное объявление", multiline = TRUE)
 				if(!input || message_cooldown > world.time || ..() || !(is_authenticated(ui.user) >= COMM_AUTHENTICATION_CAPT))
 					return
 				if(length(input) < COMM_MSGLEN_MINIMUM)
@@ -192,7 +266,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 				message_cooldown = world.time + 600 //One minute
 
 		if("callshuttle")
-			var/input = tgui_input_text(ui.user, "Пожалуйста, укажите причину вызова шаттла", "Причина вызова шаттла.","", encode = FALSE)
+			var/input = tgui_input_text(ui.user, "Пожалуйста, укажите причину вызова шаттла", "Причина вызова шаттла.","")
 			if(!input || ..() || !is_authenticated(ui.user))
 				return
 			call_shuttle_proc(ui.user, input)
@@ -254,11 +328,11 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 			setMenuState(ui.user, COMM_SCREEN_STAT)
 
 		if("setmsg1")
-			stat_msg1 = tgui_input_text(ui.user, "Строка 1", stat_msg1, "Введите текст сообщения", encode = FALSE)
+			stat_msg1 = tgui_input_text(ui.user, "Строка 1", stat_msg1, "Введите текст сообщения")
 			setMenuState(ui.user, COMM_SCREEN_STAT)
 
 		if("setmsg2")
-			stat_msg2 = tgui_input_text(ui.user, "Строка 2", stat_msg2, "Введите текст сообщения", encode = FALSE)
+			stat_msg2 = tgui_input_text(ui.user, "Строка 2", stat_msg2, "Введите текст сообщения")
 			setMenuState(ui.user, COMM_SCREEN_STAT)
 
 		if("nukerequest")
@@ -266,7 +340,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 				if(centcomm_message_cooldown > world.time)
 					to_chat(ui.user, span_warning("Обработка массивов. Пожалуйста, подождите."))
 					return
-				var/input = tgui_input_text(ui.user, "Пожалуйста, укажите причину запроса кодов от устройства самоуничтожения. Злоупотребление системой запросов кодов недопустимо ни при каких обстоятельствах. Запрос не гарантирует ответа.", "Запрос кодов устройства самоуничтожения.", encode = FALSE)
+				var/input = tgui_input_text(ui.user, "Пожалуйста, укажите причину запроса кодов от устройства самоуничтожения. Злоупотребление системой запросов кодов недопустимо ни при каких обстоятельствах. Запрос не гарантирует ответа.", "Запрос кодов устройства самоуничтожения.")
 				if(isnull(input) || ..() || !(is_authenticated(ui.user) >= COMM_AUTHENTICATION_CAPT))
 					return
 				if(length(input) < COMM_CCMSGLEN_MINIMUM)
@@ -288,7 +362,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 				if(centcomm_message_cooldown > world.time)
 					to_chat(ui.user, span_warning("Обработка массивов. Пожалуйста, подождите."))
 					return
-				var/input = tgui_input_text(ui.user, "Пожалуйста, выберите сообщение для передачи Центральному Командованию посредством квантовой запутанности. Имейте в виду, что этот процесс очень дорогостоящий, и злоупотребление этой системой крайне нежелательно. Передача не гарантирует ответа", "Сообщение на ЦК", encode = FALSE)
+				var/input = tgui_input_text(ui.user, "Пожалуйста, выберите сообщение для передачи Центральному Командованию посредством квантовой запутанности. Имейте в виду, что этот процесс очень дорогостоящий, и злоупотребление этой системой крайне нежелательно. Передача не гарантирует ответа", "Сообщение на ЦК")
 				if(!input || ..() || !(is_authenticated(ui.user) == COMM_AUTHENTICATION_CAPT))
 					return
 				if(length(input) < COMM_CCMSGLEN_MINIMUM)
@@ -303,11 +377,11 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 
 		// OMG SYNDICATE ...LETTERHEAD
 		if("MessageSyndicate")
-			if((is_authenticated(ui.user) >= COMM_AUTHENTICATION_CAPT) && (src.emagged))
+			if((is_authenticated(ui.user) >= COMM_AUTHENTICATION_CAPT) && (obj_flags & EMAGGED))
 				if(centcomm_message_cooldown > world.time)
 					to_chat(ui.user, "Обработка массивов. Пожалуйста, подождите.")
 					return
-				var/input = tgui_input_text(ui.user, "Пожалуйста, выберите сообщение для передачи в \[АНОМАЛЬНЫЕ КОРДИНАТЫ МАРШРУТИЗАЦИИ\] посредством квантовой запутанности. Имейте в виду, что этот процесс очень дорогостоящий, и злоупотребление этой системой крайне нежелательно. Передача не гарантирует ответа.", "Отправить сообщение", encode = FALSE)
+				var/input = tgui_input_text(ui.user, "Пожалуйста, выберите сообщение для передачи в \[АНОМАЛЬНЫЕ КОРДИНАТЫ МАРШРУТИЗАЦИИ\] посредством квантовой запутанности. Имейте в виду, что этот процесс очень дорогостоящий, и злоупотребление этой системой крайне нежелательно. Передача не гарантирует ответа.", "Отправить сообщение")
 				if(!input || ..() || !(is_authenticated(ui.user) == COMM_AUTHENTICATION_CAPT))
 					return
 				if(length(input) < COMM_CCMSGLEN_MINIMUM)
@@ -321,7 +395,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 
 		if("RestoreBackup")
 			to_chat(ui.user, "Данные маршрутизации восстановлены из резервной копии!")
-			src.emagged = 0
+			obj_flags &= ~EMAGGED
 			setMenuState(ui.user, COMM_SCREEN_MAIN)
 
 		// ADMIN CENTCOMM ONLY STUFF
@@ -336,7 +410,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 			if(!FULL_ADMIN_CHECK(ui.user))
 				to_chat(ui.user, span_warning("Вашего уровня доступа не хватает для отправки данного типа оповещений."))
 				return
-			SSadmin_verbs.dynamic_invoke_verb(ui.user, /datum/admin_verb/cmd_admin_create_centcom_report)
+			SSadmin_verbs.dynamic_invoke_verb(ui.user, /datum/admin_verb/create_command_report)
 
 		if("dispatch_ert")
 			if(!ADMIN_CHECK(ui.user))
@@ -391,7 +465,8 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 					message = params["text"],
 					new_title = ANNOUNCE_CCMSG_RU,
 					new_sound = SSstation.announcer.get_rand_report_sound(),
-					new_subtitle = params["subtitle"]
+					new_subtitle = params["subtitle"],
+					color_override = "blue"
 				)
 				print_command_report(params["text"], params["subtitle"])
 			else
@@ -446,13 +521,15 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 		new_sound = SSstation.announcer.get_rand_report_sound(),
 	)
 
-/obj/machinery/computer/communications/emag_act(user as mob)
-	if(!emagged)
-		add_attack_logs(user, src, "emagged")
-		src.emagged = 1
-		if(user)
-			to_chat(user, span_notice("Вы шифруете схемы маршрутизации связи!"))
-		SStgui.update_uis(src)
+/obj/machinery/computer/communications/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	SStgui.update_uis(src)
+	if(user)
+		to_chat(user, span_notice("Вы шифруете схемы маршрутизации связи!"))
+	return TRUE
 
 /obj/machinery/computer/communications/attack_ai(mob/user as mob)
 	return src.attack_hand(user)
@@ -481,7 +558,7 @@ GLOBAL_VAR_INIT(captain_auth_access, ACCESS_CAPTAIN)
 	data["is_ai"]         = isAI(user) || isrobot(user)
 	data["noauthbutton"]  = !ishuman(user)
 	data["menu_state"]    = data["is_ai"] ? ai_menu_state : menu_state
-	data["emagged"]       = emagged
+	data["emagged"]       = (obj_flags & EMAGGED)
 	data["authenticated"] = is_authenticated(user, FALSE)
 	data["authhead"] = data["authenticated"] >= COMM_AUTHENTICATION_HEAD && (data["authenticated"] == COMM_AUTHENTICATION_AGHOST || !isobserver(user))
 	data["authcapt"] = data["authenticated"] >= COMM_AUTHENTICATION_CAPT && (data["authenticated"] == COMM_AUTHENTICATION_AGHOST || !isobserver(user))

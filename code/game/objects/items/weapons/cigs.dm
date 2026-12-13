@@ -30,10 +30,10 @@ LIGHTERS ARE IN LIGHTERS.DM
 	var/icon_on = "cigon"  //Note - these are in masks.dmi not in cigarette.dmi
 	var/icon_off = "cigoff"
 	var/type_butt = /obj/item/cigbutt
-	var/lastHolder = null
+	var/datum/weakref/last_cig_smoker
 	var/smoketime = 150
 	var/chem_volume = 60
-	var/list/list_reagents = list("nicotine" = 40)
+	var/list/list_reagents = list(/datum/reagent/nicotine = 40)
 	var/first_puff = TRUE // the first puff is a bit more reagents ingested
 	COOLDOWN_DECLARE(smoking_cooldown)
 
@@ -76,6 +76,10 @@ LIGHTERS ARE IN LIGHTERS.DM
 /obj/item/clothing/mask/cigarette/Destroy()
 	QDEL_NULL(reagents)
 	STOP_PROCESSING(SSobj, src)
+	var/mob/living/last_smoker = last_cig_smoker?.resolve()
+	if(last_smoker)
+		UnregisterSignal(last_smoker, list(COMSIG_LIVING_DEATH, COMSIG_ON_CARBON_SLIP))
+	last_cig_smoker = null
 	return ..()
 
 /obj/item/clothing/mask/cigarette/pre_attackby(atom/target, mob/living/user, params)
@@ -157,9 +161,10 @@ LIGHTERS ARE IN LIGHTERS.DM
 
 	if(istype(item, /obj/item/melee/energy/sword/saber))
 		add_fingerprint(user)
-		if(!HAS_TRAIT(item, TRAIT_ITEM_ACTIVE))
+		var/obj/item/melee/energy/sword/saber/saber = item
+		if(!saber.active)
 			return ..()
-		light(span_warning("[user] дела[PLUR_ET_YUT(user)] резкое движение [item.declent_ru(INSTRUMENTAL)], проводя [GEND_IM_EI_IM_IMI(item)] в считанных сантиметрах перед своим лицом и поджигая [declent_ru(ACCUSATIVE)] в процессе."))
+		light(span_warning("[user] дела[PLUR_ET_YUT(user)] резкое движение [saber.declent_ru(INSTRUMENTAL)], проводя [GEND_IM_EI_IM_IMI(saber)] в считанных сантиметрах перед своим лицом и поджигая [declent_ru(ACCUSATIVE)] в процессе."))
 		return ATTACK_CHAIN_PROCEED_SUCCESS
 
 	if(isigniter(item))
@@ -207,7 +212,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 
 	return ..()
 
-/obj/item/clothing/mask/cigarette/afterattack(obj/item/reagent_containers/glass/target, mob/user, proximity_flag, list/modifiers, status)
+/obj/item/clothing/mask/cigarette/afterattack(obj/item/reagent_containers/cup/target, mob/user, proximity_flag, list/modifiers, status)
 	. = ..()
 	if(!proximity_flag)
 		return
@@ -233,16 +238,15 @@ LIGHTERS ARE IN LIGHTERS.DM
 	if(!lit)
 		return
 
-	if(!ru_names)
-		ru_names = get_ru_names_cached()
+	var/alist/real_ru_names = get_ru_names_cached()
 
 	ru_names = alist(
-		NOMINATIVE = "[lit ? "прикуренная " : ""]" + ru_names[NOMINATIVE],
-		GENITIVE = "[lit ? "прикуренной " : ""]" + ru_names[GENITIVE],
-		DATIVE = "[lit ? "прикуренной " : ""]" + ru_names[DATIVE],
-		ACCUSATIVE = "[lit ? "прикуренную " : ""]" + ru_names[ACCUSATIVE],
-		INSTRUMENTAL = "[lit ? "прикуренной " : ""]" + ru_names[INSTRUMENTAL],
-		PREPOSITIONAL = "[lit ? "прикуренной " : ""]" + ru_names[PREPOSITIONAL],
+		NOMINATIVE = "[lit ? "прикуренная " : ""]" + real_ru_names[NOMINATIVE],
+		GENITIVE = "[lit ? "прикуренной " : ""]" + real_ru_names[GENITIVE],
+		DATIVE = "[lit ? "прикуренной " : ""]" + real_ru_names[DATIVE],
+		ACCUSATIVE = "[lit ? "прикуренную " : ""]" + real_ru_names[ACCUSATIVE],
+		INSTRUMENTAL = "[lit ? "прикуренной " : ""]" + real_ru_names[INSTRUMENTAL],
+		PREPOSITIONAL = "[lit ? "прикуренной " : ""]" + real_ru_names[PREPOSITIONAL],
 	)
 
 /obj/item/clothing/mask/cigarette/get_temperature()
@@ -271,12 +275,12 @@ LIGHTERS ARE IN LIGHTERS.DM
 	playsound(src, 'sound/items/lighter/light.ogg', 25, TRUE)
 
 /obj/item/clothing/mask/cigarette/proc/check_reagents_explosion()
-	var/reagent = ""
+	var/reagent = null
 	var/reagent_divisor = 2.5
-	if(reagents.get_reagent_amount("plasma"))
-		reagent = "plasma"
-	else if(reagents.get_reagent_amount("fuel"))
-		reagent = "fuel"
+	if(reagents.get_reagent_amount(/datum/reagent/plasma))
+		reagent = /datum/reagent/plasma
+	else if(reagents.get_reagent_amount(/datum/reagent/fuel))
+		reagent = /datum/reagent/fuel
 		reagent_divisor = 5
 	if(!reagent)
 		return FALSE
@@ -315,22 +319,38 @@ LIGHTERS ARE IN LIGHTERS.DM
 	var/is_being_smoked = FALSE
 	// Check whether this is actually in a mouth, being smoked
 	if(iscarbon(loc))
-		var/mob/living/carbon/C = loc
-		if(src == C.wear_mask)
+		var/mob/living/carbon/carbon_smoker = loc
+		if(src == carbon_smoker.wear_mask)
 			// There used to be a species check here, but synthetics can smoke now
 			is_being_smoked = TRUE
 	if(location)
 		location.hotspot_expose(700, 1)
 	if(reagents?.total_volume)	//	check if it has any reagents at all
 		if(is_being_smoked) // if it's being smoked, transfer reagents to the mob
-			var/mob/living/carbon/C = loc
+			var/mob/living/carbon/carbon_smoker = loc
 			for(var/datum/reagent/R in reagents.reagent_list)
-				reagents.trans_id_to(C, R.id, first_puff ? 1 : max(REAGENTS_METABOLISM / length(reagents.reagent_list), 0.1)) //transfer at least .1 of each chem
+				reagents.trans_id_to(carbon_smoker, R.type, first_puff ? 1 : max(REAGENTS_METABOLISM / length(reagents.reagent_list), 0.1)) //transfer at least .1 of each chem
 			first_puff = FALSE
 			if(!reagents.total_volume) // There were reagents, but now they're gone
-				C.balloon_alert(C, "сигарета теряет вкус")
+				carbon_smoker.balloon_alert(carbon_smoker, "сигарета теряет вкус")
 		else // else just remove some of the reagents
 			reagents.remove_any(REAGENTS_METABOLISM)
+
+/obj/item/clothing/mask/cigarette/equipped(mob/living/user, slot, initial)
+	. = ..()
+	if(!(slot & ITEM_SLOT_MASK))
+		UnregisterSignal(user, list(COMSIG_LIVING_DEATH, COMSIG_ON_CARBON_SLIP))
+		return
+	last_cig_smoker = WEAKREF(user)
+	RegisterSignals(user, list(COMSIG_LIVING_DEATH, COMSIG_ON_CARBON_SLIP), PROC_REF(drop_cig_from_mouth))
+
+/obj/item/clothing/mask/cigarette/proc/drop_cig_from_mouth(mob/living/source)
+	SIGNAL_HANDLER
+
+	if(prob(50))
+		die()
+		return
+	source.drop_item_ground(src, get_turf(src))
 
 /obj/item/clothing/mask/cigarette/proc/die()
 	var/turf/T = get_turf(src)
@@ -349,34 +369,35 @@ LIGHTERS ARE IN LIGHTERS.DM
 		if(COOLDOWN_FINISHED(src, smoking_cooldown))
 			user.emote("smoking")
 			COOLDOWN_START(src, smoking_cooldown, 30)
+	UnregisterSignal(user, list(COMSIG_LIVING_DEATH, COMSIG_ON_CARBON_SLIP))
 	.=..()
 
 /obj/item/clothing/mask/cigarette/get_temperature()
 	return lit * 1000
 
 /obj/item/clothing/mask/cigarette/menthol
-	list_reagents = list("nicotine" = 40, "menthol" = 20)
+	list_reagents = list(/datum/reagent/nicotine = 40, /datum/reagent/medicine/menthol = 20)
 
 /obj/item/clothing/mask/cigarette/random
 
 /obj/item/clothing/mask/cigarette/random/Initialize(mapload)
-	list_reagents = list("nicotine" = 40, pick("fuel","saltpetre","synaptizine","green_vomit","potass_iodide","msg","lexorin","mannitol","spaceacillin","cryoxadone","holywater","tea","egg","haloperidol","mutagen","omnizine","carpet","aranesp","cryostylane","chocolate","bilk","cheese","rum","blood","charcoal","coffee","ectoplasm","space_drugs","milk","mutadone","antihol","teporone","insulin","salbutamol","toxin") = 20)
+	list_reagents = list(/datum/reagent/nicotine = 40, pick(/datum/reagent/fuel,/datum/reagent/saltpetre,/datum/reagent/medicine/synaptizine,/datum/reagent/greenvomit,/datum/reagent/medicine/potass_iodide,/datum/reagent/questionmark,/datum/reagent/lexorin,/datum/reagent/medicine/mannitol,/datum/reagent/medicine/spaceacillin,/datum/reagent/medicine/cryoxadone,/datum/reagent/holywater,/datum/reagent/consumable/drink/tea,/datum/reagent/consumable/egg,/datum/reagent/medicine/haloperidol,/datum/reagent/mutagen,/datum/reagent/medicine/omnizine,/datum/reagent/carpet,/datum/reagent/aranesp,/datum/reagent/cryostylane,/datum/reagent/consumable/chocolate,/datum/reagent/consumable/ethanol/bilk,/datum/reagent/consumable/cheese,/datum/reagent/consumable/ethanol/rum,/datum/reagent/blood,/datum/reagent/medicine/charcoal,/datum/reagent/consumable/drink/coffee,/datum/reagent/ectoplasm,/datum/reagent/space_drugs,/datum/reagent/consumable/drink/milk,/datum/reagent/medicine/mutadone,/datum/reagent/medicine/antihol,/datum/reagent/medicine/teporone,/datum/reagent/medicine/insulin,/datum/reagent/medicine/salbutamol,/datum/reagent/toxin) = 20)
 	. = ..()
 
 /obj/item/clothing/mask/cigarette/syndicate
-	list_reagents = list("nicotine" = 40, "syndiezine" = 20)
+	list_reagents = list(/datum/reagent/nicotine = 40, /datum/reagent/medicine/syndiezine = 20)
 
 /obj/item/clothing/mask/cigarette/medical_marijuana
-	list_reagents = list("thc" = 40, "cbd" = 20)
+	list_reagents = list(/datum/reagent/thc = 40, /datum/reagent/cbd = 20)
 
 /obj/item/clothing/mask/cigarette/robustgold
-	list_reagents = list("nicotine" = 40, "gold" = 1)
+	list_reagents = list(/datum/reagent/nicotine = 40, /datum/reagent/gold = 1)
 
 /obj/item/clothing/mask/cigarette/shadyjims
-	list_reagents = list("nicotine" = 40, "lipolicide" = 7.5, "ammonia" = 2, "atrazine" = 1, "toxin" = 1.5)
+	list_reagents = list(/datum/reagent/nicotine = 40, /datum/reagent/lipolicide = 7.5, /datum/reagent/ammonia = 2, /datum/reagent/glyphosate/atrazine = 1, /datum/reagent/toxin = 1.5)
 
 /obj/item/clothing/mask/cigarette/richard
-	list_reagents = list("nicotine" = 40, "epinephrine" = 5, "absinthe" = 5)
+	list_reagents = list(/datum/reagent/nicotine = 40, /datum/reagent/medicine/epinephrine = 5, /datum/reagent/consumable/ethanol/absinthe = 5)
 
 /obj/item/clothing/mask/cigarette/rollie
 	name = "rollie"
@@ -399,19 +420,18 @@ LIGHTERS ARE IN LIGHTERS.DM
 
 /obj/item/clothing/mask/cigarette/rollie/Initialize(mapload)
 	. = ..()
-	pixel_x = rand(-5, 5)
-	pixel_y = rand(-5, 5)
+	scatter_atom()
 
 /obj/item/cigbutt/roach
 	name = "roach"
 	desc = "Вонючий старый бычок или, для тех, кто не курит, – выкуренная самокрутка."
 	icon_state = "roach"
 	item_state = "rolliebutt"
+	scatter_distance = 5
 
 /obj/item/cigbutt/roach/Initialize(mapload)
 	. = ..()
-	pixel_x = rand(-5, 5)
-	pixel_y = rand(-5, 5)
+	scatter_atom()
 
 ////////////
 // CIGARS //
@@ -427,7 +447,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 	item_state = "cigaroff"
 	smoketime = 300
 	chem_volume = 120
-	list_reagents = list("nicotine" = 120)
+	list_reagents = list(/datum/reagent/nicotine = 120)
 	muhtar_fashion = /datum/muhtar_fashion/mask/cigar
 	custom_price = PAYCHECK_CREW
 
@@ -466,7 +486,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 	icon_off = "cigar2off"
 	smoketime = 450
 	chem_volume = 180
-	list_reagents = list("nicotine" = 180)
+	list_reagents = list(/datum/reagent/nicotine = 180)
 	custom_premium_price = PAYCHECK_MAX * 2 // cause they're expensive as hell
 
 /obj/item/clothing/mask/cigarette/cigar/havana/get_ru_names()
@@ -488,6 +508,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 	item_state = "cigbutt"
 	w_class = WEIGHT_CLASS_TINY
 	throwforce = 1
+	scatter_distance = 10
 
 /obj/item/cigbutt/get_ru_names()
 	return alist(
@@ -501,8 +522,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 
 /obj/item/cigbutt/Initialize(mapload)
 	. = ..()
-	pixel_x = rand(-10,10)
-	pixel_y = rand(-10,10)
+	scatter_atom()
 	transform = turn(transform,rand(0,360))
 
 /obj/item/cigbutt/decompile_act(obj/item/matter_decompiler/C, mob/user)
@@ -552,7 +572,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 	icon_off = "pipeoff"
 	smoketime = 500
 	chem_volume = 200
-	list_reagents = list("nicotine" = 200)
+	list_reagents = list(/datum/reagent/nicotine = 200)
 
 /obj/item/clothing/mask/cigarette/pipe/get_ru_names()
 	return alist(
@@ -575,17 +595,9 @@ LIGHTERS ARE IN LIGHTERS.DM
 		START_PROCESSING(SSobj, src)
 
 /obj/item/clothing/mask/cigarette/pipe/process()
-	var/turf/location = get_turf(src)
 	smoketime--
 	if(smoketime < 1)
-		new /obj/effect/decal/cleanable/ash(location)
-		lit = FALSE
-		update_icon(UPDATE_ICON_STATE)
-		if(ismob(loc))
-			var/mob/living/M = loc
-			M.balloon_alert(M, "трубка гаснет")
-		STOP_PROCESSING(SSobj, src)
-		return
+		die()
 	smoke()
 
 /obj/item/clothing/mask/cigarette/pipe/attack_self(mob/user) //Refills the pipe. Can be changed to an attackby later, if loose tobacco is added to vendors or something.
@@ -597,7 +609,7 @@ LIGHTERS ARE IN LIGHTERS.DM
 		return
 	if(smoketime <= 0)
 		user.balloon_alert(user, "трубка наполнена")
-		reagents.add_reagent("nicotine", chem_volume)
+		reagents.add_reagent(/datum/reagent/nicotine, chem_volume)
 		smoketime = initial(smoketime)
 		first_puff = TRUE
 
@@ -623,6 +635,16 @@ LIGHTERS ARE IN LIGHTERS.DM
 		to_chat(user, span_notice("[DECLENT_RU_CAP(src, NOMINATIVE)] просто ОТКАЗЫВАЕТСЯ быть прикуренной столь нецивилизованными методами."))
 		return ATTACK_CHAIN_PROCEED
 	return ..()
+
+/obj/item/clothing/mask/cigarette/pipe/die()
+	var/turf/location = get_turf(src)
+	new /obj/effect/decal/cleanable/ash(location)
+	lit = FALSE
+	update_icon(UPDATE_ICON_STATE)
+	if(ismob(loc))
+		var/mob/living/living_smoker = loc
+		living_smoker.balloon_alert(living_smoker, "трубка гаснет")
+	STOP_PROCESSING(SSobj, src)
 
 /obj/item/clothing/mask/cigarette/pipe/cobpipe
 	name = "corn cob pipe"
@@ -752,10 +774,10 @@ LIGHTERS ARE IN LIGHTERS.DM
 		return
 
 	if(!has_smoked)
-		C.reagents.add_reagent("nicotine", 2)
+		C.reagents.add_reagent(/datum/reagent/nicotine, 2)
 		has_smoked = TRUE
 	else
-		C.reagents.add_reagent("nicotine", REAGENTS_METABOLISM)
+		C.reagents.add_reagent(/datum/reagent/nicotine, REAGENTS_METABOLISM)
 
 /obj/item/clothing/mask/holo_cigar/equipped(mob/user, slot, initial)
 	. = ..()
@@ -775,11 +797,11 @@ LIGHTERS ARE IN LIGHTERS.DM
 	. = ..()
 	if(enabled)
 		enabled = FALSE
-		user.balloon_alert(user, "включено")
+		user.balloon_alert(user, "выключено")
 		STOP_PROCESSING(SSobj, src)
 	else
 		enabled = TRUE
-		user.balloon_alert(user, "выключено")
+		user.balloon_alert(user, "включено")
 		START_PROCESSING(SSobj, src)
 
 	update_appearance(UPDATE_ICON_STATE)

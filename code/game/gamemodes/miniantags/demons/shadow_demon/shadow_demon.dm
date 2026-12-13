@@ -8,7 +8,7 @@
 	maxHealth = 300
 	health = 300
 	move_resist = MOVE_FORCE_STRONG
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE // so they can tell where the darkness is
+	lighting_cutoff = LIGHTING_CUTOFF_MEDIUM // so they can tell where the darkness is
 	loot = list(/obj/item/organ/internal/heart/demon/shadow)
 	death_sound = 'sound/shadowdemon/shadowdeath.ogg'
 	var/thrown_alert = FALSE
@@ -28,14 +28,12 @@
 /mob/living/simple_animal/demon/shadow/Initialize(mapload)
 	. = ..()
 	remove_from_all_data_huds()
-	AddSpell(new /obj/effect/proc_holder/spell/fireball/shadow_grapple)
+	AddSpell(new /datum/action/cooldown/spell/pointed/projectile/shadow_grapple)
 	ADD_TRAIT(src, TRAIT_HEALS_FROM_HELL_RIFTS, INNATE_TRAIT)
-	var/obj/effect/proc_holder/spell/bloodcrawl/shadow_crawl/crawl = new
-	AddSpell(crawl)
+	AddSpell(new /datum/action/cooldown/spell/jaunt/bloodcrawl/shadow_crawl)
 	whisper_action.button_icon_state = "shadow_whisper"
 	whisper_action.background_icon_state = "shadow_demon_bg"
-	if(istype(loc, /obj/effect/dummy/slaughter))
-		crawl.phased = TRUE
+	if(istype(loc, /obj/effect/dummy/phased_mob/blood))
 		RegisterSignal(loc, COMSIG_MOVABLE_MOVED, TYPE_PROC_REF(/mob/living/simple_animal/demon/shadow, check_darkness))
 	RegisterSignal(src, COMSIG_MOVABLE_MOVED, PROC_REF(check_darkness))
 	add_overlay(emissive_appearance(icon, "shadow_demon_eye_glow_overlay", src))
@@ -43,7 +41,7 @@
 /mob/living/simple_animal/demon/shadow/Life(seconds, times_fired)
 	. = ..()
 	var/lum_count = check_darkness()
-	var/damage_mod = istype(loc, /obj/effect/dummy/slaughter) ? 0.5 : 1
+	var/damage_mod = istype(loc, /obj/effect/dummy/phased_mob/blood) ? 0.5 : 1
 	if(lum_count > 0.2)
 		adjustBruteLoss(30 * damage_mod) // 20 seconds in light and you are done
 		SEND_SOUND(src, sound('sound/weapons/sear.ogg'))
@@ -159,7 +157,7 @@
 /obj/structure/shadowcocoon/click_alt(mob/user)
 	if(!isdemon(user))
 		return NONE
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return CLICK_ACTION_BLOCKING
 	if(silent)
 		to_chat(user, span_notice("Вы искажаете и изменяете свою пойманную жертву в [declent_ru(ACCUSATIVE)], чтобы заманить больше добычи."))
@@ -188,23 +186,6 @@
 		return
 	..()
 
-/obj/effect/proc_holder/spell/fireball/shadow_grapple
-	name = "Теневой захват"
-	desc = "Выстрелите одной из своих рук. Если она попадёт в человека, вы притянете его к себе. Если же она попадёт в структуру, то вы сами притянетесь к ней."
-	action_background_icon_state = "shadow_demon_bg"
-	action_icon_state = "shadow_grapple"
-	invocation_type = "none"
-	invocation = null
-	sound = null
-	need_active_overlay = TRUE
-	selection_activated_message = span_notice_alt("Вы поднимаете руку, наполненную демонической энергией! <b>ЛКМ, чтобы применить к цели!</b>")
-	selection_deactivated_message = span_notice_alt("Вы поглощаете энергию обратно... пока что.")
-	base_cooldown = 10 SECONDS
-	fireball_type = /obj/projectile/magic/shadow_hand
-
-/obj/effect/proc_holder/spell/fireball/shadow_grapple/update_icon_state()
-	return
-
 /obj/item/organ/internal/heart/demon/shadow
 	name = "heart of darkness"
 	desc = "Оно всё ещё яростно бьётся, излучая ауру страха."
@@ -227,37 +208,17 @@
 
 /obj/item/organ/internal/heart/demon/shadow/insert(mob/living/carbon/M, special = ORGAN_MANIPULATION_DEFAULT)
 	. = ..()
-	M?.mind?.AddSpell(new /obj/effect/proc_holder/spell/fireball/shadow_grapple)
+	M.AddSpell(new /datum/action/cooldown/spell/pointed/projectile/shadow_grapple)
 
 /obj/item/organ/internal/heart/demon/shadow/remove(mob/living/carbon/M, special = ORGAN_MANIPULATION_DEFAULT)
-	M?.mind?.RemoveSpell(/obj/effect/proc_holder/spell/fireball/shadow_grapple)
+	M.RemoveSpell(/datum/action/cooldown/spell/pointed/projectile/shadow_grapple)
 	. = ..()
 
 /mob/living/simple_animal/demon/shadow/attempt_objectives()
 	if(!..())
 		return
 
-	var/list/messages = list()
-	messages.Add(span_fontsize3(span_red("Вы — Теневой Демон.<br></b>")))
-	messages.Add("<b>Вы — ужасное существо из иного измерения. У вас две цели: выжить и поджидать неосторожную добычу.</b>")
-	messages.Add("<b>Вы можете использовать способность \"Теневой Путь\" рядом с тёмными участками, появляясь и исчезая на станции по своему желанию.</b>")
-	messages.Add("<b>Ваша способность \"Теневой Захват\" позволяет вам притягивать живую добычу или притягиваться к объектам. Также она гасит все источники света в зоне удара.</b>")
-	messages.Add("<b>Вы можете оборачивать мёртвые гуманоидные тела, атакуя их. Используйте Alt+ЛКМ на теневом коконе, чтобы заманить больше жертв.</b>")
-	messages.Add("<b>Вы быстро двигаетесь и восстанавливаетесь в тенях, но любой источник света причиняет вам боль и может убить. ДЕРЖИТЕСЬ ПОДАЛЬШЕ ОТ СВЕТА!</b>")
-	messages.Add(span_notice("<b>Сейчас вы находитесь в ином измерении, отличном от станции. Используйте способность \"Теневой Путь\" рядом с тёмным участком.</b>"))
-	messages.Add(span_motd("С полной информацией вы можете ознакомиться на вики: <a href=\"[CONFIG_GET(string/wikiurl)]/index.php/Shadow_Demon\">Теневой демон</a></span>"))
-	SEND_SOUND(src, sound('sound/misc/demon_dies.ogg'))
-	if(vialspawned)
-		return
-
-	var/datum/objective/wrap/wrap_objective = new
-	var/datum/objective/survive/survive_objective = new
-	wrap_objective.owner = mind
-	survive_objective.owner = mind
-	mind.objectives += wrap_objective
-	mind.objectives += survive_objective
-	messages.Add(mind.prepare_announce_objectives())
-	to_chat(src, custom_boxed_message("red_box center", messages.Join("<br>")))
+	mind.add_antag_datum(/datum/antagonist/demon/shadow)
 
 /datum/objective/wrap
 	name = "Обёртывание"

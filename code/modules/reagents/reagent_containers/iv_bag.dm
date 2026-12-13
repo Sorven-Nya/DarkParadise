@@ -1,6 +1,7 @@
 #define IV_DRAW 0
 #define IV_INJECT 1
 
+// MARK: IV Bag
 /obj/item/reagent_containers/iv_bag
 	name = "IV Bag"
 	desc = "Пакет с тонкой иглой на конце. Предназначен для введения пациентам веществ прямо в кровоток в течение определённого времени."
@@ -12,7 +13,7 @@
 	volume = 200
 	possible_transfer_amounts = list(1, 5, 10, 15, 20, 25, 30, 50) // Everything above 10 is NOT usable on a person and is instead used for transfering to other containers
 	amount_per_transfer_from_this = 1
-	container_type = OPENCONTAINER
+	container_type = OPENCONTAINER | NO_SPLASH
 	resistance_flags = ACID_PROOF
 	custom_price = PAYCHECK_LOWER
 	w_class = WEIGHT_CLASS_NORMAL
@@ -31,9 +32,19 @@
 		PREPOSITIONAL = "капельнице",
 	)
 
-/obj/item/reagent_containers/iv_bag/empty()
-	set hidden = TRUE
-	return
+/obj/item/reagent_containers/iv_bag/Initialize(mapload, vol)
+	. = ..()
+	register_context()
+
+/obj/item/reagent_containers/iv_bag/add_context(atom/source, list/context, obj/item/held_item, mob/user)
+	. = ..()
+
+	if(held_item == src)
+		context[SCREENTIP_CONTEXT_LMB] = "Изменить режим перемещения"
+		. = CONTEXTUAL_SCREENTIP_SET
+		if(has_variable_transfer_amount)
+			context[SCREENTIP_CONTEXT_RMB] = "Выбрать объём перемещения"
+			. = CONTEXTUAL_SCREENTIP_SET
 
 /obj/item/reagent_containers/iv_bag/Destroy()
 	end_processing()
@@ -51,7 +62,6 @@
 	update_icon(UPDATE_OVERLAYS)
 
 /obj/item/reagent_containers/iv_bag/attack_self(mob/user)
-	..()
 	mode = !mode
 	update_icon(UPDATE_OVERLAYS)
 
@@ -181,9 +191,9 @@
 
 		var/trans = reagents.trans_to(target, amount_per_transfer_from_this)
 		after_transfer(target)
-		to_chat(user, span_notice("Вы перемещаете <b>[trans]</b> единиц[DECL_SEC_MIN(trans)] вещества в [target.declent_ru(ACCUSATIVE)]."))
+		to_chat(user, span_notice("Вы перемещаете <b>[trans]</b> единиц[DECL_U_Y_0(trans)] вещества в [target.declent_ru(ACCUSATIVE)]."))
 
-	else if(isglassreagentcontainer(target) && !target.is_open_container())
+	else if(iscup(target) && !target.is_open_container())
 		balloon_alert(user, "закрыто!")
 		return
 
@@ -195,7 +205,7 @@
 
 		filling.color = get_color_matrix_from_reagents(reagents.reagent_list)
 		. += filling
-	if(ismob(loc) || istype(loc, /obj/item/gripper))
+	if(ismob(loc) || isrobotgripper(loc))
 		switch(mode)
 			if(IV_DRAW)
 				. += "draw"
@@ -208,10 +218,9 @@
 		return ATTACK_CHAIN_PROCEED_SUCCESS
 	return ..()
 
-// PRE-FILLED IV BAGS BELOW
-
+// MARK: Pre-filled IV Bags
 /obj/item/reagent_containers/iv_bag/salglu
-	list_reagents = list("salglu_solution" = 200)
+	list_reagents = list(/datum/reagent/medicine/salglu_solution = 200)
 
 /obj/item/reagent_containers/iv_bag/salglu/get_ru_names()
 	return alist(
@@ -239,7 +248,9 @@
 		"Drask" = "Драск",
 		"Grey" = "Грей",
 		"Kidan" = "Кидан",
+		"Resomi" = "Резоми",
 		"Tajaran" = "Таяран",
+		"Trottine" = "Троттин",
 		"Vulpkanin" = "Вульпканин",
 		"Skrell" = "Скрелл",
 		"Unathi" = "Унати",
@@ -262,7 +273,7 @@
 	. = ..()
 	if(blood_type != null && blood_species != null)
 		name = "[initial(name)] - [blood_species] ([blood_type])"
-		reagents.add_reagent("blood", 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
+		reagents.add_reagent(/datum/reagent/blood, 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
 		update_icon(UPDATE_OVERLAYS)
 
 /obj/item/reagent_containers/iv_bag/blood/random/get_ru_names()
@@ -273,7 +284,7 @@
 
 /obj/item/reagent_containers/iv_bag/blood/random/Initialize(mapload)
 	blood_type = pick("A+", "A-", "B+", "B-", "O+", "O-")
-	blood_species = pick("Human", "Diona", "Drask", "Grey", "Kidan", "Tajaran", "Vulpkanin", "Skrell", "Unathi", "Nian", "Vox", "Wryn")
+	blood_species = pick("Human", "Diona", "Drask", "Grey", "Kidan", "Tajaran", "Vulpkanin", "Skrell", "Unathi", "Nian", "Vox", "Wryn", "Resomi", "Trottine")
 	. = ..()
 
 /obj/item/reagent_containers/iv_bag/blood/ABPlus
@@ -329,6 +340,12 @@
 /obj/item/reagent_containers/iv_bag/blood/vox
 	blood_species = "Vox"
 
+/obj/item/reagent_containers/iv_bag/blood/resomi
+	blood_species = "Resomi"
+
+/obj/item/reagent_containers/iv_bag/blood/trottine
+	blood_species = "Trottine"
+
 /obj/item/reagent_containers/iv_bag/bloodsynthetic
 	var/blood_type = "Synthetic"
 	amount_per_transfer_from_this = 5
@@ -350,7 +367,7 @@
 	. = ..()
 	if(blood_type != null && blood_species != null)
 		name = "[initial(name)] - Oxygenis"
-		reagents.add_reagent("sbloodoxy", 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
+		reagents.add_reagent(/datum/reagent/blood/synthetic/oxy, 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
 		update_icon(UPDATE_OVERLAYS)
 /obj/item/reagent_containers/iv_bag/bloodsynthetic/nitrogenis
 	var/blood_species = "Vox - synthetic"
@@ -369,11 +386,11 @@
 	. = ..()
 	if(blood_type != null && blood_species != null)
 		name = "[initial(name)] - Nitrogenis"
-		reagents.add_reagent("sbloodvox", 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
+		reagents.add_reagent(/datum/reagent/blood/synthetic/vox, 200, list("donor"=null,"diseases"=null,"blood_DNA"=null,"blood_type"=blood_type,"blood_species"=blood_species,"resistances"=null,"trace_chem"=null))
 		update_icon(UPDATE_OVERLAYS)
 
 /obj/item/reagent_containers/iv_bag/slime
-	list_reagents = list("slimejelly" = 200)
+	list_reagents = list(/datum/reagent/slimejelly = 200)
 
 /obj/item/reagent_containers/iv_bag/slime/get_ru_names()
 	return alist(

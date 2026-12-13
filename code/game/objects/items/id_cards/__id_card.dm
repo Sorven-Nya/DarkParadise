@@ -10,10 +10,11 @@
 	gender = FEMALE
 	icon = 'icons/obj/card.dmi'
 	w_class = WEIGHT_CLASS_TINY
-	drop_sound = 'sound/items/handling/drop/card_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/card_pickup.ogg'
+	drop_sound = 'sound/items/handling/id_card/id_card_drop1.ogg'
+	pickup_sound = 'sound/items/handling/id_card/id_card_pickup1.ogg'
 	lefthand_file = 'icons/mob/inhands/id_lefthand.dmi'
 	righthand_file = 'icons/mob/inhands/id_righthand.dmi'
+	sound_vary = TRUE
 	var/associated_account_number = 0
 	var/list/files = list()
 
@@ -30,6 +31,8 @@
 	var/mining_points = 0
 	/// Total mining points earned on the current Shift.
 	var/total_mining_points = 0
+	/// For redeeming at the bitrunning vendor
+	var/bitrunning_points = 0
 	var/list/access = list()
 	var/law_level = LAW_LEVEL_BASE
 	/// The name, registered on the card
@@ -105,7 +108,7 @@
 	if(!acc)
 		return
 
-	acc.suspended = TRUE
+	acc.set_suspended(TRUE)
 
 /obj/item/card/id/examine(mob/user)
 	. = ..()
@@ -125,6 +128,8 @@
 		. += span_notice("Причина выдачи: [guest_pass.reason].")
 	if(mining_points)
 		. += span_notice("Шахтёрских очков на аккаунте: <b>[mining_points]</b>. Всего заработано за смену: <b>[total_mining_points]</b>смену.")
+	if(bitrunning_points)
+		. += span_notice("Очков битраннера на аккаунте: <b>[bitrunning_points]</b>.")
 
 /obj/item/card/id/proc/show(mob/user as mob)
 	var/datum/asset/assets = get_asset_datum(/datum/asset/simple/paper)
@@ -267,7 +272,7 @@
 			balloon_alert(user, "гостевой пропуск уже истёк!")
 			return ATTACK_CHAIN_PROCEED
 		if(guest_id.registered_name != registered_name && guest_id.registered_name != DATA_NOT_SPECIFIED)
-			balloon_alert(user, "несовместимая ID-карта!")
+			balloon_alert(user, "другое имя на карте!")
 			return ATTACK_CHAIN_PROCEED
 		if(!user.drop_transfer_item_to_loc(guest_id, src))
 			return ..()
@@ -276,12 +281,9 @@
 
 	return ..()
 
-/obj/item/card/id/verb/remove_guest_pass()
-	set name = "Убрать гостевой пропуск"
-	set category = VERB_CATEGORY_OBJECT
-	set src in range(0)
+GAME_VERB_SRC(/obj/item/card/id, remove_guest_pass, usr, "Убрать гостевой пропуск", VERB_CATEGORY_HIDDEN)
 
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
+	if(usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(guest_pass)
@@ -306,6 +308,7 @@
 	data["owner"] = registered_name
 	data["mining"] = mining_points
 	data["total_mining"] = total_mining_points
+	data["bitrunning"] = bitrunning_points
 	return data
 
 /obj/item/card/id/deserialize(list/data)
@@ -321,6 +324,7 @@
 	registered_name = data["owner"]
 	mining_points = data["mining"]
 	total_mining_points = data["total_mining"]
+	bitrunning_points = data["bitrunning"]
 	// We'd need to use icon serialization(b64) to save the photo, and I don't feel like i
 	update_label()
 	RebuildHTML()

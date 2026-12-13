@@ -124,7 +124,7 @@
 /obj/machinery/bodyscanner/mouse_drop_receive(mob/living/carbon/human/H, mob/user, params)
 	if(!istype(H))
 		return //not human
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return //user shouldn't be doing things
 	if(H.anchored)
 		return //mob is anchored???
@@ -196,16 +196,13 @@
 	. = ..()
 
 /obj/machinery/bodyscanner/relaymove(mob/user)
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return FALSE //maybe they should be able to get out with cuffs, but whatever
 	go_out()
 
-/obj/machinery/bodyscanner/verb/eject()
-	set src in oview(1)
-	set category = VERB_CATEGORY_OBJECT
-	set name = "Извлечь пациента"
+GAME_VERB_SRC(/obj/machinery/bodyscanner, eject, oview(1), "Извлечь пациента", VERB_CATEGORY_HIDDEN)
 
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
+	if(usr.incapacitated || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
 		return
 	go_out()
 	add_fingerprint(usr)
@@ -272,16 +269,23 @@
 		occupantData["health"] = occupant.health
 		occupantData["maxHealth"] = occupant.maxHealth
 
-		var/found_disease = FALSE
-		for(var/thing in occupant.diseases)
-			var/datum/disease/D = thing
-			if(D.visibility_flags & HIDDEN_SCANNER)
+		var/list/diseaseData = list()
+		for(var/datum/disease/disease as anything in occupant.diseases)
+			if(disease.visibility_flags & HIDDEN_SCANNER)
 				continue
-			if(istype(D, /datum/disease/critical))
+			if(istype(disease, /datum/disease/critical))
 				continue
-			found_disease = TRUE
-			break
-		occupantData["hasVirus"] = found_disease
+			diseaseData += list(list(
+				"name" = disease.name,
+				"form" = disease.form,
+				"stage" = disease.stage,
+				"maxStages" = disease.max_stages,
+				"cure" = disease.cure_text,
+			))
+		occupantData["diseases"] = diseaseData
+
+		var/obj/item/organ/internal/brain/sponge = occupant.get_int_organ(/obj/item/organ/internal/brain)
+		occupantData["traumas"] = sponge ? sponge.get_trauma_scan_list() : list()
 
 		occupantData["bruteLoss"] = occupant.getBruteLoss()
 		occupantData["oxyLoss"] = occupant.getOxyLoss()
@@ -302,7 +306,7 @@
 		if(!HAS_TRAIT(occupant, TRAIT_NO_BLOOD))
 			bloodData["hasBlood"] = TRUE
 			bloodData["volume"] = occupant.blood_volume
-			bloodData["percent"] = round(((occupant.blood_volume / BLOOD_VOLUME_NORMAL)*100))
+			bloodData["percent"] = round(((occupant.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL)*100))
 			bloodData["pulse"] = occupant.get_pulse(GETPULSE_TOOL)
 			bloodData["bloodLevel"] = occupant.blood_volume
 			bloodData["bloodMax"] = occupant.max_blood
@@ -320,7 +324,7 @@
 		var/extOrganData[0]
 		for(var/obj/item/organ/external/E as anything in occupant.bodyparts)
 			var/organData[0]
-			organData["name"] = E.declent_ru(NOMINATIVE)
+			organData["name"] = E.declent_ru_base(NOMINATIVE)
 			organData["open"] = E.open
 			organData["germ_level"] = E.germ_level
 			organData["bruteLoss"] = E.brute_dam
@@ -385,6 +389,7 @@
 		occupantData["blind"] = HAS_TRAIT(occupant, TRAIT_BLIND)
 		occupantData["colourblind"] = HAS_TRAIT(occupant, TRAIT_COLORBLIND)
 		occupantData["nearsighted"] = HAS_TRAIT(occupant, TRAIT_NEARSIGHTED)
+		occupantData["hasIrradiated"] = HAS_TRAIT(occupant, TRAIT_IRRADIATED)
 
 	data["occupant"] = occupantData
 	return data
@@ -444,15 +449,15 @@
 				t1 = "мертв[GEND_A_O_Y(occupant)]"
 		dat += "[occupant.health > 50 ? "<font color='blue'>" : "<font color='red'>"]\tПроцентная оценка состояния: [occupant.health]%, [t1]</font><br>"
 
-		var/found_disease = FALSE
-		for(var/thing in occupant.diseases)
-			var/datum/disease/D = thing
-			if(D.visibility_flags & HIDDEN_SCANNER)
+		for(var/datum/disease/disease as anything in occupant.diseases)
+			if(disease.visibility_flags & HIDDEN_SCANNER)
 				continue
-			found_disease = TRUE
-			break
-		if(found_disease)
-			dat += "<font color='red'>У пациента выявлено заболевание</font><br>"
+			dat += "<font color='red'>У пациента выявлено заболевание: [disease.name] ([disease.form]), стадия [disease.stage]/[disease.max_stages]. Лечение: [disease.cure_text]</font><br>"
+
+		var/obj/item/organ/internal/brain/sponge = occupant.get_int_organ(/obj/item/organ/internal/brain)
+		var/trauma_scan = sponge?.get_trauma_scan_data()
+		if(trauma_scan)
+			dat += "<font color='red'>[trauma_scan]</font><br>"
 
 		var/extra_font = null
 		extra_font = (occupant.getBruteLoss() < 60 ? "<font color='blue'>" : "<font color='red'>")
@@ -481,24 +486,23 @@
 		if(occupant.borer?.controlling)
 			dat += "В лобной доле обнаружено крупное образование, возможно, злокачественное. Рекомендуется хирургическое удаление."
 
-		var/blood_percent =  round((occupant.blood_volume / BLOOD_VOLUME_NORMAL))
-		blood_percent *= 100
+		var/blood_percent =  round(occupant.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL * 100)
 
-		extra_font = (occupant.blood_volume > 448 ? "<font color='blue'>" : "<font color='red'>")
+		extra_font = (occupant.get_blood_volume(apply_modifiers = TRUE) > BLOOD_VOLUME_PALE ? "<font color='blue'>" : "<font color='red'>")
 		dat += "[extra_font]\tУровень крови: [blood_percent] ([occupant.blood_volume] u)</font><br>"
 
 		if(occupant.reagents)
-			dat += "Эпинефрин: [occupant.reagents.get_reagent_amount("epinephrine")] u<br>"
-			dat += "Эфир: [occupant.reagents.get_reagent_amount("ether")] u<br>"
+			dat += "Эпинефрин: [occupant.reagents.get_reagent_amount(/datum/reagent/medicine/epinephrine)] u<br>"
+			dat += "Эфир: [occupant.reagents.get_reagent_amount(/datum/reagent/medicine/ether)] u<br>"
 
-			extra_font = (occupant.reagents.get_reagent_amount("silver_sulfadiazine") < 30 ? "<font color='black'>" : "<font color='red'>")
-			dat += "[extra_font]\tСульфадиазин серебра: [occupant.reagents.get_reagent_amount("silver_sulfadiazine")] u</font><br>"
+			extra_font = (occupant.reagents.get_reagent_amount(/datum/reagent/medicine/silver_sulfadiazine) < 30 ? "<font color='black'>" : "<font color='red'>")
+			dat += "[extra_font]\tСульфадиазин серебра: [occupant.reagents.get_reagent_amount(/datum/reagent/medicine/silver_sulfadiazine)] u</font><br>"
 
-			extra_font = (occupant.reagents.get_reagent_amount("styptic_powder") < 30 ? "<font color='black'>" : "<font color='red'>")
-			dat += "[extra_font]\tКровоостанавливающая пудра: [occupant.reagents.get_reagent_amount("styptic_powder")] u<br>"
+			extra_font = (occupant.reagents.get_reagent_amount(/datum/reagent/medicine/styptic_powder) < 30 ? "<font color='black'>" : "<font color='red'>")
+			dat += "[extra_font]\tКровоостанавливающая пудра: [occupant.reagents.get_reagent_amount(/datum/reagent/medicine/styptic_powder)] u<br>"
 
-			extra_font = (occupant.reagents.get_reagent_amount("salbutamol") < 30 ? "<font color='black'>" : "<font color='red'>")
-			dat += "[extra_font]\tСальбутамол: [occupant.reagents.get_reagent_amount("salbutamol")] u<br>"
+			extra_font = (occupant.reagents.get_reagent_amount(/datum/reagent/medicine/salbutamol) < 30 ? "<font color='black'>" : "<font color='red'>")
+			dat += "[extra_font]\tСальбутамол: [occupant.reagents.get_reagent_amount(/datum/reagent/medicine/salbutamol)] u<br>"
 
 		dat += "<hr><table border='1'>"
 		dat += "<tr>"

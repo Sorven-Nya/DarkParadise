@@ -32,7 +32,8 @@
 	var/vision_flags = 0
 	var/see_in_dark = 2
 	var/see_invisible = SEE_INVISIBLE_LIVING
-	var/lighting_alpha = LIGHTING_PLANE_ALPHA_VISIBLE
+	var/lighting_cutoff = LIGHTING_CUTOFF_VISIBLE
+	var/list/color_cutoffs
 	/// Modifies examine time for living mobs. Uses in /mob/living/run_examinate(atom/target)
 	var/examine_mod = 1
 
@@ -81,6 +82,7 @@
 		//If we're here, that means the mob acquired the colourblindness gene while they didn't have eyes. Better handle it.
 		target.update_client_colour()
 	RegisterSignal(target, COMSIG_COMPONENT_CLEAN_FACE_ACT, PROC_REF(on_face_wash))
+	target.update_sight()
 
 /obj/item/organ/internal/eyes/remove(mob/living/carbon/target, special = ORGAN_MANIPULATION_DEFAULT)
 	//If special is set, that means these eyes are getting deleted (i.e. during set_species())
@@ -88,7 +90,8 @@
 		LAZYOR(dependent_disabilities, TRAIT_COLORBLIND)
 		target.force_gene_block(GLOB.colourblindblock, FALSE)
 	UnregisterSignal(target, COMSIG_COMPONENT_CLEAN_FACE_ACT)
-	return ..()
+	. = ..()
+	target.update_sight()
 
 /// When our owner washes their face. The idea that spessmen wash their eyeballs is highly disturbing but this is the easiest way to get rid of cursed crayon eye coloring
 /obj/item/organ/internal/eyes/proc/on_face_wash()
@@ -126,8 +129,8 @@
 	icon_state = "eyes-c"
 	origin_tech = "biotech=4"
 	status = ORGAN_ROBOT
-	pickup_sound = 'sound/items/handling/pickup/component_pickup.ogg'
-	drop_sound = 'sound/items/handling/drop/component_drop.ogg'
+	pickup_sound = 'sound/items/handling/component_pickup.ogg'
+	drop_sound = 'sound/items/handling/component_drop.ogg'
 
 /obj/item/organ/internal/eyes/cybernetic/get_ru_names()
 	return alist(

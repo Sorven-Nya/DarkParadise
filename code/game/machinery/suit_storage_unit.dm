@@ -378,6 +378,22 @@
 	default_deconstruction_screwdriver(user, icon_state, icon_state, I)
 	update_icon(UPDATE_OVERLAYS)
 
+/obj/machinery/suit_storage_unit/wirecutter_act(mob/user, obj/item/I)
+	if(!panel_open)
+		return
+	. = TRUE
+	if(!I.use_tool(src, user, 0, volume = I.tool_volume))
+		return
+	wires.Interact(user)
+
+/obj/machinery/suit_storage_unit/multitool_act(mob/user, obj/item/I)
+	if(!panel_open)
+		return
+	. = TRUE
+	if(!I.use_tool(src, user, 0, volume = I.tool_volume))
+		return
+	wires.Interact(user)
+
 /obj/machinery/suit_storage_unit/proc/store_item(obj/item/I, mob/user)
 	. = FALSE
 	if(panel_open)
@@ -427,7 +443,7 @@
 	qdel(src)
 
 /obj/machinery/suit_storage_unit/mouse_drop_receive(atom/A, mob/user, params)
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || !Adjacent(user) || !Adjacent(A) || !isliving(A))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || !Adjacent(user) || !Adjacent(A) || !isliving(A))
 		return
 	var/mob/living/target = A
 	if(!state_open)
@@ -501,7 +517,7 @@
 				visible_message(span_notice("[src]'s door slides open. The glowing yellow lights dim to a gentle green."))
 			else
 				visible_message(span_warning("[src]'s door slides open, barraging you with the nauseating smell of charred flesh."))
-				qdel(mob_occupant.GetComponent(/datum/component/irradiated))
+				mob_occupant.cure_radiation()
 			playsound(src, 'sound/machines/airlock_close.ogg', 25, TRUE)
 			var/list/things_to_clear = list() //Done this way since using GetAllContents on the SSU itself would include circuitry and such.
 			if(suit)
@@ -738,7 +754,7 @@
 		return
 	if(state_open)
 		return
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		to_chat(user, span_warning("Locking mechanism doesn't seem to work."))
 		return
 	locked = !locked
@@ -765,10 +781,7 @@
 /obj/machinery/suit_storage_unit/force_eject_occupant(mob/target)
 	eject_occupant()
 
-/obj/machinery/suit_storage_unit/verb/get_out()
-	set name = "Извлечь находящегося внутри"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
+GAME_VERB_SRC(/obj/machinery/suit_storage_unit, get_out, oview(1), "Извлечь находящегося внутри", VERB_CATEGORY_HIDDEN)
 
 	if(usr.stat)
 		return
@@ -778,35 +791,6 @@
 	update_icon(UPDATE_OVERLAYS)
 	return
 
-/obj/machinery/suit_storage_unit/verb/move_inside()
-	set name = "Спрятаться внутри"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED) || usr.buckled) //are you cuffed, dying, lying, stunned or other
-		return
-	if(!state_open)
-		to_chat(usr, span_warning("The unit's doors are shut."))
-		return
-	if(broken)
-		to_chat(usr, span_warning("The unit is not operational."))
-		return
-	if((occupant) || (helmet) || (suit) || (storage))
-		to_chat(usr, span_warning("It's too cluttered inside for you to fit in!"))
-		return
-	visible_message("[usr] starts squeezing into the suit storage unit!")
-	if(do_after(usr, 1 SECONDS, usr))
-		usr.forceMove(src)
-		occupant = usr
-		state_open = FALSE //Close the thing after the guy gets inside
-		update_icon(UPDATE_OVERLAYS)
-
-		add_fingerprint(usr)
-		SStgui.update_uis(src)
-		return
-	else
-		occupant = null
-
 /obj/machinery/suit_storage_unit/attack_ai(mob/user)
 	return attack_hand(user)
 
@@ -814,22 +798,22 @@
 	if(!wires.is_cut(WIRE_ELECTRIFY))
 		shocked = FALSE
 
-/obj/machinery/suit_storage_unit/emag_act(mob/user)
-	if(emagged)
-		return
-
-	add_attack_logs(user, src, "emagged")
+/obj/machinery/suit_storage_unit/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
 	locked = FALSE
-	emagged = TRUE
 	update_icon(UPDATE_OVERLAYS)
 	SStgui.update_uis(src)
-	if(user)
-		to_chat(user, span_warning("You burn the locking mechanism, unlocking it forever."))
 	do_sparks(5, FALSE, loc)
 	playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	if(user)
+		to_chat(user, span_warning("You burn the locking mechanism, unlocking it forever."))
+	return TRUE
 
 /obj/machinery/suit_storage_unit/shove_impact(mob/living/target, mob/living/attacker)
-	if(target.incapacitated() || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || target.buckled)
+	if(target.incapacitated || HAS_TRAIT(target, TRAIT_HANDS_BLOCKED) || target.buckled)
 		return
 	if(!state_open && !locked)
 		state_open = TRUE

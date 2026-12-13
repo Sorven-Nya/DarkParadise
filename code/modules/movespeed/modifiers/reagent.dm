@@ -3,6 +3,9 @@
 	blacklisted_movetypes = (FLYING|FLOATING)
 	conflicts_with = MOVE_CONFLICT_GOTTAGOFAST
 
+/datum/movespeed_modifier/reagent/pepperspray
+	multiplicative_slowdown = 0.25
+
 /datum/movespeed_modifier/reagent/methamphetamine
 	multiplicative_slowdown = -0.5
 
@@ -18,8 +21,14 @@
 /datum/movespeed_modifier/reagent/nuka_cola
 	multiplicative_slowdown = -0.5
 
+/datum/movespeed_modifier/reagent/monkey_energy
+	multiplicative_slowdown = -0.35
+
 /datum/movespeed_modifier/reagent/nitrium
-	multiplicative_slowdown = -0.65
+	multiplicative_slowdown = -0.3
+
+/datum/movespeed_modifier/reagent/mephedrone
+	multiplicative_slowdown = -1
 
 /datum/movespeed_modifier/reagent/freon
 	multiplicative_slowdown = 1.6

@@ -1,5 +1,6 @@
 /turf/simulated/wall
 	name = "wall"
+	rad_insulation = RAD_HEAVY_INSULATION
 	gender = FEMALE
 	desc = "Массивный блок металла, используемый для разделения отсеков."
 	icon = 'icons/turf/walls/wall.dmi'
@@ -24,9 +25,8 @@
 	explosion_block = 1
 	explosion_vertical_block = 1
 
-	flags_ricochet = RICOCHET_BALLISTIC
+	flags_ricochet = RICOCHET_BALLISTIC | RICOCHET_SPECIAL
 
-	thermal_conductivity = WALL_HEAT_TRANSFER_COEFFICIENT
 	heat_capacity = 312500 //a little over 5 cm thick , 312500 for 1 m by 2.5 m by 0.25 m plasteel wall
 
 	var/melting = FALSE //TRUE if wall is currently being melted with thermite
@@ -58,6 +58,8 @@
 
 /turf/simulated/wall/Initialize(mapload)
 	. = ..()
+	if(mapload && istype(loc, /area/lavaland))
+		ADD_TRAIT(src, TRAIT_ACID_RAIN_PROTECTED, ACID_RAIN_NATIVE_STRUCTURE)
 	if(smooth & SMOOTH_DIAGONAL_CORNERS && fixed_underlay) //Set underlays for the diagonal walls.
 		var/mutable_appearance/underlay_appearance = mutable_appearance(layer = TURF_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
 		if(fixed_underlay["space"])
@@ -160,12 +162,19 @@
 	return TRUE
 
 /turf/simulated/wall/proc/break_wall()
-	new sheet_type(src, sheet_amount)
-	return new girder_type(src)
+	// Guard both drops (tg parity). Walls with no sheets (sheet_amount = 0, e.g. heretic rust-construction
+	// walls) must not spawn a "0 metal" stack, and walls with no girder (girder_type = null) must not do
+	// `new null(src)`. Previously dismantling a rust wall dropped a stack literally showing 0.
+	if(sheet_amount)
+		new sheet_type(src, sheet_amount)
+	if(girder_type)
+		return new girder_type(src)
 
 /turf/simulated/wall/proc/devastate_wall()
-	new sheet_type(src, sheet_amount)
-	new /obj/item/stack/sheet/metal(src)
+	if(sheet_amount)
+		new sheet_type(src, sheet_amount)
+	if(girder_type)
+		new /obj/item/stack/sheet/metal(src)
 
 /turf/simulated/wall/ex_act(severity, target)
 	if(target == src)
@@ -200,13 +209,14 @@
 			user.visible_message(span_notice("[user] начина[PLUR_ET_YUT(user)] сверлить отверстие в [declent_ru(PREPOSITIONAL)]..."),
 				span_notice("Вы начинаете сверлить отверстие в [declent_ru(PREPOSITIONAL)]..."),
 				span_italics("Вы слышите звук сверления."))
-			CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-			if(!do_after(user, our_rpd.walldelay * building_mod, src, max_interact_count = 1)) //Drilling into walls takes time
+			if(!do_after(user, our_rpd.walldelay, src, max_interact_count = 1)) //Drilling into walls takes time
 				return
 		our_rpd.create_atmos_pipe(user, src)
 		return
 
 	if(mode == RPD_DISPOSALS_MODE && !our_rpd.ranged)
+		return
+	if(mode == RPD_LOGISTICS_MODE && !our_rpd.ranged)
 		return
 
 	return ..()
@@ -216,8 +226,7 @@
 	if(our_rcd.checkResource(RCD_COST_WALL * 2, user))
 		to_chat(user, "Деконструкция стены...")
 		playsound(get_turf(our_rcd), 'sound/machines/click.ogg', 50, TRUE)
-		CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-		if(do_after(user, 4 SECONDS * our_rcd.toolspeed * building_mod, src, category = DA_CAT_TOOL, max_interact_count = 1))
+		if(do_after(user, 4 SECONDS * our_rcd.toolspeed, src, category = DA_CAT_TOOL, max_interact_count = 1))
 			if(!our_rcd.useResource(RCD_COST_WALL * 2, user))
 				return RCD_ACT_FAILED
 			playsound(get_turf(our_rcd), our_rcd.usesound, 50, TRUE)
@@ -314,10 +323,10 @@
 
 	melting = TRUE
 
-	while(reagents.get_reagent_amount("thermite") > 0)
+	while(reagents.get_reagent_amount(/datum/reagent/thermite) > 0)
 		if(QDELETED(src))
 			return
-		reagents.remove_reagent("thermite", THERMITE_PER_SECOND)
+		reagents.remove_reagent(/datum/reagent/thermite, THERMITE_PER_SECOND)
 		if(damage_cap - damage <= DAMAGE_PER_SECOND)
 			var/turf/simulated/floor/plating/our_floor = burn_down()
 			our_floor.burn_tile()
@@ -416,7 +425,7 @@
 
 /turf/simulated/wall/welder_act(mob/user, obj/item/I)
 	. = TRUE
-	if(reagents?.get_reagent_amount("thermite") && I.use_tool(src, user, volume = I.tool_volume))
+	if(reagents?.get_reagent_amount(/datum/reagent/thermite) && I.use_tool(src, user, volume = I.tool_volume))
 		thermitemelt(user)
 		return
 	if(rotting)
@@ -450,8 +459,7 @@
 		WELDER_ATTEMPT_SLICING_MESSAGE
 	else
 		WELDER_ATTEMPT_REPAIR_MESSAGE
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-	if(I.use_tool(src, user, time_required * building_mod, volume = I.tool_volume))
+	if(I.use_tool(src, user, time_required, volume = I.tool_volume))
 		if(intention == "Разобрать")
 			WELDER_SLICING_SUCCESS_MESSAGE
 			dismantle_wall()
@@ -474,8 +482,7 @@
 		playsound(src, I.usesound, 100, TRUE)
 
 		var/delay = istype(sheet_type, /obj/item/stack/sheet/mineral/diamond) ? 12 SECONDS : 6 SECONDS
-		CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-		if(do_after(user, delay * I.toolspeed * building_mod, src, category = DA_CAT_TOOL, max_interact_count = 1))
+		if(do_after(user, delay * I.toolspeed, src, category = DA_CAT_TOOL, max_interact_count = 1))
 			to_chat(user, span_notice("Вы удаляете внешнюю обшивку."))
 			dismantle_wall()
 			visible_message(span_warning("[user] разреза[PLUR_ET_YUT(user)] [declent_ru(ACCUSATIVE)]!"), span_warning("Слышен звук разрезаемого металла."))
@@ -514,6 +521,15 @@
 			dismantle_wall()
 			visible_message(span_warning("[user] плавит [declent_ru(ACCUSATIVE)]!"), span_italics("Слышно шипение пара."))
 			return TRUE
+
+	else if(istype(I, /obj/item/zombie_claw))
+		to_chat(user, span_notice("Вы начинаете раздирать стену когтями."))
+		var/delay = isdiamond ? 2 MINUTES : 1 MINUTES
+		if(do_after(user, delay * I.toolspeed, src, category = DA_CAT_TOOL, max_interact_count = 1))
+			to_chat(user, span_notice("Ваши [I.declent_ru(NOMINATIVE)] разрывают обшивку."))
+			dismantle_wall()
+			visible_message(span_warning("[user] прорыва[PLUR_ET_YUT(user)]ся сквозь [declent_ru(ACCUSATIVE)]!"), span_italics("Слышен скрежет металла и кости."))
+		return TRUE
 
 	return FALSE
 

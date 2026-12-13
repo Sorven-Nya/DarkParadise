@@ -7,12 +7,6 @@
 	holomap.screen_loc = ui_holomap
 	holomap.mouse_opacity = MOUSE_OPACITY_ICON
 
-	mini_holomap = new()
-	mini_holomap.name = "mini_holomap"
-	mini_holomap.icon = null
-	mini_holomap.screen_loc = ui_mini_holomap
-	mini_holomap.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-
 /atom/movable/screen/holomap
 	/// The owner. Used to get z-level data.
 	var/obj/machinery/station_map/used_station_map
@@ -30,6 +24,8 @@
 	var/list/modifiers = params2list(params)
 	var/icon_x = text2num(LAZYACCESS(modifiers, "icon-x"))
 	var/icon_y = text2num(LAZYACCESS(modifiers, "icon-y"))
+	if(used_station_map.on_map_click(usr, icon_x, icon_y, modifiers))
+		return
 
 	if(icon_x < HOLOMAP_LEGEND_X || icon_x > HOLOMAP_LEGEND_X + HOLOMAP_LEGEND_WIDTH || icon_y < HOLOMAP_LEGEND_Y || icon_y > used_station_map.holomap_datum.total_legend_y)
 		return

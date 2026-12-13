@@ -17,6 +17,8 @@
 	materials = list(MAT_METAL = 30, MAT_GLASS = 20)
 	origin_tech = "magnets=1;engineering=1"
 	tool_behaviour = TOOL_ANALYZER
+	pickup_sound = 'sound/items/handling/gas_analyzer/gas_analyzer_pickup.ogg'
+	drop_sound = 'sound/items/handling/gas_analyzer/gas_analyzer_drop.ogg'
 	/// Boolean whether this has a CD
 	var/cooldown = FALSE
 	/// The time in deciseconds
@@ -61,7 +63,7 @@
 
 	for(var/V in SSweather.processing)
 		var/datum/weather/W = V
-		if(W.barometer_predictable && (T.z in W.impacted_z_levels) && W.area_type == user_area.type && !(W.stage == END_STAGE))
+		if(W.barometer_predictable && (T.z in W.impacted_z_levels) && (user_area in W.impacted_areas) && W.stage != END_STAGE)
 			ongoing_weather = W
 			break
 
@@ -75,7 +77,7 @@
 			to_chat(user, span_warning("[src]'s barometer function says that the next storm will breeze on by."))
 
 	else
-		var/next_hit = SSweather.next_hit_by_zlevel["[T.z]"]
+		var/next_hit = SSweather.get_next_weather_time(T.z)
 		var/fixed = next_hit ? next_hit - world.time : -1
 		if(fixed < 0)
 			to_chat(user, span_warning("[src]'s barometer function was unable to trace any weather patterns."))

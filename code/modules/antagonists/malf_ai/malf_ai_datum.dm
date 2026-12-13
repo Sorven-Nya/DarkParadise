@@ -1,6 +1,6 @@
 /datum/antagonist/malf_ai
 	name = "Malfunctioning AI"
-	roundend_category = "traitors"
+	roundend_category = "Предателями"
 	job_rank = ROLE_MALF_AI
 	special_role = SPECIAL_ROLE_MALFAI
 	antag_hud_name = "hudsyndicate"
@@ -33,14 +33,9 @@
 		qdel(malf_laws)
 		malf.show_laws()
 		malf.remove_malf_abilities()
+		malf.remove_language(/datum/language/codespeak, source = LANGUAGE_MALF)
 		QDEL_NULL(malf.malf_picker)
 	return ..()
-
-/datum/antagonist/malf_ai/add_owner_to_gamemode()
-	SSticker.mode.traitors |= owner
-
-/datum/antagonist/malf_ai/remove_owner_from_gamemode()
-	SSticker.mode.traitors -= owner
 
 /datum/antagonist/malf_ai/give_objectives()
 	add_objective(/datum/objective/block)
@@ -48,6 +43,7 @@
 
 /datum/antagonist/malf_ai/finalize_antag()
 	add_malf_tools()
+	owner.current.grant_language(/datum/language/codespeak, source = LANGUAGE_MALF)
 	var/list/messages = list()
 	owner.current.playsound_local(get_turf(owner.current), 'sound/ambience/antag/malf.ogg', 100, FALSE, pressure_affected = FALSE, use_reverb = FALSE)
 	var/mob/living/silicon/ai/shodan = owner.current

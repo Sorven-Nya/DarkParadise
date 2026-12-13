@@ -1,28 +1,28 @@
 GLOBAL_LIST_EMPTY(ai_list)
 GLOBAL_LIST_INIT(ai_verbs_default, list(
-	/mob/living/silicon/ai/proc/announcement,
-	/mob/living/silicon/ai/proc/ai_announcement_text,
-	/mob/living/silicon/ai/proc/ai_call_shuttle,
-	/mob/living/silicon/ai/proc/ai_camera_track,
-	/mob/living/silicon/ai/proc/ai_camera_list,
-	/mob/living/silicon/ai/proc/ai_goto_location,
-	/mob/living/silicon/ai/proc/ai_remove_location,
-	/mob/living/silicon/ai/proc/ai_hologram_change,
-	/mob/living/silicon/ai/proc/ai_network_change,
-	/mob/living/silicon/ai/proc/ai_roster,
-	/mob/living/silicon/ai/proc/ai_statuschange,
-	/mob/living/silicon/ai/proc/ai_store_location,
-	/mob/living/silicon/ai/proc/control_integrated_radio,
-	/mob/living/silicon/ai/proc/core,
-	/mob/living/silicon/ai/proc/pick_icon,
-	/mob/living/silicon/ai/proc/sensor_mode,
-	/mob/living/silicon/ai/proc/show_laws_verb,
-	/mob/living/silicon/ai/proc/toggle_acceleration,
-	/mob/living/silicon/ai/proc/toggle_camera_light,
-	/mob/living/silicon/ai/proc/botcall,
-	/mob/living/silicon/ai/proc/change_arrival_message,
-	/mob/living/silicon/ai/proc/arrivals_announcement,
-	/mob/living/silicon/ai/proc/ai_change_voice,
+	VERB_META(/mob/living/silicon/ai, announcement),
+	VERB_META(/mob/living/silicon/ai, ai_announcement_text),
+	VERB_META(/mob/living/silicon/ai, ai_call_shuttle),
+	VERB_META(/mob/living/silicon/ai, ai_camera_track),
+	VERB_META(/mob/living/silicon/ai, ai_camera_list),
+	VERB_META(/mob/living/silicon/ai, ai_goto_location),
+	VERB_META(/mob/living/silicon/ai, ai_remove_location),
+	VERB_META(/mob/living/silicon/ai, ai_hologram_change),
+	VERB_META(/mob/living/silicon/ai, ai_network_change),
+	VERB_META(/mob/living/silicon/ai, ai_roster),
+	VERB_META(/mob/living/silicon/ai, ai_statuschange),
+	VERB_META(/mob/living/silicon/ai, ai_store_location),
+	VERB_META(/mob/living/silicon/ai, control_integrated_radio),
+	VERB_META(/mob/living/silicon/ai, core),
+	VERB_META(/mob/living/silicon/ai, pick_icon),
+	VERB_META(/mob/living/silicon/ai, sensor_mode),
+	VERB_META(/mob/living/silicon/ai, show_laws_verb),
+	VERB_META(/mob/living/silicon/ai, toggle_acceleration),
+	VERB_META(/mob/living/silicon/ai, toggle_camera_light),
+	VERB_META(/mob/living/silicon/ai, botcall),
+	VERB_META(/mob/living/silicon/ai, change_arrival_message),
+	VERB_META(/mob/living/silicon/ai, arrivals_announcement),
+	VERB_META(/mob/living/silicon/ai, ai_change_voice),
 ))
 
 //Not sure why this is necessary...
@@ -38,6 +38,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 /mob/living/silicon/ai
 	name = "AI"
+	initial_language_holder = /datum/language_holder/synthetic
 	icon = 'icons/mob/ai.dmi'
 	icon_state = "ai-core"
 	move_resist = MOVE_FORCE_NORMAL
@@ -60,6 +61,8 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	alarms_listend_for = list("Motion", "Fire", "Atmosphere", "Power", "Camera", "Burglar")
 	var/viewalerts = 0
 	var/icon/holo_icon//Default // is assigned when AI is created.
+	var/icon/holo_icon_base
+	var/ai_holocolor
 	var/obj/mecha/controlled_mech //For controlled_mech a mech, to determine whether to relaymove or use the AI eye.
 	var/obj/item/pda/silicon/ai/aiPDA = null
 	var/obj/item/multitool/aiMulti = null
@@ -70,6 +73,26 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	var/require_power = TRUE
 
 	var/obj/item/radio/headset/heads/ai_integrated/aiRadio = null
+
+	var/datum/program_picker/program_picker
+	var/datum/action/innate/ai/choose_program/program_action
+	var/nanite_regen = 1
+	var/universal_adapter = FALSE
+	var/adapter_efficiency = 0.5
+	var/market_price_modifier = 1
+	var/airlock_hack_modifier = 1
+	var/bluespace_miner = FALSE
+	var/bluespace_miner_rate = 100
+	var/next_payout = 10 MINUTES
+	var/research_subsystem = FALSE
+	var/research_level = 0
+	var/research_time = 10 MINUTES
+	var/last_research_time
+	var/enhanced_tracking = FALSE
+	var/mob/tracked_mob
+	var/enhanced_tracking_delay = 10 SECONDS
+	var/tracking_alert_interval = 30 SECONDS
+	var/tracker_alert_cooldown = FALSE
 
 	//AI SHELL CONTROL
 	var/mob/living/silicon/robot/deployed_shell = null
@@ -122,11 +145,11 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	var/list/all_eyes = list()
 
 	silicon_subsystems = list(
-		/mob/living/silicon/proc/subsystem_open_gps,
-		/mob/living/silicon/proc/subsystem_atmos_control,
-		/mob/living/silicon/proc/subsystem_crew_monitor,
-		/mob/living/silicon/proc/subsystem_law_manager,
-		/mob/living/silicon/proc/subsystem_power_monitor,
+		VERB_META(/mob/living/silicon, subsystem_open_gps),
+		VERB_META(/mob/living/silicon, subsystem_atmos_control),
+		VERB_META(/mob/living/silicon, subsystem_crew_monitor),
+		VERB_META(/mob/living/silicon, subsystem_law_manager),
+		VERB_META(/mob/living/silicon, subsystem_power_monitor),
 	)
 
 	hat_offset_y = 3
@@ -159,17 +182,23 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	VAR_FINAL/setting_waypoint = FALSE
 
 /mob/living/silicon/ai/proc/add_ai_verbs()
-	add_verb(src, GLOB.ai_verbs_default)
-	add_verb(src, silicon_subsystems)
+	for(var/verb in (silicon_subsystems + GLOB.ai_verbs_default))
+		ASSIGN_GAME_VERB_DIRECT(src, verb)
 
 /mob/living/silicon/ai/can_strip()
 	return FALSE
 
 /mob/living/silicon/ai/proc/remove_ai_verbs()
-	remove_verb(src, GLOB.ai_verbs_default)
-	remove_verb(src, silicon_subsystems)
+	for(var/verb in (silicon_subsystems + GLOB.ai_verbs_default))
+		UNASSIGN_GAME_VERB_DIRECT(src, verb)
 
 /mob/living/silicon/ai/Initialize(mapload, datum/ai_laws/L, obj/item/mmi/B, safety = 0)
+	. = ..()
+	if(!safety)//Only used by AIize() to successfully spawn an AI.
+		if(!B)//If there is no player/brain inside.
+			new/obj/structure/AIcore/deactivated(loc)//New empty terminal.
+			return INITIALIZE_HINT_QDEL
+
 	announcer = new(config_type = /datum/announcement_configuration/ai)
 	announcer.author = name
 
@@ -188,7 +217,8 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	set_anchored(TRUE)
 	set_density(TRUE)
 
-	holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo1"))
+	holo_icon_base = icon('icons/mob/ai.dmi',"holo1")
+	holo_icon = getHologramIcon(holo_icon_base, FALSE)
 
 	if(B?.clock)
 		INVOKE_ASYNC(src, TYPE_PROC_REF(/atom, ratvar_act))
@@ -200,12 +230,12 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	else
 		make_laws()
 
-	add_verb(src, /mob/living/silicon/ai/proc/show_laws_verb)
+	ASSIGN_GAME_VERB(src, /mob/living/silicon/ai, show_laws_verb)
 
 	aiMulti = new(src)
 	aiRadio = new(src)
 	aiRadio.myAi = src
-	additional_law_channels["Binary"] = get_language_prefix(LANGUAGE_BINARY)
+	additional_law_channels["Binary"] = ":[MODE_KEY_BINARY] "
 	additional_law_channels["Holopad"] = ":h"
 
 	aiCamera = new/obj/item/camera/siliconcam/ai_camera(src)
@@ -213,35 +243,12 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	if(isturf(loc))
 		add_ai_verbs(src)
 
-	//Languages
-	add_language(LANGUAGE_BINARY, 1)
-	add_language(LANGUAGE_GALACTIC_COMMON, 1)
-	add_language(LANGUAGE_SOL_COMMON, 1)
-	add_language(LANGUAGE_TRADER, 1)
-	add_language(LANGUAGE_NEO_RUSSIAN, 1)
-	add_language(LANGUAGE_GUTTER, 1)
-	add_language(LANGUAGE_UNATHI, 1)
-	add_language(LANGUAGE_TAJARAN, 1)
-	add_language(LANGUAGE_VULPKANIN, 1)
-	add_language(LANGUAGE_SKRELL, 1)
-	add_language(LANGUAGE_VOX, 1)
-	add_language(LANGUAGE_DRASK, 1)
-	add_language(LANGUAGE_DIONA, 1)
-	add_language(LANGUAGE_TRINARY, 1)
-	add_language(LANGUAGE_KIDAN, 1)
-	add_language(LANGUAGE_SLIME, 1)
-	add_language(LANGUAGE_CLOWN, 1)
-	add_language(LANGUAGE_MOTH, 1)
 
-	if(!safety)//Only used by AIize() to successfully spawn an AI.
-		if(!B)//If there is no player/brain inside.
-			new/obj/structure/AIcore/deactivated(loc)//New empty terminal.
-			return INITIALIZE_HINT_QDEL
-		else
-			if(B.brainmob.mind)
-				B.brainmob.mind.transfer_to(src)
+	if(!safety)
+		if(B?.brainmob?.mind)
+			B?.brainmob?.mind?.transfer_to(src)
 
-			on_mob_init()
+		on_mob_init()
 
 	spawn(5)
 		new /obj/machinery/ai_powersupply(src, src)
@@ -252,7 +259,9 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 	GLOB.ai_list += src
 	GLOB.shuttle_caller_list += src
-	. = ..()
+
+	add_program_picker()
+
 	AddElement(/datum/element/high_value_item)
 	update_appearance()
 
@@ -266,12 +275,36 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	malfhack = null
 	bot_ref = null
 	linked_core = null
+	controlled_mech = null
+	current = null
+	parent = null
+	deployed_shell = null
+	holo = null
+	waypoint = null
+	LAZYCLEARLIST(connected_robots)
+	LAZYCLEARLIST(lit_cameras)
+	LAZYCLEARLIST(all_eyes)
+	LAZYCLEARLIST(stored_locations)
+	QDEL_LIST(current_modules)
+	QDEL_NULL(malf_picker)
+	QDEL_NULL(modules_action)
 	QDEL_NULL(eyeobj) // No AI, no Eye
 	QDEL_NULL(aiPDA)
 	QDEL_NULL(aiMulti)
 	QDEL_NULL(aiRadio)
 	QDEL_NULL(builtInCamera)
 	QDEL_NULL(core_display_picker)
+	set_tracked_mob(null)
+	for(var/obj/machinery/ai_node/node as anything in GLOB.ai_nodes)
+		if(node.assigned_ai == src)
+			node.refresh_ai()
+	program_picker?.reset_programs()
+	QDEL_NULL(program_action)
+	QDEL_NULL(program_picker)
+	QDEL_NULL(doomsday_device)
+	QDEL_NULL(track)
+	QDEL_NULL(announcer)
+	QDEL_NULL(robot_control)
 	return ..()
 
 /mob/living/silicon/ai/get_radio()
@@ -283,7 +316,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	announcement += "<b>To look at other parts of the station, click on yourself to get a camera menu.</b>"
 	announcement += "<b>While observing through a camera, you can use most (networked) devices which you can see, such as computers, APCs, intercoms, doors, etc.</b>"
 	announcement += "To use something, simply click on it."
-	announcement += "Use say '[get_language_prefix(LANGUAGE_BINARY)]' to speak to your cyborgs through binary. Use say ':h ' to speak from an active holopad."
+	announcement += "Use say ':[MODE_KEY_BINARY] ' to speak to your cyborgs through binary. Use say ':h ' to speak from an active holopad."
 	announcement += "For department channels, use the following say commands:"
 
 	var/list/radio_channels = aiRadio.channels
@@ -305,6 +338,8 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 /mob/living/silicon/ai/get_status_tab_items()
 	var/list/status_tab_data = ..()
 	. = status_tab_data
+	status_tab_data[++status_tab_data.len] = list("Наниты:", "[program_picker.nanites] / [program_picker.max_nanites]")
+	status_tab_data[++status_tab_data.len] = list("Производство нанитов:", "[(nanite_regen + 0.5 * program_picker.bandwidth)]")
 	if(stat)
 		status_tab_data[++status_tab_data.len] = list("System status:", "Nonfunctional")
 		return
@@ -419,6 +454,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	use_power = ACTIVE_POWER_USE
 	var/mob/living/silicon/ai/powered_ai = null
 	invisibility = INVISIBILITY_ABSTRACT
+	var/bluespace_miner_power = 0
 
 /obj/machinery/ai_powersupply/Initialize(mapload, mob/living/silicon/ai/ai)
 	. = ..()
@@ -430,22 +466,77 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	use_power(1) // Just incase we need to wake up the power system.
 
 /obj/machinery/ai_powersupply/process()
-	if(!powered_ai || powered_ai.stat & DEAD)
+	if(QDELETED(powered_ai))
 		qdel(src)
 		return
+	if(powered_ai.stat == DEAD)
+		use_power = NO_POWER_USE
+		return
+	powered_ai.program_picker.nanites = min(powered_ai.program_picker.max_nanites, powered_ai.program_picker.nanites + (powered_ai.nanite_regen + 0.5 * powered_ai.program_picker.bandwidth))
 	if(!powered_ai.anchored)
 		loc = powered_ai.loc
 		use_power = NO_POWER_USE
 	if(powered_ai.anchored)
 		use_power = ACTIVE_POWER_USE
+	if(powered_ai.research_subsystem && powered_ai.last_research_time + powered_ai.research_time <= world.time)
+		powered_ai.do_research()
+	if(powered_ai.bluespace_miner && powered_ai.next_payout <= world.time)
+		powered_ai.next_payout = 10 MINUTES + world.time
+		var/datum/money_account/science_account = GLOB.department_accounts[STATION_DEPARTMENT_SCIENCE]
+		science_account?.credit(powered_ai.bluespace_miner_rate, "Доход блюспейс-майнера.", "Блюспейс-майнер ИИ", science_account.owner_name)
+	var/miner_power = powered_ai.bluespace_miner ? powered_ai.bluespace_miner_rate * 2.5 : 0
+	if(bluespace_miner_power != miner_power)
+		bluespace_miner_power = miner_power
+		active_power_usage = initial(active_power_usage) + bluespace_miner_power
 
-/mob/living/silicon/ai/proc/pick_icon()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Поменять дисплей"
+/mob/living/silicon/ai/proc/do_research()
+	last_research_time = world.time
+	var/obj/machinery/r_n_d/server/core/station_server
+	for(var/obj/machinery/r_n_d/server/core/server in SSmachines.get_by_type(/obj/machinery/r_n_d/server/core))
+		if(server.disabled || server.syndicate || !is_station_level(server.z))
+			continue
+		station_server = server
+		break
+	if(!station_server)
+		to_chat(src, span_warning("Исследовательский сервер не найден!"))
+		return
+
+	var/upgraded = FALSE
+	var/datum/research/files = station_server.files
+	if(!files)
+		to_chat(src, span_warning("Исследовательский сервер не найден!"))
+		return
+	var/list/possible_tech = list()
+	for(var/datum/tech/T in files.possible_tech)
+		possible_tech += T
+	while(!upgraded)
+		var/datum/tech/tech_to_upgrade = pick_n_take(possible_tech)
+		if(!tech_to_upgrade)
+			to_chat(src, span_notice("Текущие исследования больше нельзя продвинуть."))
+			research_subsystem = FALSE
+			return
+		if(research_level < 10 && istype(tech_to_upgrade, /datum/tech/syndicate))
+			continue
+		if(istype(tech_to_upgrade, /datum/tech/abductor))
+			continue
+		var/datum/tech/current = files.find_possible_tech_with_id(tech_to_upgrade.id)
+		if(!current)
+			continue
+		if(current.level >= 7 && research_level < 5)
+			continue
+		if(current.level >= 8)
+			continue
+		files.UpdateTech(tech_to_upgrade.id, current.level + 1)
+		files.RefreshResearch()
+		radio_announce("Сделанные открытия продвинули исследования в области: [current]!", name, SCI_FREQ, src)
+		upgraded = TRUE
+
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, pick_icon, "Поменять дисплей", "Choose what appears on your AI core display", VERB_CATEGORY_AICOMMANDS)
+
 	if(stat || aiRestorePowerRoutine)
 		return
 
-	if(incapacitated())
+	if(incapacitated)
 		to_chat(src, span_warning("You cannot access the core display controls in your current state."))
 		return
 
@@ -454,25 +545,20 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	core_display_picker.ui_interact(src)
 
 // this verb lets the ai see the stations manifest
-/mob/living/silicon/ai/proc/ai_roster()
-	set name = "Манифест экипажа"
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_roster, "Манифест экипажа", VERB_CATEGORY_AICOMMANDS)
 	show_station_manifest()
 
 #define TEXT_ANNOUNCEMENT_COOLDOWN (1 MINUTES)
 
-/mob/living/silicon/ai/proc/ai_announcement_text()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Станционное объявление"
-
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_announcement_text, "Станционное объявление", VERB_CATEGORY_AICOMMANDS)
 	if(check_unable(AI_CHECK_WIRELESS | AI_CHECK_RADIO))
 		return
 
 	if(!COOLDOWN_FINISHED(src, next_text_announcement))
-		to_chat(src, span_warning("Пожалуйста, подождите [COOLDOWN_TIMELEFT(src, next_text_announcement) / 10] секунд[DECL_SEC_MIN(COOLDOWN_TIMELEFT(src, next_text_announcement) / 10)] между объявлениями."))
+		to_chat(src, span_warning("Пожалуйста, подождите [COOLDOWN_TIMELEFT(src, next_text_announcement) / 10] секунд[DECL_U_Y_0(COOLDOWN_TIMELEFT(src, next_text_announcement) / 10)] между объявлениями."))
 		return
 
-	var/input = tgui_input_text(usr, "Пожалуйста, напишите сообщение, которое вы хотите объявить экипажу станции.", "Объявление ИИ", multiline = TRUE, encode = FALSE)
+	var/input = tgui_input_text(usr, "Пожалуйста, напишите сообщение, которое вы хотите объявить экипажу станции.", "Объявление ИИ", multiline = TRUE)
 	if(!input)
 		return
 
@@ -481,14 +567,11 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 #undef TEXT_ANNOUNCEMENT_COOLDOWN
 
-/mob/living/silicon/ai/proc/ai_call_shuttle()
-	set name = "Вызвать эвакуационный шаттл"
-	set category = VERB_CATEGORY_AICOMMANDS
-
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_call_shuttle, "Вызвать эвакуационный шаттл", VERB_CATEGORY_AICOMMANDS)
 	if(check_unable(AI_CHECK_WIRELESS))
 		return
 
-	var/input = tgui_input_text(src, "Please enter the reason for calling the shuttle.", "Shuttle Call Reason", multiline = TRUE, encode = FALSE)
+	var/input = tgui_input_text(src, "Please enter the reason for calling the shuttle.", "Shuttle Call Reason", multiline = TRUE)
 	if(!input || stat)
 		return
 
@@ -499,10 +582,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 	return
 
-/mob/living/silicon/ai/proc/ai_cancel_call()
-	set name = "Отозвать эвакуационный шаттл"
-	set category = VERB_CATEGORY_AICOMMANDS
-
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_cancel_call, "Отозвать эвакуационный шаттл", VERB_CATEGORY_AICOMMANDS)
 	if(check_unable(AI_CHECK_WIRELESS))
 		return
 
@@ -517,9 +597,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 /mob/living/silicon/ai/cancel_camera()
 	view_core()
 
-/mob/living/silicon/ai/verb/toggle_anchor()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Болтирование к полу"
+GAME_VERB(/mob/living/silicon/ai, toggle_anchor, "Болтирование к полу", VERB_CATEGORY_AICOMMANDS)
 
 	if(!isturf(loc)) // if their location isn't a turf
 		return // stop
@@ -531,10 +609,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 	to_chat(src, "[anchored ? "<b>You are now anchored.</b>" : "<b>You are now unanchored.</b>"]")
 
-/mob/living/silicon/ai/proc/announcement()
-	set name = "Звуковое оповещение"
-	set desc = "Create a vocal announcement by typing in the available words to create a sentence."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, announcement, "Звуковое оповещение", "Create a vocal announcement by typing in the available words to create a sentence.", VERB_CATEGORY_AICOMMANDS)
 
 	if(check_unable(AI_CHECK_WIRELESS | AI_CHECK_RADIO))
 		return
@@ -704,10 +779,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	// I am so sorry
 	SEND_SIGNAL(src, COMSIG_MOB_RESET_PERSPECTIVE)
 
-/mob/living/silicon/ai/proc/botcall()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Диспетчер роботов"
-	set desc = "Wirelessly control various automatic robots."
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, botcall, "Диспетчер роботов", "Wirelessly control various automatic robots.", VERB_CATEGORY_AICOMMANDS)
 
 	if(!robot_control)
 		robot_control = new(src)
@@ -785,7 +857,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	if(QDELETED(C) || stat == DEAD) //C.can_use())
 		return FALSE
 
-	if(!eyeobj)
+	if(QDELETED(eyeobj))
 		view_core()
 		return
 	// ok, we're alive, camera is good and in our network...
@@ -797,11 +869,9 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 //Replaces /mob/living/silicon/ai/verb/change_network() in ai.dm & camera.dm
 //Adds in /mob/living/silicon/ai/proc/ai_network_change() instead
 //Addition by Mord_Sith to define AI's network change ability
-/mob/living/silicon/ai/proc/ai_network_change()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Сменить сеть камер"
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_network_change, "Сменить сеть камер", VERB_CATEGORY_AICOMMANDS)
 	unset_machine()
-	var/cameralist[0]
+	var/list/cameralist = list()
 
 	if(check_unable())
 		return
@@ -842,9 +912,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	to_chat(src, span_notice("Switched to [network] camera network."))
 //End of code by Mord_Sith
 
-/mob/living/silicon/ai/proc/ai_statuschange()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Статус ИИ"
+GAME_VERB_PROC(/mob/living/silicon/ai, ai_statuschange, "Статус ИИ", VERB_CATEGORY_AICOMMANDS)
 
 	if(usr.stat == 2)
 		to_chat(usr, "You cannot change your emotional status because you are dead!")
@@ -879,10 +947,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 				display.friendc = FALSE
 
 //I am the icon meister. Bow fefore me.	//>fefore
-/mob/living/silicon/ai/proc/ai_hologram_change()
-	set name = "Сменить голограмму"
-	set desc = "Change the default hologram available to AI to something else."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, ai_hologram_change, "Сменить голограмму", "Change the default hologram available to AI to something else.", VERB_CATEGORY_AICOMMANDS)
 
 	if(check_unable())
 		return
@@ -902,6 +967,12 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 			if(Entry[2] == ckey) //Custom holograms
 				custom_hologram = 1  // option is given in hologram menu
 
+	ai_holocolor = tgui_input_color(usr, "Выберите цвет голограммы", "Цвет голограммы", ai_holocolor || COLOR_AI_HOLOGRAM_BLUE)
+	if(ai_holocolor)
+		var/list/holo_hsv = rgb2hsv(COLOR_AI_HOLOGRAM_BLUE)
+		holo_hsv[1] = rgb2hsv(ai_holocolor)[1]
+		ai_holocolor = hsv2rgb(holo_hsv)
+
 	var/input
 	switch(tgui_alert(usr, "Would you like to select a hologram based on a crew member, an animal, or switch to a unique avatar?", "Change Hologram", list("Crew Member", "Unique", "Animal")))
 		if("Crew Member")
@@ -914,8 +985,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 				input = tgui_input_list(usr, "Select a crew member", "Change Hologram", personnel_list)
 				var/icon/character_icon = personnel_list[input]
 				if(character_icon)
-					qdel(holo_icon)//Clear old icon so we're not storing it in memory.
-					holo_icon = getHologramIcon(icon(character_icon))
+					holo_icon_base = icon(character_icon)
 			else
 				alert("No suitable records found. Aborting.")
 
@@ -943,44 +1013,43 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 			input = tgui_input_list(usr, "Please select a hologram", "Change Hologram", icon_list)
 			if(input)
-				qdel(holo_icon)
 				switch(input)
 					if("Bear")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"bear"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"bear")
 					if("Carp")
-						holo_icon = getHologramIcon(icon('icons/mob/carp.dmi',"carp"))
+						holo_icon_base = icon('icons/mob/carp.dmi',"carp")
 					if("Chicken")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"chicken_brown"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"chicken_brown")
 					if("Corgi")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"corgi"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"corgi")
 					if("Cow")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"cow"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"cow")
 					if("Crab")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"crab"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"crab")
 					if("Deer")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"deer"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"deer")
 					if("Fox")
-						holo_icon = getHologramIcon(icon('icons/mob/pets.dmi',"fox"))
+						holo_icon_base = icon('icons/mob/pets.dmi',"fox")
 					if("Goat")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"goat"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"goat")
 					if("Goose")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"goose"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"goose")
 					if("Kitten")
-						holo_icon = getHologramIcon(icon('icons/mob/pets.dmi',"cat"))
+						holo_icon_base = icon('icons/mob/pets.dmi',"cat")
 					if("Kitten2")
-						holo_icon = getHologramIcon(icon('icons/mob/pets.dmi',"cat2"))
+						holo_icon_base = icon('icons/mob/pets.dmi',"cat2")
 					if("Pig")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"pig"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"pig")
 					if("Poly")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"parrot_fly"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"parrot_fly")
 					if("Pug")
-						holo_icon = getHologramIcon(icon('icons/mob/pets.dmi',"pug"))
+						holo_icon_base = icon('icons/mob/pets.dmi',"pug")
 					if("Seal")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"seal"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"seal")
 					if("Spider")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"guard"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"guard")
 					if("Turkey")
-						holo_icon = getHologramIcon(icon('icons/mob/animal.dmi',"turkey"))
+						holo_icon_base = icon('icons/mob/animal.dmi',"turkey")
 
 		else
 			var/icon_list[] = list(
@@ -998,39 +1067,35 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 			input = tgui_input_list(usr, "Please select a hologram", "Change Hologram", icon_list)
 			if(input)
-				qdel(holo_icon)
 				switch(input)
 					if("default")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo1"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo1")
 					if("floating face")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo2"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo2")
 					if("xeno queen")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo3"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo3")
 					if("eldritch")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo4"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo4")
 					if("AUTO")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo5"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo5")
 					if("beach ball")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo6"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo6")
 					if("pair of bees")
-						holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo7"))
+						holo_icon_base = icon('icons/mob/ai.dmi',"holo7")
 					if("ancient machine")
-						holo_icon = getHologramIcon(icon('icons/mob/ancient_machine.dmi', "ancient_machine"))
+						holo_icon_base = icon('icons/mob/ancient_machine.dmi', "ancient_machine")
 					if("custom")
 						if(icon_exists('icons/mob/custom_synthetic/custom-synthetic.dmi', "[ckey]-ai-holo"))
-							holo_icon = getHologramIcon(icon('icons/mob/custom_synthetic/custom-synthetic.dmi', "[ckey]-ai-holo"))
+							holo_icon_base = icon('icons/mob/custom_synthetic/custom-synthetic.dmi', "[ckey]-ai-holo")
 						else if(icon_exists('icons/mob/custom_synthetic/custom-synthetic64.dmi', "[ckey]-ai-holo"))
-							holo_icon = getHologramIcon(icon('icons/mob/custom_synthetic/custom-synthetic64.dmi', "[ckey]-ai-holo"))
+							holo_icon_base = icon('icons/mob/custom_synthetic/custom-synthetic64.dmi', "[ckey]-ai-holo")
 						else
-							holo_icon = getHologramIcon(icon('icons/mob/ai.dmi',"holo1"))
+							holo_icon_base = icon('icons/mob/ai.dmi',"holo1")
 
-	return
+	holo_icon = getHologramIcon(holo_icon_base, FALSE, holo_color = ai_holocolor)
 
 //Toggles the luminosity and applies it by re-entereing the camera.
-/mob/living/silicon/ai/proc/toggle_camera_light()
-	set name = "Подсветка камер"
-	set desc = "Toggles the lights on the cameras throughout the station."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, toggle_camera_light, "Подсветка камер", "Toggles the lights on the cameras throughout the station.", VERB_CATEGORY_AICOMMANDS)
 
 	if(stat != CONSCIOUS)
 		return
@@ -1040,9 +1105,9 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	if(!camera_light_on)
 		to_chat(src, "Camera lights deactivated.")
 
-		for(var/obj/machinery/camera/C in lit_cameras)
-			C.set_light(l_on = FALSE)
-			lit_cameras = list()
+		for(var/obj/machinery/camera/C in lit_cameras.Copy())
+			lit_cameras -= C
+			C.Togglelight(FALSE)
 
 		return
 
@@ -1054,31 +1119,19 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	if(aiRadio)
 		aiRadio.make_syndie()
 
-/mob/living/silicon/ai/proc/sensor_mode()
-	set name = "Сенсоры камеры"
-	set desc = "Augment visual feed with internal sensor overlays."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, sensor_mode, "Сенсоры камеры", "Augment visual feed with internal sensor overlays.", VERB_CATEGORY_AICOMMANDS)
 	toggle_sensor_mode()
 
-/mob/living/silicon/ai/proc/ai_change_voice()
-	set name = "Сменить голос"
-	set desc = "Express yourself!"
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, ai_change_voice, "Сменить голос", "Express yourself!", VERB_CATEGORY_AICOMMANDS)
 	change_voice()
 
-/mob/living/silicon/ai/proc/arrivals_announcement()
-	set name = "Авто-оповещения о прибытии"
-	set desc = "Change whether or not you wish to announce arrivals."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, arrivals_announcement, "Авто-оповещения о прибытии", "Change whether or not you wish to announce arrivals.", VERB_CATEGORY_AICOMMANDS)
 	announce_arrivals = !announce_arrivals
 	to_chat(usr, "Arrivals announcement system [announce_arrivals ? "enabled" : "disabled"]")
 
-/mob/living/silicon/ai/proc/change_arrival_message()
-	set name = "Сообщение о прибытии"
-	set desc = "Change the message that's transmitted when a new crew member arrives on station."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, change_arrival_message, "Сообщение о прибытии", "Change the message that's transmitted when a new crew member arrives on station.", VERB_CATEGORY_AICOMMANDS)
 
-	var/newmsg = tgui_input_text(usr, "What would you like the arrival message to be? List of options: $name, $rank, $species, $gender, $age", "Change Arrival Message", arrivalmsg, encode = FALSE)
+	var/newmsg = tgui_input_text(usr, "What would you like the arrival message to be? List of options: $name, $rank, $species, $gender, $age", "Change Arrival Message", arrivalmsg)
 	if(isnull(newmsg) || newmsg == arrivalmsg)
 		to_chat(usr, "Arrival message changing aborted.")
 	else if(newmsg != arrivalmsg)
@@ -1127,10 +1180,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 /mob/living/silicon/ai/welder_act()
 	return
 
-/mob/living/silicon/ai/proc/control_integrated_radio()
-	set name = "Настройки радио"
-	set desc = "Allows you to change settings of your radio."
-	set category = VERB_CATEGORY_AICOMMANDS
+GAME_VERB_PROC_DESC(/mob/living/silicon/ai, control_integrated_radio, "Настройки радио", "Allows you to change settings of your radio.", VERB_CATEGORY_AICOMMANDS)
 
 	if(check_unable(AI_CHECK_RADIO))
 		return
@@ -1176,6 +1226,7 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 		aiRadio.disabledAi = TRUE	//No talking on the built-in radio for you either!
 		if(deployed_shell)
 			disconnect_shell()
+		program_picker?.reset_programs()
 		forceMove(card) //Throw AI into the card.
 		to_chat(src, "You have been downloaded to a mobile storage device. Remote device connection severed.")
 		to_chat(user, "[span_boldnotice("Transfer successful")]: [name] ([rand(1000,9999)].exe) removed from host terminal and stored within local memory.")
@@ -1209,17 +1260,13 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 /mob/living/silicon/ai/try_get_ai()
 	return src
 
-/mob/living/silicon/ai/proc/relay_speech(mob/living/M, list/message_pieces, verb)
-	var/message_clean = combine_message(message_pieces, M)
-	message_clean = replace_characters(message_clean, list("+"))
-
-	var/message = verb_message(message_pieces, message_clean, M, genderize_decode(M, verb))
-
-	var/name_used = M.GetVoice()
+/mob/living/silicon/ai/proc/relay_speech(atom/movable/speaker, datum/language/message_language, raw_message, list/spans, list/message_mods)
+	raw_message = translate_language(speaker, message_language, raw_message, spans, message_mods)
+	var/message_clean = replace_characters(apply_message_emphasis(capitalize(raw_message)), list("+"))
 	//This communication is imperfect because the holopad "filters" voices and is only designed to connect to the master only.
-	var/rendered = span_gamesay("<i>Relayed Speech: [span_name("[name_used]")] [message]</i>")
+	var/rendered = span_gamesay("<i>Relayed Speech: [span_name("[speaker.GetVoice()]")] [speaker.generate_messagepart(raw_message, spans, message_mods)]</i>")
 	if(client?.prefs.toggles2 & PREFTOGGLE_2_RUNECHAT)
-		create_chat_message(M, message_clean, list("radio"))
+		create_chat_message(speaker, message_clean, list("radio"))
 	show_message(rendered, 2)
 
 /mob/living/silicon/ai/proc/malfhacked(obj/machinery/power/apc/apc)
@@ -1251,6 +1298,23 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	malf_picker = new /datum/module_picker
 	modules_action = new(malf_picker)
 	modules_action.Grant(src)
+
+/mob/living/silicon/ai/proc/reset_programs()
+	if(!program_picker)
+		return
+	program_picker.reset_programs()
+	to_chat(src, span_notice("Ваши программы сброшены до заводских настроек!"))
+	throw_alert("programsreset", /atom/movable/screen/alert/programs_reset)
+
+/mob/living/silicon/ai/proc/add_program_picker()
+	view_core()
+	program_picker = new /datum/program_picker(src)
+	program_action = new(program_picker)
+	program_action.Grant(src)
+
+/mob/living/silicon/ai/proc/play_sound_remote(target, sound, volume)
+	playsound_local(src, sound, volume, FALSE, use_reverb = FALSE)
+	playsound(target, sound, volume, FALSE, use_reverb = FALSE)
 
 ///Removes all malfunction-related /datum/action's from the target AI.
 /mob/living/silicon/ai/proc/remove_malf_abilities()
@@ -1356,14 +1420,14 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 	set_invis_see(initial(see_invisible))
 	nightvision = initial(nightvision)
 	set_sight(initial(sight))
-	lighting_alpha = initial(lighting_alpha)
+	lighting_cutoff = initial(lighting_cutoff)
 
 	if(aiRestorePowerRoutine)
 		clear_sight(SEE_TURFS|SEE_MOBS|SEE_OBJS)
 		nightvision = 0
 
 	SEND_SIGNAL(src, COMSIG_MOB_UPDATE_SIGHT)
-	sync_lighting_plane_alpha()
+	sync_lighting_plane_cutoff()
 
 	return ..()
 
@@ -1507,3 +1571,26 @@ GLOBAL_LIST_INIT(ai_verbs_default, list(
 
 /mob/living/silicon/ai/get_lootpanel_cache_key()
 	return "[display_icon_override] [portrait_appearance?.icon] [portrait_appearance?.icon_state]"
+
+/mob/living/silicon/ai/point_at(atom/pointed_atom)
+	if(pointed_atom in src)
+		return FALSE
+	var/turf/target_turf = get_turf(pointed_atom)
+	if(!target_turf)
+		return FALSE
+	var/obj/machinery/hologram/holopad/best_pad
+	for(var/obj/machinery/hologram/holopad/pad as anything in GLOB.holopads)
+		if(!pad.is_operational() || pad.pointing || !pad.validate_location(target_turf))
+			continue
+		var/turf/pad_turf = get_turf(pad)
+		if(!GLOB.cameranet.checkTurfVis(pad_turf))
+			continue
+		if(!best_pad || get_dist(pad_turf, target_turf) < get_dist(get_turf(best_pad), target_turf))
+			best_pad = pad
+	if(!best_pad)
+		return FALSE
+	if(!best_pad.holo_point(pointed_atom, invisibility))
+		return FALSE
+	SEND_SIGNAL(src, COMSIG_MOB_POINTED, pointed_atom)
+	log_emote("points at [pointed_atom] using holopad", src)
+	return TRUE

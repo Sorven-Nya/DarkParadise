@@ -9,6 +9,10 @@
 	/// Turf bitflags, see code/__DEFINES/flags.dm
 	var/turf_flags = NONE
 
+	/// How resistant this turf is to a heretic's rust. A turf only rusts if the heretic's rust_strength
+	/// is at least this high (see rust_heretic_act in heretic rust_turf.dm).
+	var/rust_resistance = RUST_RESISTANCE_BASIC
+
 	var/intact = TRUE
 
 	/// Can you interact or see underfloor things. Can be HIDDEN, VISIBLE and INTERACTABLE
@@ -31,25 +35,7 @@
 	var/nitrogen = 0
 	var/toxins = 0
 	var/sleeping_agent = 0
-	var/agent_b = 0
-	var/hydrogen = 0
-	var/water_vapor = 0
-	var/hypernoblium = 0
-	var/nitrium = 0
-	var/tritium = 0
-	var/bz = 0
-	var/pluoxium = 0
-	var/miasma = 0
-	var/freon = 0
-	var/healium = 0
-	var/proto_nitrate = 0
-	var/zauker = 0
-	var/halon = 0
-	var/helium = 0
-	var/antinoblium = 0
 
-	//Properties for airtight tiles (/wall)
-	var/thermal_conductivity = 0.05
 	var/heat_capacity = 1
 
 	//Properties for both
@@ -115,7 +101,7 @@
 	/// The effect used to render a pressure overlay from this tile.
 	var/obj/effect/abstract/pressure_overlay/pressure_overlay
 
-	var/list/milla_data = list()
+	var/list/milla_data
 
 /turf/vv_edit_var(var_name, new_value)
 	var/static/list/banned_edits = list(NAMEOF_STATIC(src, x), NAMEOF_STATIC(src, y), NAMEOF_STATIC(src, z))
@@ -251,6 +237,18 @@
 				to_chat(user, span_warning("That type of pipe won't fit under [A]!"))
 				return
 			our_rpd.create_disposals_pipe(user, src)
+
+		if(RPD_LOGISTICS_MODE)
+			for(var/obj/machinery/door/airlock/A in src)
+				if(!A.density)
+					continue
+
+				to_chat(user, span_warning("That type of pipe won't fit under [A]!"))
+				return
+			our_rpd.create_logistics_pipe(user, src)
+
+		if(RPD_TRANSIT_MODE)
+			our_rpd.create_transit_tube(user, src)
 
 		if(RPD_ROTATE_MODE)
 			our_rpd.rotate_all_pipes(user, src)
@@ -635,6 +633,15 @@
 	ChangeTurf(baseturf)
 	return 2
 
+/turf/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(istype(tool, /obj/item/stack/pipe_cleaner_coil))
+		add_fingerprint(user) // thats clowns rights
+		var/obj/item/stack/pipe_cleaner_coil/pipe_c = tool
+		pipe_c.place_turf(src, user)
+		return ITEM_INTERACT_SUCCESS
+
+	return ..()
+
 /turf/attackby(obj/item/used, mob/user, params)
 	. = ..()
 
@@ -645,7 +652,7 @@
 		add_fingerprint(user)
 		var/obj/item/stack/cable_coil/coil = used
 		for(var/obj/structure/cable/local_cable in src)
-			if(local_cable.d1 == 0 || local_cable.d2 == 0)
+			if((local_cable.d1 == 0 || local_cable.d2 == 0) && (local_cable.cable_layer & coil.target_layer))
 				local_cable.attackby(coil, user, params)
 				. |= (ATTACK_CHAIN_BLOCKED_ALL)
 				return .
@@ -660,7 +667,7 @@
 			to_chat(user, span_warning("The [rcl.name] has no cable!"))
 			return .
 		for(var/obj/structure/cable/local_cable in src)
-			if(local_cable.d1 == 0 || local_cable.d2 == 0)
+			if((local_cable.d1 == 0 || local_cable.d2 == 0) && (local_cable.cable_layer & rcl.loaded.target_layer))
 				local_cable.attackby(rcl, user, params)
 				. |= (ATTACK_CHAIN_BLOCKED_ALL)
 				return .
@@ -967,6 +974,8 @@
 	return target_space_turf
 
 /turf/proc/initialize_milla()
+	if(!SSair.initialized)
+		return
 	var/datum/milla_safe/initialize_turf/milla = new()
 	milla.invoke_async(src)
 
@@ -1209,3 +1218,7 @@
 	for(var/atom/movable/to_clean as anything in src)
 		if(all_contents || HAS_TRAIT(to_clean, TRAIT_MOPABLE))
 			. |= to_clean.wash_tg(clean_types)
+
+/turf/proc/on_atom_inited(datum/source, atom/movable/movable)
+	SIGNAL_HANDLER
+	return

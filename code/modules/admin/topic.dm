@@ -1,3 +1,16 @@
+/datum/admins/proc/CheckAdminHref(href, href_list)
+	var/auth = href_list["admin_token"]
+	. = auth && (auth == href_token || auth == GLOB.href_token)
+	if(.)
+		return
+	var/msg = !auth ? "no" : "a bad"
+	message_admins("[key_name_admin(usr)] clicked an href with [msg] authorization key!")
+	if(CONFIG_GET(flag/debug_admin_hrefs))
+		message_admins("Debug mode enabled, call not blocked. Please ask your coders to review this round's logs.")
+		log_world("UAH: [href]")
+		return TRUE
+	log_admin_private("[key_name(usr)] clicked an href with [msg] authorization key! [href]")
+
 #define POWER_ALL "Power all APCs"
 #define REPAIR_ALL "Repair all APCs"
 #define REPAIR_AND_POWER_ALL "Repair and Power APCs"
@@ -10,6 +23,9 @@
 	if(usr.client != src.owner || !check_rights(R_NONE))
 		log_admin("[key_name(usr)] tried to use the admin panel without authorization.")
 		message_admins("[key_name_admin(usr)] has attempted to override the admin panel!")
+		return
+
+	if(!CheckAdminHref(href, href_list))
 		return
 
 	if(SSticker.mode && SSticker.mode.check_antagonists_topic(href, href_list))
@@ -107,6 +123,14 @@
 			if("15")
 				log_admin("[key_name(usr)] has spawned a nuke team.")
 				if(!makeNukeTeam())
+					to_chat(usr, span_warning("К сожалению, желающих было слишком мало."), confidential = TRUE)
+			if("16")
+				log_admin("[key_name(usr)] has spawned heretics.")
+				if(!makeHeretics())
+					to_chat(usr, span_warning("К сожалению, желающих было слишком мало."), confidential = TRUE)
+			if("17")
+				log_admin("[key_name(usr)] has spawned a clown operative team.")
+				if(!makeNukeTeam(clown_ops = TRUE))
 					to_chat(usr, span_warning("К сожалению, желающих было слишком мало."), confidential = TRUE)
 
 	else if(href_list["dbsearchckey"] || href_list["dbsearchadmin"] || href_list["dbsearchip"] || href_list["dbsearchcid"] || href_list["dbsearchbantype"])
@@ -319,7 +343,7 @@
 		var/time_to_destination = round(SSshuttle.emergency.timeLeft(600))
 		log_admin("[key_name(usr)] edited the Emergency Shuttle's timeleft to [timer] seconds")
 		GLOB.minor_announcement.announce(
-			message = "Эвакуационный шаттл достигнет места назначения через [time_to_destination] [declension_ru(time_to_destination, "минуту", "минуты", "минут")]."
+			message = "Эвакуационный шаттл достигнет места назначения через [time_to_destination] минут[DECL_U_Y_0(time_to_destination)]."
 		)
 		message_admins(span_adminnotice("[key_name_admin(usr)] edited the Emergency Shuttle's timeleft to [timer] seconds"))
 		href_list["check_antagonist"] = TRUE
@@ -525,7 +549,7 @@
 		var/banreason = appearance_isbanned(M)
 		if(banreason)
 	/*		if(!CONFIG_GET(flag/ban_legacy_system))
-				to_chat(usr, span_warning("Unfortunately, database based unbanning cannot be done through this panel"))
+				to_chat(usr, span_warning("Unfortunately, database based unbanning cannot be done through this panel"), confidential = TRUE)
 				DB_ban_panel(M.ckey)
 				return	*/
 			switch(tgui_alert(usr, "Reason: '[banreason]' Remove appearance ban?", "Please Confirm", list("Yes", "No")))
@@ -587,17 +611,17 @@
 //Regular jobs
 	//Command (Blue)
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr align='center' bgcolor='ccccff'><th colspan='[length(GLOB.command_positions)]'><a href='byond://?src=[UID()];jobban3=commanddept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Command Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr align='center' bgcolor='ccccff'><th colspan='[length(GLOB.command_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=commanddept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Command Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.command_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 6) //So things dont get squiiiiished!
@@ -608,17 +632,17 @@
 	//Security (Red)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='ffddf0'><th colspan='[length(GLOB.security_positions)]'><a href='byond://?src=[UID()];jobban3=securitydept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Security Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='ffddf0'><th colspan='[length(GLOB.security_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=securitydept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Security Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.security_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -629,17 +653,17 @@
 	//Engineering (Yellow)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='fff5cc'><th colspan='[length(GLOB.engineering_positions)]'><a href='byond://?src=[UID()];jobban3=engineeringdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Engineering Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='fff5cc'><th colspan='[length(GLOB.engineering_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=engineeringdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Engineering Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.engineering_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -650,17 +674,17 @@
 	//Medical (White)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='ffeef0'><th colspan='[length(GLOB.medical_positions)]'><a href='byond://?src=[UID()];jobban3=medicaldept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Medical Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='ffeef0'><th colspan='[length(GLOB.medical_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=medicaldept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Medical Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.medical_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -671,17 +695,17 @@
 	//Science (Purple)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='e79fff'><th colspan='[length(GLOB.science_positions)]'><a href='byond://?src=[UID()];jobban3=sciencedept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Science Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='e79fff'><th colspan='[length(GLOB.science_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=sciencedept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Science Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.science_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -692,17 +716,17 @@
 	//Support (Grey)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='dddddd'><th colspan='[length(GLOB.support_positions)]'><a href='byond://?src=[UID()];jobban3=supportdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Support Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='dddddd'><th colspan='[length(GLOB.support_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=supportdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Support Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.support_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -713,17 +737,17 @@
 	//Non-Human (Green)
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='ccffcc'><th colspan='[length(GLOB.nonhuman_positions)+1]'><a href='byond://?src=[UID()];jobban3=nonhumandept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Non-human Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='ccffcc'><th colspan='[length(GLOB.nonhuman_positions)+1]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=nonhumandept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Non-human Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.nonhuman_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -732,29 +756,29 @@
 
 		//Drone
 		if(jobban_isbanned(M, "Drone"))
-			jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=Drone;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>Drone</span></a></td>"
+			jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=Drone;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>Drone</span></a></td>"
 		else
-			jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=Drone;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Drone</a></td>"
+			jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=Drone;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Drone</a></td>"
 
 		//pAI
 		if(jobban_isbanned(M, "pAI"))
-			jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=pAI;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>pAI</span></a></td>"
+			jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=pAI;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>pAI</span></a></td>"
 		else
-			jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=pAI;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>pAI</a></td>"
+			jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=pAI;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>pAI</a></td>"
 
 		jobs += "</tr></table>"
 
 	//Antagonist (Orange)
 		var/isbanned_dept = jobban_isbanned(M, "Syndicate")
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='ffeeaa'><th colspan='10'><a href='byond://?src=[UID()];jobban3=Syndicate;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Antagonist Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='ffeeaa'><th colspan='10'><a href='byond://?src=[UID()];[HrefToken()];jobban3=Syndicate;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Antagonist Positions</a></th></tr><tr align='center'>"
 
 		counter = 0
 		for(var/role in GLOB.antag_roles)
 			if(jobban_isbanned(M, role) || isbanned_dept)
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(role, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(role, " ", "&nbsp")]</span></a></td>"
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(role, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(role, " ", "&nbsp")]</a></td>"
 			counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -769,9 +793,9 @@
 		counter = 0
 		for(var/role in GLOB.other_roles)
 			if(jobban_isbanned(M, role) || isbanned_dept)
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(role, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(role, " ", "&nbsp")]</span></a></td>"
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(role, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[role];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(role, " ", "&nbsp")]</a></td>"
 			counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -782,17 +806,17 @@
 	//Whitelisted positions
 		counter = 0
 		jobs += "<table cellpadding='1' cellspacing='0' width='100%'>"
-		jobs += "<tr bgcolor='dddddd'><th colspan='[length(GLOB.whitelisted_positions)]'><a href='byond://?src=[UID()];jobban3=whitelistdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Whitelisted Positions</a></th></tr><tr align='center'>"
+		jobs += "<tr bgcolor='dddddd'><th colspan='[length(GLOB.whitelisted_positions)]'><a href='byond://?src=[UID()];[HrefToken()];jobban3=whitelistdept;jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>Whitelisted Positions</a></th></tr><tr align='center'>"
 		for(var/jobPos in GLOB.whitelisted_positions)
 			if(!jobPos)	continue
 			var/datum/job/job = SSjobs.GetJob(jobPos)
 			if(!job) continue
 
 			if(jobban_isbanned(M, job.title))
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'><span style='color: red;'>[replacetext(job.title, " ", "&nbsp")]</span></a></td>"
 				counter++
 			else
-				jobs += "<td width='20%'><a href='byond://?src=[UID()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
+				jobs += "<td width='20%'><a href='byond://?src=[UID()];[HrefToken()];jobban3=[job.title];jobban4=[M.UID()];dbbanaddckey=[M.ckey]'>[replacetext(job.title, " ", "&nbsp")]</a></td>"
 				counter++
 
 			if(counter >= 5) //So things dont get squiiiiished!
@@ -1181,9 +1205,9 @@
 		var/dat = {"<b>What mode do you wish to play?</b><hr>"}
 		dat += {"<table><tr><td>Minplayers</td><td>Gamemode</td></tr>"}
 		for(var/mode in config.modes)
-			dat += {"<tr><td>\[[config.mode_required_players[mode]]\]</td><td><a href='byond://?src=[UID()];c_mode2=[mode]'>[config.mode_names[mode]]</a></td></tr>"}
-		dat += {"</table><br><a href='byond://?src=[UID()];c_mode2=secret'>Secret</a><br>"}
-		dat += {"<a href='byond://?src=[UID()];c_mode2=random'>Random</a><br>"}
+			dat += {"<tr><td>\[[config.mode_required_players[mode]]\]</td><td><a href='byond://?src=[UID()];[HrefToken()];c_mode2=[mode]'>[config.mode_names[mode]]</a></td></tr>"}
+		dat += {"</table><br><a href='byond://?src=[UID()];[HrefToken()];c_mode2=secret'>Secret</a><br>"}
+		dat += {"<a href='byond://?src=[UID()];[HrefToken()];c_mode2=random'>Random</a><br>"}
 		dat += {"Now: [GLOB.master_mode]"}
 
 		var/datum/browser/popup = new(usr, "c_mode", "<div align='center'>Game Mode</div>")
@@ -1203,8 +1227,8 @@
 		var/dat = {"<b>What game mode do you want to force secret to be? Use this if you want to change the game mode, but want the players to believe it's secret. This will only work if the current game mode is secret.</b><hr>"}
 		dat += {"<table><tr><td>Minplayers</td><td>Gamemode</td></tr>"}
 		for(var/mode in config.modes)
-			dat += {"<tr><td>\[[config.mode_required_players[mode]]\]</td><td><a href='byond://?src=[UID()];f_secret2=[mode]'>[config.mode_names[mode]]</a></td></tr>"}
-		dat += {"</table><br><a href='byond://?src=[UID()];f_secret2=secret'>Random (default)</a><br>"}
+			dat += {"<tr><td>\[[config.mode_required_players[mode]]\]</td><td><a href='byond://?src=[UID()];[HrefToken()];f_secret2=[mode]'>[config.mode_names[mode]]</a></td></tr>"}
+		dat += {"</table><br><a href='byond://?src=[UID()];[HrefToken()];f_secret2=secret'>Random (default)</a><br>"}
 		dat += {"Now: [GLOB.secret_force_mode]"}
 		var/datum/browser/popup = new(usr, "f_secret", "<div align='center'>Secret Game Mode</div>")
 		popup.set_content(dat)
@@ -1257,18 +1281,18 @@
 			antags_list = antags_list.Copy()
 
 		for(var/antag in antags_list)
-			dat += {"<tr><td>[capitalize(antag)]</td><td><a href='byond://?src=[UID()];change_weights2=weights_normal_[antag]'>\[[antags_list[antag]]\]</a></td></tr>"}
+			dat += {"<tr><td>[capitalize(antag)]</td><td><a href='byond://?src=[UID()];[HrefToken()];change_weights2=weights_normal_[antag]'>\[[antags_list[antag]]\]</a></td></tr>"}
 
 		dat += {"</table><br><b>Edit the antag weights for special antag. Only one antag from below will be chosen for the mode. Rolling NOTHING means no special antag at all.</b><hr>"}
 		dat += {"<table><tr><td><b>Antag</b></td><td><b>Weight</b></td></tr>"}
 		var/list/special_antags_list = GLOB.antag_paradise_special_weights ? GLOB.antag_paradise_special_weights : config_to_roles(CONFIG_GET(keyed_list/antag_paradise_special_antags_weights))
 		for(var/antag in special_antags_list)
-			dat += {"<tr><td>[capitalize(antag)]</td><td><a href='byond://?src=[UID()];change_weights2=weights_special_[antag]'>\[[special_antags_list[antag]]\]</a></td></tr>"}
+			dat += {"<tr><td>[capitalize(antag)]</td><td><a href='byond://?src=[UID()];[HrefToken()];change_weights2=weights_special_[antag]'>\[[special_antags_list[antag]]\]</a></td></tr>"}
 
 		dat += {"</table><br><b>Edit the chance to roll double antag ([capitalize(ROLE_VAMPIRE)]/[capitalize(ROLE_CHANGELING)]) for [capitalize(ROLE_TRAITOR)].</b><hr>"}
-		dat += {"<table><tr><td>Chance = </td><td><a href='byond://?src=[UID()];change_weights2=chance'>[isnull(GLOB.antag_paradise_double_antag_chance) ? "[CONFIG_GET(number/antag_paradise_double_antag_chance)]" : "[GLOB.antag_paradise_double_antag_chance]%"]</a></td></tr></table>"}
+		dat += {"<table><tr><td>Chance = </td><td><a href='byond://?src=[UID()];[HrefToken()];change_weights2=chance'>[isnull(GLOB.antag_paradise_double_antag_chance) ? "[CONFIG_GET(number/antag_paradise_double_antag_chance)]" : "[GLOB.antag_paradise_double_antag_chance]%"]</a></td></tr></table>"}
 
-		dat += {"<br><a href='byond://?src=[UID()];change_weights2=reset'>Reset everything to default.</a><br>"}
+		dat += {"<br><a href='byond://?src=[UID()];[HrefToken()];change_weights2=reset'>Reset everything to default.</a><br>"}
 
 		var/datum/browser/popup = new(usr, "change_weights", "<div align='center'>Antag Paradise Weights</div>", 900, 700)
 		popup.set_content(dat)
@@ -1395,7 +1419,7 @@
 			to_chat(usr, span_warning("[M] doesn't seem to have an active client."), confidential = TRUE)
 			return
 
-		if(M.flavor_text == "" && M.client.prefs.flavor_text == "")
+		if(M.flavor_text == "" && M.client.prefs.read_preference(/datum/preference/text/record/flavor_text) == "")
 			to_chat(usr, span_warning("[M] has no flavor text set."), confidential = TRUE)
 			return
 
@@ -1409,7 +1433,7 @@
 		M.flavor_text = ""
 
 		// Clear and save the DB character's flavor text
-		M.client.prefs.flavor_text = ""
+		M.client.prefs.write_preference(GLOB.preference_entries[/datum/preference/text/record/flavor_text], "")
 		M.client.prefs.save_character(M.client)
 
 	else if(href_list["userandomname"])
@@ -1433,11 +1457,11 @@
 		message_admins("[key_name_admin(usr)] has forced [key_name_admin(M)] to use a random name.")
 
 		// Update the mob's name with a random one straight away
-		var/random_name = random_name(M.client.prefs.gender, M.client.prefs.species)
+		var/random_name = random_name(M.client.prefs.read_preference(/datum/preference/choiced/gender), M.client.prefs.read_preference(/datum/preference/choiced/species))
 		M.rename_character(M.real_name, random_name)
 
 		// Save that random name for next rounds
-		M.client.prefs.real_name = random_name
+		M.client.prefs.write_preference(GLOB.preference_entries[/datum/preference/name/real_name], random_name)
 		M.client.prefs.save_character(M.client)
 
 	else if(href_list["cma_admin"])
@@ -1454,6 +1478,9 @@
 
 	else if(href_list["select_equip"])
 		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/select_equipment, locateUID(href_list["select_equip"]))
+
+	else if(href_list["custom_equip"])
+		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/custom_equipment, locateUID(href_list["custom_equip"]))
 
 	else if(href_list["change_voice"])
 		if(!check_rights(R_ADMIN))
@@ -1803,14 +1830,14 @@
 		var/mob/living/carbon/human/H = locateUID(href_list["togmutate"])
 		var/source = href_list["version"]
 		if(!istype(H))
-			to_chat(usr, span_warning("This can only be used on instances of type /mob/living/carbon/human"))
+			to_chat(usr, span_warning("This can only be used on instances of type /mob/living/carbon/human"), confidential = TRUE)
 			return
 		var/block = text2num(href_list["block"])
 		usr.client.cmd_admin_toggle_block(H,block)
 		if(source == "old")
 			SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/show_old_player_panel, H)
 		else
-			usr.client.holder.Topic(null, list("showdna" = H.UID()))
+			usr.client.holder.Topic(null, list("showdna" = H.UID(), "admin_token" = RawHrefToken()))
 
 	else if(href_list["observeinventory"])
 		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/admin_observe_target, locateUID(href_list["observeinventory"]), TRUE)
@@ -1822,7 +1849,7 @@
 		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/vuap_personal, selected_mob)
 
 	else if(href_list["adminplayerobservefollow"])
-		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/admin_observe_target, locateUID(href_list["adminplayerobservefollow"]))
+		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/admin_observe_target, locateUID(href_list["adminplayerobservefollow"]), FALSE)
 
 	else if(href_list["check_antagonist"])
 		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/check_antagonists)
@@ -2085,7 +2112,7 @@
 		if(!input)
 			return
 
-		for(var/datum/mind/H in SSticker.mode.cult)
+		for(var/datum/mind/H as anything in get_blood_cult_team()?.members)
 			if(H.current)
 				to_chat(H.current, "[span_cult("[SSticker.cultdat.entity_name] murmurs,")] \"[span_cultlarge(input)]\"")
 
@@ -2098,9 +2125,9 @@
 	else if(href_list["cult_adjustsacnumber"])
 		var/amount = tgui_input_number(usr, "Adjust the amount of sacrifices required before summoning Nar'Sie", "Sacrifice Adjustment", 2)
 		if(amount > 0)
-			var/datum/game_mode/gamemode = SSticker.mode
-			var/old = gamemode.cult_objs.sacrifices_required
-			gamemode.cult_objs.sacrifices_required = amount
+			var/datum/team/blood_cult/cult_team = get_blood_cult_team()
+			var/old = cult_team.cult_objs.sacrifices_required
+			cult_team.cult_objs.sacrifices_required = amount
 			message_admins("Admin [key_name_admin(usr)] has modified the amount of cult sacrifices required before summoning from [old] to [amount]")
 			log_admin("Admin [key_name_admin(usr)] has modified the amount of cult sacrifices required before summoning from [old] to [amount]")
 
@@ -2108,9 +2135,9 @@
 		if(tgui_alert(usr, "Reroll the cult's sacrifice target?", "Cult Debug", list("Yes", "No")) != "Yes")
 			return
 
-		var/datum/game_mode/gamemode = SSticker.mode
-		if(!gamemode.cult_objs.find_new_sacrifice_target())
-			gamemode.cult_objs.ready_to_summon()
+		var/datum/team/blood_cult/cult_team = get_blood_cult_team()
+		if(!cult_team.cult_objs.find_new_sacrifice_target())
+			cult_team.cult_objs.ready_to_summon()
 
 		message_admins("Admin [key_name_admin(usr)] has rerolled the Cult's sacrifice target.")
 		log_admin("Admin [key_name_admin(usr)] has rerolled the Cult's sacrifice target.")
@@ -2119,13 +2146,13 @@
 		if(tgui_alert(usr, "Reroll the cult's summoning locations?", "Cult Debug", list("Yes", "No")) != "Yes")
 			return
 
-		var/datum/game_mode/gamemode = SSticker.mode
-		gamemode.cult_objs.obj_summon.find_summon_locations(TRUE)
-		if(gamemode.cult_objs.cult_status == NARSIE_NEEDS_SUMMONING) //Only update cultists if they are already have the summon goal since they arent aware of summon spots till then
-			for(var/datum/mind/cult_mind in gamemode.cult)
+		var/datum/team/blood_cult/cult_team = get_blood_cult_team()
+		cult_team.cult_objs.obj_summon.find_summon_locations(TRUE)
+		if(cult_team.cult_objs.cult_status == NARSIE_NEEDS_SUMMONING) //Only update cultists if they are already have the summon goal since they arent aware of summon spots till then
+			for(var/datum/mind/cult_mind as anything in cult_team.members)
 				if(cult_mind?.current)
 					to_chat(cult_mind.current, span_cult("The veil has shifted! Our summoning will need to take place elsewhere."))
-					to_chat(cult_mind.current, span_cult("Current goal : [gamemode.cult_objs.obj_summon.explanation_text]"))
+					to_chat(cult_mind.current, span_cult("Current goal : [cult_team.cult_objs.obj_summon.explanation_text]"))
 
 		message_admins("Admin [key_name_admin(usr)] has rerolled the Cult's sacrifice target.")
 		log_admin("Admin [key_name_admin(usr)] has rerolled the Cult's sacrifice target.")
@@ -2134,8 +2161,7 @@
 		if(tgui_alert(usr, "Unlock the ability to summon Nar'Sie?", "Cult Debug", list("Yes", "No")) != "Yes")
 			return
 
-		var/datum/game_mode/gamemode = SSticker.mode
-		gamemode.cult_objs.ready_to_summon()
+		get_blood_cult_team().cult_objs.ready_to_summon()
 		message_admins("Admin [key_name_admin(usr)] has unlocked the Cult's ability to summon Nar'Sie.")
 		log_admin("Admin [key_name_admin(usr)] has unlocked the Cult's ability to summon Nar'Sie.")
 
@@ -2144,7 +2170,7 @@
 		if(!input)
 			return
 
-		for(var/datum/mind/H in SSticker.mode.clockwork_cult)
+		for(var/datum/mind/H as anything in get_clockwork_cult_team()?.members)
 			if(H.current)
 				to_chat(H.current, "[span_clock("Ratvar murmurs,")] \"[span_clocklarge(input)]\"")
 
@@ -2157,27 +2183,27 @@
 	else if(href_list["clock_adjustpower"])
 		var/amount = tgui_input_number(usr, "Adjust the amount of power required before summoning Ratvar", "Power Adjustment", 50000)
 		if(amount > 0)
-			var/datum/game_mode/gamemode = SSticker.mode
-			var/old = gamemode.clocker_objs.power_goal
-			gamemode.clocker_objs.power_goal = amount
+			var/datum/team/clockwork_cult/clock_team = get_clockwork_cult_team()
+			var/old = clock_team.clocker_objs.power_goal
+			clock_team.clocker_objs.power_goal = amount
 			message_admins("Admin [key_name_admin(usr)] has modified the amount of clock cult power required before summoning from [old] to [amount]")
 			log_admin("Admin [key_name_admin(usr)] has modified the amount of clock cult power required before summoning from [old] to [amount]")
 
 	else if(href_list["clock_adjustbeacon"])
 		var/amount = tgui_input_number(usr, "Adjust the amount of beacon required before summoning Ratvar", "Beacon Adjustment", 10)
 		if(amount > 0)
-			var/datum/game_mode/gamemode = SSticker.mode
-			var/old = gamemode.clocker_objs.beacon_goal
-			gamemode.clocker_objs.beacon_goal = amount
+			var/datum/team/clockwork_cult/clock_team = get_clockwork_cult_team()
+			var/old = clock_team.clocker_objs.beacon_goal
+			clock_team.clocker_objs.beacon_goal = amount
 			message_admins("Admin [key_name_admin(usr)] has modified the amount of clock cult beacon required before summoning from [old] to [amount]")
 			log_admin("Admin [key_name_admin(usr)] has modified the amount of clock cult beacon required before summoning from [old] to [amount]")
 
 	else if(href_list["clock_adjustclocker"])
 		var/amount = tgui_input_number(usr, "Adjust the amount of clockers required before summoning Ratvar", "Clockers Adjustment", 10)
 		if(amount > 0)
-			var/datum/game_mode/gamemode = SSticker.mode
-			var/old = gamemode.clocker_objs.clocker_goal
-			gamemode.clocker_objs.clocker_goal = amount
+			var/datum/team/clockwork_cult/clock_team = get_clockwork_cult_team()
+			var/old = clock_team.clocker_objs.clocker_goal
+			clock_team.clocker_objs.clocker_goal = amount
 			message_admins("Admin [key_name_admin(usr)] has modified the amount of clock cult clocker required before summoning from [old] to [amount]")
 			log_admin("Admin [key_name_admin(usr)] has modified the amount of clock cult clocker required before summoning from [old] to [amount]")
 
@@ -2185,13 +2211,13 @@
 		if(tgui_alert(usr, "Reroll the Clock cult's summoning locations?", "Clock Cult Debug", list("Yes", "No")) != "Yes")
 			return
 
-		var/datum/game_mode/gamemode = SSticker.mode
-		gamemode.clocker_objs.obj_summon.find_summon_locations(TRUE)
-		if(gamemode.clocker_objs.clock_status == RATVAR_NEEDS_SUMMONING) //Only update cultists if they are already have the summon goal since they arent aware of summon spots till then
-			for(var/datum/mind/clock_mind in gamemode.clockwork_cult)
+		var/datum/team/clockwork_cult/clock_team = get_clockwork_cult_team()
+		clock_team.clocker_objs.obj_summon.find_summon_locations(TRUE)
+		if(clock_team.clocker_objs.clock_status == RATVAR_NEEDS_SUMMONING) //Only update cultists if they are already have the summon goal since they arent aware of summon spots till then
+			for(var/datum/mind/clock_mind as anything in clock_team.members)
 				if(clock_mind?.current)
 					to_chat(clock_mind.current, span_cult("The veil has shifted! Our summoning will need to take place elsewhere."))
-					to_chat(clock_mind.current, span_cult("Current goal : [gamemode.clocker_objs.obj_summon.explanation_text]"))
+					to_chat(clock_mind.current, span_cult("Current goal : [clock_team.clocker_objs.obj_summon.explanation_text]"))
 
 		message_admins("Admin [key_name_admin(usr)] has rerolled the Clock Cult's sacrifice target.")
 		log_admin("Admin [key_name_admin(usr)] has rerolled the Clock Cult's sacrifice target.")
@@ -2200,18 +2226,15 @@
 		if(tgui_alert(usr, "Unlock the ability to summon Ratvar?", "Clock Cult Debug", list("Yes", "No")) != "Yes")
 			return
 
-		SSticker.mode.clocker_objs.ratvar_is_ready()
+		get_clockwork_cult_team().clocker_objs.ratvar_is_ready()
 		message_admins("Admin [key_name_admin(usr)] has unlocked the Clock Cult's ability to summon Ratvar.")
 		log_admin("Admin [key_name_admin(usr)] has unlocked the Clock Cult's ability to summon Ratvar.")
 
 	else if(href_list["adminplayerobservecoodjump"])
-		return SSadmin_verbs.dynamic_invoke_verb(
-			usr,
-			/datum/admin_verb/jump_to_coord,
-			text2num(href_list["X"]),
-			text2num(href_list["Y"]),
-			text2num(href_list["Z"]),
-		)
+		if(!check_rights(R_ADMIN | R_DEBUG))
+			return
+		var/turf/destination = locate(text2num(href_list["X"]), text2num(href_list["Y"]), text2num(href_list["Z"]))
+		return owner.admin_jump_as_ghost(destination)
 
 	else if(href_list["adminchecklaws"])
 		if(!check_rights(R_ADMIN|R_MENTOR))
@@ -2219,6 +2242,9 @@
 		output_ai_laws()
 
 	else if(href_list["adminmoreinfo"])
+		if(!check_rights(R_ADMIN))
+			return
+
 		var/mob/subject = locateUID(href_list["adminmoreinfo"])
 		if(!ismob(subject))
 			to_chat(usr, span_warning("This can only be used on instances of type /mob"), confidential = TRUE)
@@ -2334,6 +2360,18 @@
 		if(!link_url)
 			return
 		web_sound(usr.client, link_url, href_list["credit"])
+
+	else if(href_list["stop_headphones"])
+		if(!check_rights(R_SOUNDS))
+			return
+		var/obj/item/headphone_case/case = locateUID(href_list["stop_headphones"])
+		if(!istype(case))
+			return
+		case.stop_music()
+		case.powered = FALSE
+		case.update_icon(UPDATE_ICON_STATE)
+		log_admin("[key_name(usr)] stopped the music playing from [case] ([case.UID()])")
+		message_admins("[key_name_admin(usr)] stopped the music playing from a headphone case.")
 
 	else if(href_list["cryossd"])
 		if(!check_rights(R_ADMIN))
@@ -2468,7 +2506,7 @@
 
 			for(var/page = 1 to length(bundle.papers))
 				var/obj/pageobj = bundle.papers[page]
-				data += "<a href='byond://?src=[UID()];AdminFaxViewPage=[page];paper_bundle=[bundle.UID()]'>Page [page] - [pageobj.name]</a><br>"
+				data += "<a href='byond://?src=[UID()];[HrefToken()];AdminFaxViewPage=[page];paper_bundle=[bundle.UID()]'>Page [page] - [pageobj.name]</a><br>"
 
 			var/datum/browser/popup = new(usr, "PaperBundle[bundle.UID()]", "Fax View")
 			popup.include_default_stylesheet = FALSE
@@ -2602,42 +2640,15 @@
 		else if(stamptype == "text")
 			P.stamp(/obj/item/stamp, special_stamped = "<i>[stampvalue]</i>", special_icon_state = "stamp-[stampvalue]")
 
-		if(destination != "All Departments")
-			if(!fax.receivefax(P))
-				to_chat(src.owner, span_warning("Message transmission failed."), confidential = TRUE)
-				return
-		else
-			for(var/obj/machinery/photocopier/faxmachine/F in GLOB.allfaxes)
-				if(is_station_level(F.z))
-					spawn(0)
-						if(!F.receivefax(P))
-							to_chat(src.owner, span_warning("Message transmission to [F.department] failed."), confidential = TRUE)
+		transmit_admin_fax(P, destination, fax, faxtype, reply_to, sender, notify == "Yes")
+		return
 
-		var/datum/fax/admin/A = new /datum/fax/admin()
-		A.name = P.name
-		A.from_department = faxtype
-		if(destination != "All Departments")
-			A.to_department = fax.department
-		else
-			A.to_department = "All Departments"
-		A.origin = "Administrator"
-		A.message = P
-		A.reply_to = reply_to
-		A.sent_by = usr
-		A.sent_at = world.time
+	else if(href_list["AdminFaxConstructor"])
+		if(!check_rights(R_ADMIN))
+			return
 
-		to_chat(src.owner, span_notice("Message transmitted successfully."), confidential = TRUE)
-		if(notify == "Yes")
-			var/mob/living/carbon/human/H = sender
-			if(istype(H) && H.stat == CONSCIOUS && (istype(H.l_ear, /obj/item/radio/headset) || istype(H.r_ear, /obj/item/radio/headset)))
-				to_chat(sender, span_specialnotice("Ваша гарнитура издает звук, сигнализирующий о том, что пришёл ответ на ваш факс."), confidential = TRUE)
-				sender.playsound_local(sender, 'sound/items/new_fax_message.ogg', 50, FALSE, use_reverb = FALSE)
-		if(sender)
-			log_admin("[key_name(src.owner)] replied to a fax message from [key_name(sender)]: [input]")
-			message_admins("[key_name_admin(src.owner)] replied to a fax message from [key_name_admin(sender)] (<a href='byond://?_src_=holder;AdminFaxView=[P.UID()]'>VIEW</a>).")
-		else
-			log_admin("[key_name(src.owner)] sent a fax message to [destination]: [input]")
-			message_admins("[key_name_admin(src.owner)] sent a fax message to [destination] (<a href='byond://?_src_=holder;AdminFaxView=[P.UID()]'>VIEW</a>).")
+		var/datum/fax_constructor/constructor = new(usr, locateUID(href_list["AdminFaxConstructor"]), locateUID(href_list["originfax"]), href_list["faxtype"], locateUID(href_list["replyto"]))
+		constructor.ui_interact(usr)
 		return
 
 	else if(href_list["AdminFaxNotify"])
@@ -2668,7 +2679,9 @@
 		cmd_mentor_show_exp_panel(target.client)
 
 	else if(href_list["jumpto"])
-		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/jump_to_mob, locateUID(href_list["jumpto"]))
+		if(!check_rights(R_ADMIN))
+			return
+		return owner.admin_jump_as_ghost(get_turf(locateUID(href_list["jumpto"])))
 
 	else if(href_list["getmob"])
 		return SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/get_mob, locateUID(href_list["getmob"]))
@@ -2936,6 +2949,9 @@
 			if("gimmickteam")
 				if(usr.client.gimmick_team())
 					SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1, "Send Team - Gimmick Team")
+			if("chronolegionnaire")
+				if(usr.client.send_chrono_legionnaire())
+					SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1, "Send Team - Chrono Legionnaire")
 			if("customportal")
 				if(!check_rights(R_EVENT))
 					return
@@ -2960,7 +2976,7 @@
 					var/list/prefs = settings["mainsettings"]
 
 					if(prefs["amount"]["value"] < 1 || prefs["portalnum"]["value"] < 1)
-						to_chat(usr, "Число порталов для спавна должно быть минимум 1")
+						to_chat(usr, "Число порталов для спавна должно быть минимум 1", confidential = TRUE)
 						return
 
 					var/pathToSpawn = prefs["typepath"]["value"]
@@ -2968,7 +2984,7 @@
 						pathToSpawn = text2path(pathToSpawn)
 
 					if(!ispath(pathToSpawn))
-						to_chat(usr, "Некорректный тип [pathToSpawn]")
+						to_chat(usr, "Некорректный тип [pathToSpawn]", confidential = TRUE)
 						return
 
 					if(prefs["announce_players"]["value"] == "Да")
@@ -2986,7 +3002,7 @@
 						addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(doPortalSpawn), turf, pathToSpawn, prefs["amount"]["value"], storm), i*prefs["delay"]["value"])
 
 			if("tripleAI")
-				usr.client.triple_ai()
+				SSadmin_verbs.dynamic_invoke_verb(usr.client, /datum/admin_verb/triple_ai)
 				SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1, "Triple AI")
 
 			if("mass_mindswap")
@@ -3268,12 +3284,32 @@
 				SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1,  "Lava Floor Fake")
 				SSweather.run_weather(/datum/weather/floor_is_lava/fake)
 				message_admins("[key_name_admin(usr)] made aesthetic lava on the floor")
-			if("weatherashstorm")
-				if(!you_realy_want_do_this())
+			if("lavaland_weather")
+				var/static/list/lavaland_weather_choices = list(
+					"Ash Storm" = /datum/weather/ash_storm,
+					"Acid Rain" = /datum/weather/lavaland/acid_rain,
+					"Volcanic Eruption / Earthquake" = /datum/weather/lavaland/impacts/eruption,
+					"Volcanic Thunderstorm" = /datum/weather/lavaland/impacts/thunderstorm,
+					"Magnetic Storm" = /datum/weather/lavaland/magnetic_storm,
+				)
+				var/selection = tgui_input_list(usr, "Choose which weather to start on Lavaland.", "Lavaland Weather", lavaland_weather_choices)
+				if(!selection || !check_rights(R_SERVER | R_EVENT))
 					return
-				SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1,  "Weather Ash Storm")
-				SSweather.run_weather(/datum/weather/ash_storm)
-				message_admins("[key_name_admin(usr)] spawned an ash storm on the mining level")
+				if(!SSweather.lavaland_weather_enabled)
+					to_chat(usr, span_warning("Adverse Lavaland weather is disabled in Secrets."))
+					return
+				if(!SSweather.run_weather(lavaland_weather_choices[selection], admin_override = TRUE))
+					to_chat(usr, span_warning("Lavaland weather could not start. Check that Lavaland is loaded and adverse weather is enabled."))
+					return
+				SSblackbox.record_feedback("tally", "admin_secrets_fun_used", 1, "Lavaland Weather - [selection]")
+				if(SSweather.queued_lavaland_weather)
+					to_chat(usr, span_notice("[selection] will start after the current weather winds down."))
+				log_and_message_admins("requested [selection] on Lavaland")
+			if("toggle_lavaland_weather")
+				var/enabled = !SSweather.lavaland_weather_enabled
+				SSweather.set_lavaland_weather_enabled(enabled)
+				log_and_message_admins("[enabled ? "enabled" : "disabled"] adverse weather on Lavaland")
+				Secrets()
 			if("polymorph")
 				SSadmin_verbs.dynamic_invoke_verb(usr, /datum/admin_verb/polymorph_all)
 			if("stupify")
@@ -3306,9 +3342,9 @@
 				log_and_message_admins("made everything kawaii.")
 				for(var/mob/living/carbon/human/human as anything in GLOB.human_list)
 					SEND_SOUND(human, sound(
-							ANNOUNCER_ANIMES,
+							SSstation.announcer.event_sounds[ANNOUNCER_ANIMES],
 							channel = CHANNEL_ANNOUNCER,
-							volume = 40,
+							volume = 100 * USER_VOLUME(human, CHANNEL_ANNOUNCER),
 							))
 					if(!human.dna.species.nojumpsuit && !isvox(human) && !isplasmaman(human) \
 						&& !isshadowling(human) && !isvoxarmalis(human) && !is_space_or_openspace(get_turf(human)))
@@ -3466,7 +3502,7 @@
 			if("spawn_cargo_crate")
 				if(!you_realy_want_do_this())
 					return
-				create_cargo_crate()
+				SSadmin_verbs.dynamic_invoke_verb(owner, /datum/admin_verb/spawn_cargo)
 
 			if("borg_skins")
 				if(!check_rights(R_SKINS))
@@ -3662,7 +3698,7 @@
 	else if(href_list["showdetails"])
 		if(!check_rights(R_ADMIN))
 			return
-		var/text = html_decode(href_list["showdetails"])
+		var/text = html_encode(STRIP_HTML_FULL(html_decode(href_list["showdetails"]), INFINITY))
 		var/datum/browser/popup = new(usr, "show_details", "Details", 500, 200)
 		popup.set_content("<tt>[replacetext(text, "\n", "<br>")]</tt>")
 		popup.open(FALSE)
@@ -3777,7 +3813,7 @@
 		var/client/client = locateUID(href_list["client"])
 
 		if(!client)
-			to_chat(usr, "No client inside!")
+			to_chat(usr, "No client inside!", confidential = TRUE)
 			return
 
 		var/thing_to_check
@@ -3800,7 +3836,7 @@
 
 		var/mob/living/carbon/M = locateUID(href_list["showdna"])
 		if(!M.dna || !iscarbon(M))
-			to_chat(usr, span_warning("It doesn't have DNA nor it's carbon mob!"))
+			to_chat(usr, span_warning("It doesn't have DNA nor it's carbon mob!"), confidential = TRUE)
 			return
 
 		var/list/body = list()
@@ -3813,7 +3849,7 @@
 			var/gene_name = GLOB.assigned_blocks[block]
 			if(gene_name)
 				var/text_color = "[M.dna.GetSEState(block) ? "#006600" : "#ff0000"]"
-				body += "<a href='byond://?_src_=holder;togmutate=[M.UID()];block=[block];version=new' style='color:[text_color];'>[gene_name]</a><sub>[block]</sub>"
+				body += "<a href='byond://?_src_=holder;[HrefToken()];togmutate=[M.UID()];block=[block];version=new' style='color:[text_color];'>[gene_name]</a><sub>[block]</sub>"
 			else
 				body += "[block]"
 			body += "</td>"
@@ -3894,27 +3930,10 @@
 	if(!locate(/obj/item/implant/dust, hunter_mob))
 		var/obj/item/implant/dust/D = new /obj/item/implant/dust(hunter_mob)
 		D.implant(hunter_mob)
-	if(killthem)
-		var/datum/objective/assassinate/kill_objective = new
-		kill_objective.owner = hunter_mind
-		kill_objective.target = H.mind
-		kill_objective.explanation_text = "Kill [H.real_name], the [H.mind.assigned_role]."
-		hunter_mind.objectives += kill_objective
-	else
-		var/datum/objective/protect/protect_objective = new
-		protect_objective.owner = hunter_mind
-		protect_objective.target = H.mind
-		protect_objective.explanation_text = "Protect [H.real_name], the [H.mind.assigned_role]."
-		hunter_mind.objectives += protect_objective
-	SSticker.mode.traitors |= hunter_mob.mind
-	to_chat(hunter_mob, "[span_danger("ATTENTION:")] You are now on a mission!")
-	to_chat(hunter_mob, "<b>Goal: [span_danger("[killthem ? "MURDER" : "PROTECT"] [H.real_name]")], currently in [get_area(H.loc)].</b>");
-	if(killthem)
-		to_chat(hunter_mob, "<b>If you kill [H.p_them()], [H.p_they()] cannot be revived.</b>");
-	hunter_mob.mind.special_role = SPECIAL_ROLE_TRAITOR
-	var/datum/atom_hud/antag/tatorhud = GLOB.huds[ANTAG_HUD_TRAITOR]
-	tatorhud.join_hud(hunter_mob)
-	set_antag_hud(hunter_mob, "hudsyndicate")
+	var/datum/antagonist/contracted_agent/agent_datum = new
+	agent_datum.contract_target = H.mind
+	agent_datum.lethal = killthem
+	hunter_mind.add_antag_datum(agent_datum)
 
 /**
  * Generates admin follow links for tracking specific atoms, with special handling for clients, AIs, and observer mobs
@@ -3972,24 +3991,23 @@
 /datum/admins/proc/mass_mindswap()
 	if(!check_rights(R_EVENT) || !you_realy_want_do_this(owner.mob))
 		return
-
+	var/datum/action/cooldown/spell/pointed/mindswap/swap = new
 	for(var/mob/living/carbon/human/human as anything in GLOB.human_list)
 		if(!human.mind)
 			continue
 
 		var/mob/living/target = safepick(GLOB.human_list - human)
-
 		if(!target \
-		|| !/obj/effect/proc_holder/spell/mind_transfer::valid_target(target, human))
+		|| !swap.is_valid_target(target))
 			continue
-
-		/obj/effect/proc_holder/spell/mind_transfer::cast(list(target), human)
-
+		swap.owner = human
+		swap.cast(target)
+	qdel(swap)
 	log_and_message_admins("Initiated mass mindswap")
 
 /datum/admins/proc/change_lava_type()
 	if(!SSticker || SSticker.current_state == GAME_STATE_STARTUP)
-		to_chat(usr, span_warning("Генерация ещё не завершена. Пожалуйста, подождите."))
+		to_chat(usr, span_warning("Генерация ещё не завершена. Пожалуйста, подождите."), confidential = TRUE)
 		return
 
 	var/list/themes = list()

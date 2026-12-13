@@ -5,6 +5,9 @@
 	icon = 'icons/obj/clothing/modsuit/mod_modules.dmi'
 	icon_state = "module"
 	abstract_type = /obj/item/mod/module
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	/// If it can be removed
 	var/removable = TRUE
 	/// If it's passive, togglable, usable or active
@@ -111,7 +114,7 @@
 			var/list/slot_list = parse_slot_flags(slot)
 			slot_strings += russian_list(slot_list, and_text = " или ")
 		. += span_notice("Совместимые элементы МЭК: <b>[russian_list(slot_strings)]</b>")
-	. += span_notice("Стоимость модуля: <b>[complexity]</b> единиц[declension_ru(complexity, "а", "ы", "")].")
+	. += span_notice("Стоимость модуля: <b>[complexity]</b> единиц[DECL_A_Y_0(complexity)].")
 
 /// Looks through the MODsuit's parts to see if it has the parts required to support this module
 /obj/item/mod/module/proc/has_required_parts(list/parts, need_active = FALSE)
@@ -266,7 +269,7 @@
 
 /// Called when an activated module without a device is used
 /obj/item/mod/module/proc/on_select_use(atom/target)
-	if(!(allow_flags & MODULE_ALLOW_INCAPACITATED) && (mod.wearer.incapacitated() || HAS_TRAIT(mod.wearer, TRAIT_HANDS_BLOCKED)))
+	if(!(allow_flags & MODULE_ALLOW_INCAPACITATED) && (mod.wearer.incapacitated || HAS_TRAIT(mod.wearer, TRAIT_HANDS_BLOCKED)))
 		return FALSE
 	mod.wearer.face_atom(target)
 	if(!used())
@@ -277,7 +280,7 @@
 /obj/item/mod/module/proc/on_special_click(mob/source, atom/target)
 	SIGNAL_HANDLER
 
-	on_select_use(target)
+	INVOKE_ASYNC(src, PROC_REF(on_select_use), target)
 	return COMSIG_MOB_CANCEL_CLICKON
 
 /// Called on the MODsuit's process
@@ -441,10 +444,13 @@
 		return
 
 	var/used_icon_file = overlay_icon_file
+	var/icon/fitted_icon
 	if(sprite_sheets[mod.wearer?.dna?.species?.name])
 		used_icon_file = sprite_sheets[mod.wearer?.dna?.species?.name]
+	else
+		fitted_icon = get_fitted_worn_icon(mod.wearer?.dna?.species, source, used_icon_file, used_overlay)
 
-	var/mutable_appearance/module_icon = mutable_appearance(used_icon_file, used_overlay, layer = standing.layer + 0.1)
+	var/mutable_appearance/module_icon = mutable_appearance(fitted_icon || used_icon_file, fitted_icon ? "" : used_overlay, layer = standing.layer + 0.1)
 	if(use_mod_colors)
 		module_icon.color = mod.color
 		if(mod.cached_color_filter)

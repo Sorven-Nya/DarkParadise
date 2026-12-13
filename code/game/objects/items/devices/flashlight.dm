@@ -20,10 +20,14 @@
 	light_range = 4
 	light_on = FALSE
 	toolbox_radial_menu_compatibility = TRUE
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	/// Should the flashlight start turned on?
 	var/on = FALSE
 	/// The sound the light makes when it's turned on/off
 	var/togglesound = 'sound/weapons/empty.ogg'
+	var/has_closed_handle = TRUE
 	/// When true, painting the flashlight won't change its light color
 	var/ignore_base_color = FALSE
 
@@ -58,6 +62,8 @@
 
 /obj/item/flashlight/Initialize(mapload)
 	. = ..()
+	if(has_closed_handle)
+		AddElement(/datum/element/cuffable_item)
 	if(on)
 		set_light_on(TRUE)
 	update_brightness()
@@ -88,7 +94,7 @@
 	if(!on || user.zone_selected != BODY_ZONE_PRECISE_EYES)
 		return ..()
 
-	if((HAS_TRAIT(user, TRAIT_CLUMSY) || user.getBrainLoss() >= 60) && prob(50))	//too dumb to use flashlight properly
+	if((HAS_TRAIT(user, TRAIT_CLUMSY) && prob(50) || !user.check_brain_for_complex_interactions()))	//too dumb to use flashlight properly
 		return ..()	//just hit them in the head
 
 	. = ATTACK_CHAIN_PROCEED
@@ -159,6 +165,7 @@
 	slot_flags = ITEM_SLOT_BELT|ITEM_SLOT_EARS
 	light_system = OVERLAY_LIGHT
 	light_range = 2
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/pen/get_ru_names()
 	return alist(
@@ -181,6 +188,7 @@
 	force = 9 // Not as good as a stun baton.
 	light_range = 5 // A little better than the standard flashlight.
 	hitsound = 'sound/weapons/genhit1.ogg'
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/seclite/get_ru_names()
 	return alist(
@@ -199,6 +207,7 @@
 	icon_state = "sectaclight"
 	item_state = ""
 	slot_flags = ITEM_SLOT_EARS
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/sectaclight/get_ru_names()
 	return alist(
@@ -217,6 +226,7 @@
 	item_state = ""
 	light_range = 2
 	w_class = WEIGHT_CLASS_TINY
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/drone/get_ru_names()
 	return alist(
@@ -239,11 +249,12 @@
 	icon_state = "lamp"
 	item_state = "lamp"
 	light_range = 3.5
-	light_system = COMPLEX_LIGHT
+	light_system = OVERLAY_LIGHT //COMPLEX_LIGHT doesn't work for some reason
 	light_color = LIGHT_COLOR_FAINT_BLUE
 	w_class = WEIGHT_CLASS_BULKY
 	materials = list()
 	on = TRUE
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/lamp/get_ru_names()
 	return alist(
@@ -317,6 +328,7 @@
 	var/spawn_fuel = TRUE
 	/// Lighting middleman, lets us do a flicker effect
 	var/datum/light_middleman/middleman
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/flare/get_ru_names()
 	return alist(
@@ -634,6 +646,7 @@
 	light_color = "#FFBF00"
 	materials = list()
 	on = TRUE //Bio-luminesence has one setting, on.
+	has_closed_handle = FALSE
 
 /obj/item/flashlight/slime/get_ru_names()
 	return alist(
@@ -699,8 +712,8 @@
 		if(ismob(target))
 			var/mob/mob_target = target
 			add_attack_logs(user, mob_target, "Hit with EMP-light")
-		balloon_alert(user, "осталось [emp_cur_charges] использовани[declension_ru(emp_cur_charges, "е", "я", "й")]")
-		target.emp_act(1)
+		balloon_alert(user, "осталось [emp_cur_charges] использовани[DECL_E_YA_J(emp_cur_charges)]")
+		target.emp_act(EMP_HEAVY)
 	else
 		balloon_alert(user, "перезарядка!")
 

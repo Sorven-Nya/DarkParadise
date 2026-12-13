@@ -89,8 +89,7 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 
 /obj/structure/clockwork/functional/heart/Initialize(mapload)
 	if(GLOB.heart)
-		qdel(src, TRUE)
-		return
+		return INITIALIZE_HINT_QDEL
 	GLOB.poi_list += src
 	GLOB.heart = src
 	enchants = GLOB.gun_and_heart_spells
@@ -100,7 +99,7 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 	addtimer(CALLBACK(src, PROC_REF(throw_everything_back)), 1 SECONDS)
 	addtimer(CALLBACK(src, PROC_REF(spawn_fillers)), 1 SECONDS)
 	spawn_parts()
-	SSticker.mode.clocker_objs.check_heart()
+	get_clockwork_cult_team().clocker_objs.check_heart()
 	. = ..()
 
 /obj/structure/clockwork/functional/heart/proc/spawn_fillers()
@@ -158,19 +157,20 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 		for(var/turf/tile in orange(1, src))
 			new /obj/effect/gibspawner/clock(tile)
 		playsound(src, 'sound/effects/forge_destroy.ogg', 50, TRUE)
-		GLOB.heart = null
-	if(SSticker.mode.clocker_objs.clock_status != RATVAR_NEEDS_SUMMONING && SSticker.mode.clocker_objs.clock_status != RATVAR_HAS_RISEN)
-		for(var/datum/mind/clock_mind in SSticker.mode.clockwork_cult)
+	var/datum/team/clockwork_cult/clock_team = get_clockwork_cult_team()
+	if(clock_team.clocker_objs.clock_status != RATVAR_NEEDS_SUMMONING && clock_team.clocker_objs.clock_status != RATVAR_HAS_RISEN)
+		for(var/datum/mind/clock_mind as anything in clock_team.members)
 			if(clock_mind?.current)
 				to_chat(clock_mind.current, span_clocklarge("Сердце уничтожено!"))
-				SSticker.mode.clocker_objs.need_heart()
+				clock_team.clocker_objs.need_heart()
 	QDEL_LIST(fillers)
 	for(var/part in spawned_parts)
 		LAZYREMOVE(GLOB.poi_list, part)
 		qdel(part)
-	if(gateway)
-		QDEL_NULL(gateway)
+	QDEL_NULL(gateway)
 	spawned_parts = null
+	GLOB.heart = null
+	GLOB.poi_list -= src
 	GLOB.total_curses = 3
 	return ..()
 
@@ -187,7 +187,7 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 	GLOB.total_curses--
 	addtimer(CALLBACK(src, PROC_REF(heart_pulse)), 30 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(playsound), src, 'sound/magic/clockwork/heart_tick_tock.ogg', 100, FALSE, 0, SOUND_FALLOFF_EXPONENT, null, 0, TRUE, TRUE, SOUND_DEFAULT_FALLOFF_DISTANCE, TRUE), 4 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
-	SSticker.mode.check_clock_reveal()
+	get_clockwork_cult_team().check_clock_reveal()
 	qdel(dropping)
 	update_icon(UPDATE_OVERLAYS)
 
@@ -214,14 +214,13 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 	GLOB.total_curses --
 	qdel(part)
 	update_icon(UPDATE_OVERLAYS)
-	SSticker.mode.clocker_objs.update_seals()
+	get_clockwork_cult_team().clocker_objs.update_seals()
 
 /obj/structure/clockwork/functional/heart/proc/summon(mob/user, obj/item/shard)
-	var/datum/game_mode/gamemode = SSticker.mode
 	if(GLOB.total_curses > 0)
 		balloon_alert(user, "сначала снимите печати")
 		return
-	if(gamemode.clocker_objs.clock_status < RATVAR_NEEDS_SUMMONING)
+	if(get_clockwork_cult_team().clocker_objs.clock_status < RATVAR_NEEDS_SUMMONING)
 		balloon_alert(user, "слишком рано...")
 		return
 	if(GLOB.clockwork_power < 250)
@@ -377,9 +376,13 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 	new /obj/effect/decal/cleanable/ash(user.loc)
 
 /obj/structure/part_dial/Initialize(mapload)
+	. = ..()
 	addtimer(CALLBACK(src, PROC_REF(pulse)), 10 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
 	GLOB.poi_list += src
-	. = ..()
+
+/obj/structure/part_dial/Destroy(force)
+	GLOB.poi_list -= src
+	return ..()
 
 /obj/structure/part_dial/proc/pulse()
 	new /obj/effect/temp_visual/ratvar/reconstruct/part(src.loc)
@@ -432,6 +435,10 @@ GLOBAL_DATUM(heart, /obj/structure/clockwork/functional/heart)
 	. = ..()
 	GLOB.poi_list += src
 	addtimer(CALLBACK(src, PROC_REF(pulse)), 10 SECONDS, TIMER_LOOP | TIMER_DELETE_ME)
+
+/obj/item/part_upper/Destroy(force)
+	GLOB.poi_list -= src
+	return ..()
 
 /obj/item/part_upper/proc/destroy_curse(mob/living/user)
 	if(!GLOB.heart?.curse_upper)

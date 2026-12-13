@@ -124,9 +124,7 @@
 		user.light_cameras()
 
 // Return to the Core.
-/mob/living/silicon/ai/proc/core()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "К ядру ИИ"
+GAME_VERB_PROC(/mob/living/silicon/ai, core, "К ядру ИИ", VERB_CATEGORY_AICOMMANDS)
 
 	view_core()
 
@@ -136,11 +134,12 @@
 	cameraFollow = null
 	unset_machine()
 
-	if(src.eyeobj && src.loc)
-		src.eyeobj.loc = src.loc
-	else
+	if(QDELETED(eyeobj))
 		to_chat(src, "ERROR: Eyeobj not found. Creating new eye...")
+		eyeobj = null
 		create_eye()
+	else if(loc)
+		eyeobj.loc = loc
 
 	eyeobj.setLoc(loc)
 
@@ -153,9 +152,7 @@
 	eyeobj.setLoc(loc)
 	eyeobj.name = "[name] (AI Eye)"
 
-/mob/living/silicon/ai/proc/toggle_acceleration()
-	set category = VERB_CATEGORY_AICOMMANDS
-	set name = "Ускорение камеры"
+GAME_VERB_PROC(/mob/living/silicon/ai, toggle_acceleration, "Ускорение камеры", VERB_CATEGORY_AICOMMANDS)
 
 	if(usr.stat == DEAD)
 		return //won't work if dead
@@ -163,26 +160,20 @@
 	to_chat(usr, "Camera acceleration has been toggled [acceleration ? "on" : "off"].")
 
 /mob/living/silicon/ai/move_up()
-	set name = "Подняться"
-	set category = VERB_CATEGORY_IC
-
 	if(eyeobj.zMove(UP, z_move_flags = ZMOVE_FEEDBACK))
 		to_chat(src, span_notice("You move upwards."))
 
 /mob/living/silicon/ai/move_down()
-	set name = "Опуститься"
-	set category = VERB_CATEGORY_IC
-
 	if(eyeobj.zMove(DOWN, z_move_flags = ZMOVE_FEEDBACK))
 		to_chat(src, span_notice("You move down."))
 
-/mob/camera/aiEye/hear_say(list/message_pieces, verb = "говор%(ит,ят)%", italics = 0, mob/speaker = null, sound/speech_sound, sound_vol, sound_frequency, use_voice = TRUE, is_whisper = FALSE)
-	if(!relay_speech)
-		return
+/mob/camera/aiEye/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range = 0)
+	if(!relay_speech || radio_freq)
+		return FALSE
 
 	if(istype(ai))
-		ai.relay_speech(speaker, message_pieces, verb)
-		return
+		ai.relay_speech(speaker, message_language, raw_message, spans, message_mods)
+		return HEAR_HEARD
 
-	ai.hear_say(message_pieces, verb, italics, speaker, speech_sound, sound_vol, sound_frequency)
+	return ai.Hear(arglist(args))
 

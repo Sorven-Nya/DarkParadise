@@ -1,40 +1,37 @@
-import { useBackend } from '../backend';
+import { declension_ru } from 'common/l10n';
 import { useState } from 'react';
 import {
-  Button,
-  Tabs,
   Box,
-  Stack,
-  Section,
-  Tooltip,
+  Button,
   Icon,
-  LabeledList,
-  Table,
   Image,
-} from '../components';
-import { classes } from 'common/react';
+  LabeledList,
+  Section,
+  Stack,
+  Table,
+  Tabs,
+  Tooltip,
+} from 'tgui-core/components';
+import { classes } from 'tgui-core/react';
+import { decodeHtmlEntities } from 'tgui-core/string';
+import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { decodeHtmlEntities, declension_ru } from 'common/string';
 
-const getRewardColor = (reward: number, isCorp: boolean) => {
-  if (isCorp) {
-    reward /= 10;
-  }
-
-  if (reward > 1100) {
+const getRewardColor = (reward: number) => {
+  if (reward > 27500) {
     return 'purple';
   }
-  if (reward > 500) {
+  if (reward > 12500) {
     return 'orange';
   }
-  if (reward > 250) {
+  if (reward > 6250) {
     return 'yellow';
   }
   return 'green';
 };
 
 const mapTwoByTwo = <T1, T2>(a: T1[], c: (b: T1, c: T1, i: number) => T2) => {
-  let result = [];
+  const result: T2[] = [];
   for (let i = 0; i < a.length; i += 2) {
     result.push(c(a[i], a[i + 1], i));
   }
@@ -42,7 +39,6 @@ const mapTwoByTwo = <T1, T2>(a: T1[], c: (b: T1, c: T1, i: number) => T2) => {
 };
 
 type QuestConsoleData = {
-  points: number;
   timeleft: number;
   moving: boolean;
   at_station: boolean;
@@ -124,7 +120,6 @@ export const QuestConsole = (_properties) => {
 const StatusPane = (_properties) => {
   const { act, data } = useBackend<QuestConsoleData>();
   const {
-    points,
     timeleft,
     moving,
     at_station,
@@ -136,7 +131,7 @@ const StatusPane = (_properties) => {
   // Shuttle status text
   let statusText: string;
   if (moving) {
-    statusText = `В пути к объекту (прилетит через: ${timeleft} минут${declension_ru(timeleft, 'у', 'ы', '')})`;
+    statusText = `В пути к объекту (прилетит через: ${timeleft})`;
   } else if (at_station) {
     statusText = 'Пристыкован к объекту';
   } else {
@@ -147,7 +142,6 @@ const StatusPane = (_properties) => {
     <Box>
       <Section title="Статус">
         <LabeledList>
-          <LabeledList.Item label="Очки снабжения">{points}</LabeledList.Item>
           <LabeledList.Item label="Статус шаттла">
             {statusText}
           </LabeledList.Item>
@@ -218,7 +212,7 @@ const QuestPane = (properties: QuestPaneProps) => {
               {quest2 ? <QuestItem quest={quest2} /> : <Box />}
             </Table.Cell>
           </Table.Row>
-        )
+        ),
       )}
     </Table>
   );
@@ -243,8 +237,7 @@ const QuestItem = (properties: QuestItemProps) => {
   const [cardWithShownMenu, setCardWithShownMenu] = useState('');
   const { act } = useBackend();
   const { quest } = properties;
-  const isCorp = quest.customer === 'corporation';
-  const rewardColor = getRewardColor(quest.reward, isCorp);
+  const rewardColor = getRewardColor(quest.reward);
   return (
     <Section
       title={`Запрос от "${quest.target_departament}"`}
@@ -283,8 +276,8 @@ const QuestItem = (properties: QuestItemProps) => {
             <Table.Row>
               <Table.Cell>
                 <Box fontSize={1.15}>
-                  <b>Награда:</b> +{quest.reward}{' '}
-                  {isCorp ? 'credits' : 'points'}
+                  <b>Награда:</b> +{quest.reward} кредит
+                  {declension_ru(quest.reward, '', 'а', 'ов')}
                 </Box>
               </Table.Cell>
               <Table.Cell>
@@ -393,7 +386,7 @@ const QuestItemTask = (properties: QuestItemTaskProps) => {
     <Stack align="center" position="relative">
       <Stack.Item width={'42px'} mr={1}>
         <Box position="relative">
-          <Tooltip position="right" content={'Send ' + task?.quest_type_name} />
+          <Tooltip position="right" content={`Send ${task?.quest_type_name}`} />
           <Image
             className={classes(['cargo_quest42x42', task?.image])}
             style={{

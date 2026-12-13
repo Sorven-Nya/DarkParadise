@@ -11,6 +11,7 @@
 	permeability_coefficient = 0.05
 	item_color = "yellow"
 	resistance_flags = NONE
+	equip_sound = 'sound/items/equip/glove_equip.ogg'
 
 /obj/item/clothing/gloves/color/yellow/get_ru_names()
 	return alist(
@@ -136,7 +137,7 @@
 		to_chat(user, span_warning("You cut off [src]'s fingertips while wearing it!"))
 		return .
 	var/confirm = tgui_alert(user, "Do you want to cut off the gloves fingertips? Warning: It might destroy their functionality.", "Cut tips?", list("Yes", "No"))
-	if(confirm != "Yes" || icon_state != initial(icon_state) || !Adjacent(user) || user.incapacitated())
+	if(confirm != "Yes" || icon_state != initial(icon_state) || !Adjacent(user) || user.incapacitated)
 		return .
 	if(!I.use_tool(src, user, volume = I.tool_volume))
 		return .
@@ -279,6 +280,7 @@
 	transfer_prints = TRUE
 	resistance_flags = NONE
 	clothing_traits = list(TRAIT_QUICK_CARRY)
+	equip_sound = 'sound/items/equip/glove_equip.ogg'
 
 /obj/item/clothing/gloves/color/latex/get_ru_names()
 	return alist(

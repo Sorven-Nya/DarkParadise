@@ -6,7 +6,7 @@
 	id = "bucket"
 	build_type = AUTOLATHE
 	materials = list(MAT_METAL = 200)
-	build_path = /obj/item/reagent_containers/glass/bucket
+	build_path = /obj/item/reagent_containers/cup/bucket
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_TOOLS)
 
 /datum/design/crowbar
@@ -108,6 +108,13 @@
 	build_path = /obj/item/storage/toolbox
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_TOOLS)
 
+/datum/design/binoculars
+	id = "binoculars"
+	build_type = AUTOLATHE
+	materials = list(MAT_METAL = 500, MAT_GLASS = 100)
+	build_path = /obj/item/binoculars
+	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_TOOLS)
+
 /datum/design/surgery
 	id = "sur_kit"
 	build_type = AUTOLATHE
@@ -185,6 +192,13 @@
 	build_path = /obj/item/clothing/ears/earmuffs
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MISC)
 
+/datum/design/holodisk
+	id = "holodisk"
+	build_type = AUTOLATHE
+	materials = list(MAT_METAL = SMALL_MATERIAL_AMOUNT, MAT_GLASS = SMALL_MATERIAL_AMOUNT)
+	build_path = /obj/item/disk/holodisk
+	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MISC)
+
 /datum/design/pipe_painter
 	id = "pipe_painter"
 	build_type = AUTOLATHE
@@ -217,7 +231,7 @@
 	id = "pet_bowl"
 	build_type = AUTOLATHE
 	materials = list(MAT_METAL = 500, MAT_GLASS = 500)
-	build_path = /obj/item/reagent_containers/glass/pet_bowl
+	build_path = /obj/item/reagent_containers/cup/pet_bowl
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MISC)
 
 /datum/design/metal
@@ -299,35 +313,35 @@
 	id = "drinking_glass"
 	build_type = AUTOLATHE
 	materials = list(MAT_GLASS = 500)
-	build_path = /obj/item/reagent_containers/food/drinks/drinkingglass
+	build_path = /obj/item/reagent_containers/cup/glass/drinkingglass
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_DINNERWARE)
 
 /datum/design/shot_glass
 	id = "shot_glass"
 	build_type = AUTOLATHE
 	materials = list(MAT_GLASS = 100)
-	build_path = /obj/item/reagent_containers/food/drinks/drinkingglass/shotglass
+	build_path = /obj/item/reagent_containers/cup/glass/drinkingglass/shotglass
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_DINNERWARE)
 
 /datum/design/shaker
 	id = "shaker"
 	build_type = AUTOLATHE
 	materials = list(MAT_METAL = 1500)
-	build_path = /obj/item/reagent_containers/food/drinks/shaker
+	build_path = /obj/item/reagent_containers/cup/glass/shaker
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_DINNERWARE)
 
 /datum/design/coffeepot
 	id = "coffeepot"
 	build_type = AUTOLATHE
 	materials = list(MAT_METAL = 1000, MAT_GLASS = 3500)
-	build_path = /obj/item/reagent_containers/glass/coffeepot
+	build_path = /obj/item/reagent_containers/cup/coffeepot
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_DINNERWARE)
 
 /datum/design/syrup_bottle
 	id = "syrup_bottle"
 	build_type = AUTOLATHE
 	materials = list(MAT_METAL = 150, MAT_GLASS = 500)
-	build_path = /obj/item/reagent_containers/glass/bottle/syrup_bottle
+	build_path = /obj/item/reagent_containers/cup/bottle/syrup_bottle
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_DINNERWARE)
 
 /datum/design/cultivator
@@ -369,21 +383,21 @@
 	id = "beaker"
 	build_type = AUTOLATHE
 	materials = list(MAT_GLASS = 500)
-	build_path = /obj/item/reagent_containers/glass/beaker
+	build_path = /obj/item/reagent_containers/cup/beaker
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MEDICAL)
 
 /datum/design/large_beaker
 	id = "large_beaker"
 	build_type = AUTOLATHE
 	materials = list(MAT_GLASS = 2500)
-	build_path = /obj/item/reagent_containers/glass/beaker/large
+	build_path = /obj/item/reagent_containers/cup/beaker/large
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MEDICAL)
 
 /datum/design/vial
 	id = "vial"
 	build_type = AUTOLATHE
 	materials = list(MAT_GLASS = 250)
-	build_path = /obj/item/reagent_containers/glass/beaker/vial
+	build_path = /obj/item/reagent_containers/cup/beaker/vial
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_MEDICAL)
 
 /datum/design/vial_storage_box
@@ -877,6 +891,13 @@
 	build_path = /obj/item/destTagger
 	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_ELECTRONICS)
 
+/datum/design/universal_scanner
+	id = "universal_scanner"
+	build_type = AUTOLATHE
+	materials = list(MAT_METAL = 1500, MAT_GLASS = 1000)
+	build_path = /obj/item/universal_scanner
+	category = list(PRINTER_CATEGORY_INITIAL, AUTOLATHE_CATEGORY_ELECTRONICS)
+
 /datum/design/handlabeler
 	id = "handlabel"
 	build_type = AUTOLATHE
@@ -1014,3 +1035,10 @@
 	materials = list(MAT_METAL = 3000)
 	build_path = /obj/item/ammo_box/magazine/ik60mag/empty
 	category = list(AUTOLATHE_CATEGORY_IMPORTED)
+
+/datum/design/energy_accumulator
+	id = "weapon_energy_cell"
+	build_type = AUTOLATHE
+	materials = list(MAT_METAL = 40000) //20 metal
+	build_path = /obj/item/weapon_cell/energy_gun
+	category = list(PRINTER_CATEGORY_HACKED, AUTOLATHE_CATEGORY_SECURITY)

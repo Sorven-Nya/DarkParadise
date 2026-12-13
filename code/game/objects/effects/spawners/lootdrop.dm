@@ -132,7 +132,7 @@
 		/obj/item/mod/construction/broken_core = 4,
 		/obj/effect/spawner/random_spawners/mod/maint = 10,
 		/obj/item/tripod/camera = 1,
-		/obj/item/book/skill_manual/random = 2,
+		/obj/item/toy/eldritch_book = 2,
 		////////////////CONTRABAND STUFF//////////////////
 		/obj/item/grenade/clown_grenade = 3,
 		/obj/item/seeds/ambrosia/cruciatus = 3,
@@ -162,7 +162,6 @@
 		/obj/item/storage/pill_bottle/fakedeath = 2,
 		/obj/item/storage/box/syndie_kit/mr_chang_technique = 1,
 		/obj/item/clothing/glasses/chameleon/meson = 7,
-		/obj/item/book/skill_manual/combat/random = 1,
 		"" = 70,
 	)
 
@@ -313,6 +312,10 @@
 		/obj/item/t_scanner/science = 50,
 		/obj/item/mod/construction/plating/research = 25,
 		/obj/item/t_scanner/experimental = 5,
+		/obj/item/ai_upgrade/expanded_storage = 10,
+		/obj/item/ai_upgrade/expanded_network = 10,
+		/obj/item/ai_upgrade/expanded_tank = 10,
+		/obj/item/ai_upgrade/expanded_fabricator = 10,
 	)
 
 /obj/effect/spawner/lootdrop/trade_sol/med
@@ -322,26 +325,31 @@
 		/obj/item/storage/fancy/cigarettes/cigpack_med = 50,
 		/obj/item/stack/nanopaste = 50,
 		/obj/item/storage/pill_bottle/random_meds/labelled = 50,
-		/obj/item/reagent_containers/glass/bottle/reagent/omnizine = 50,
-		/obj/item/reagent_containers/glass/bottle/reagent/strange_reagent = 50,
+		/obj/item/reagent_containers/cup/bottle/reagent/omnizine = 50,
+		/obj/item/reagent_containers/cup/bottle/reagent/strange_reagent = 50,
 		/obj/item/scalpel/laser/manager = 50,
 		/obj/item/organ/internal/heart/gland/ventcrawling = 50,
 		/obj/item/organ/internal/heart/gland/heals = 50,
 		/obj/item/dnainjector/regenerate = 50,
 		/obj/item/dnainjector/nobreath = 50,
 		/obj/item/dnainjector/telemut = 50,
-		/obj/item/reagent_containers/glass/bottle/regeneration = 50,
-		/obj/item/reagent_containers/glass/bottle/sensory_restoration = 50,
+		/obj/item/reagent_containers/cup/bottle/regeneration = 50,
+		/obj/item/reagent_containers/cup/bottle/sensory_restoration = 50,
 		/obj/item/autopsy_scanner = 50,
 		/obj/item/organ/internal/cyberimp/eyes/hud/medical = 50,
 		/obj/item/gun/medbeam = 50,
 		/obj/item/reagent_containers/applicator/dual/syndi = 50,
-		/obj/item/reagent_containers/glass/bottle/retrovirus = 50,
-		/obj/item/reagent_containers/glass/bottle/reagent/strange_reagent = 50,
-		/obj/item/reagent_containers/glass/bottle/tuberculosiscure = 50,
-		/obj/item/reagent_containers/glass/bottle/gbs = 50,
+		/obj/item/reagent_containers/cup/bottle/retrovirus = 50,
+		/obj/item/reagent_containers/cup/bottle/reagent/strange_reagent = 50,
+		/obj/item/reagent_containers/cup/bottle/tuberculosiscure = 50,
+		/obj/item/reagent_containers/cup/bottle/gbs = 50,
 		/obj/item/mod/construction/plating/rescue = 25,
 		/obj/item/bodyanalyzer/advanced = 50,
+		/obj/item/organ/internal/cyberimp/arm/surgery = 50,
+		/obj/item/organ/internal/cyberimp/arm/janitorial = 50,
+		/obj/item/organ/internal/cyberimp/arm/advmop = 50,
+		/obj/item/organ/internal/cyberimp/mouth/breathing_tube = 50,
+		/obj/item/organ/internal/cyberimp/arm/medibeam = 5,
 	)
 
 /obj/effect/spawner/lootdrop/trade_sol/sec
@@ -371,6 +379,15 @@
 		/obj/item/mod/construction/plating/safeguard_mk_two = 25,
 		/obj/item/mod/module/power_kick = 50,
 		/obj/item/grenade/clusterbuster/n2o = 50,
+		/obj/item/organ/internal/cyberimp/brain/anti_stun = 50,
+		/obj/item/organ/internal/cyberimp/brain/anti_sleep = 50,
+		/obj/item/organ/internal/cyberimp/brain/anti_drop = 50,
+		/obj/item/organ/internal/cyberimp/arm/razorwire = 30,
+		/obj/item/organ/internal/cyberimp/arm/shell_launcher = 30,
+		/obj/item/organ/internal/cyberimp/arm/telebaton = 25,
+		/obj/item/organ/internal/cyberimp/arm/flash = 50,
+		/obj/item/organ/internal/cyberimp/arm/esword = 10,
+		/obj/item/organ/internal/cyberimp/arm/gun/laser = 10,
 	)
 
 /obj/effect/spawner/lootdrop/trade_sol/eng
@@ -390,6 +407,8 @@
 		/obj/item/grenade/clusterbuster/metalfoam = 50,
 		/obj/item/crowbar/power = 50,
 		/obj/item/screwdriver/power = 50,
+		/obj/item/organ/internal/cyberimp/arm/toolset = 50,
+		/obj/item/organ/internal/cyberimp/arm/toolset_abductor = 30,
 		/obj/item/t_scanner/advanced = 50,
 		/obj/item/mod/construction/plating/advanced = 25,
 		/obj/item/borg/upgrade/abductor_engi = 50,

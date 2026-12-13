@@ -108,12 +108,26 @@
 	if(SEND_SIGNAL(src, COMSIG_LIVING_GENERIC_INCAPACITATE_CHECK, check_flags, force_apply) & COMPONENT_NO_EFFECT)
 		return TRUE
 
+	if(HAS_TRAIT(src, TRAIT_STUNIMMUNE))
+		return TRUE
+
 	// Do we have the correct flag set to allow this status?
 	// This checks that ALL flags are set, not just one of them.
 	if((status_flags & check_flags) == check_flags)
 		return FALSE
 
 	return TRUE
+
+/mob/living/get_perception_distortion()
+	. = 0
+	if(HAS_TRAIT(src, TRAIT_INCAPACITATED))
+		. += PERCEPTION_DISTORTION_STUN
+	var/brain_damage = getBrainLoss()
+	. += LETTER_DISTORTION_FROM_BRAIN_DAMAGE(brain_damage)
+
+/mob/living/get_word_distortion()
+	var/brain_damage = getBrainLoss()
+	return WORD_DISTORTION_FROM_BRAIN_DAMAGE(brain_damage)
 
 // SCALAR STATUS EFFECTS
 
@@ -848,6 +862,9 @@
 	SET_STATUS_EFFECT_STRENGTH(STATUS_EFFECT_DISGUST, amount)
 
 /mob/living/proc/AdjustDisgust(amount, bound_lower = 0, bound_upper = INFINITY)
+	// Mobs immune to disgust (e.g. Path of Flesh heretics) never accrue it, but can still have it cleared.
+	if(amount > 0 && HAS_TRAIT(src, TRAIT_NODISGUST))
+		return
 	SetDisgust(directional_bounded_sum(AmountDisgust(), amount, bound_lower, bound_upper))
 
 //DEAFNESS
@@ -956,10 +973,7 @@
 	return has_status_effect(/datum/status_effect/freon)
 
 /mob/living/proc/cure_radiation()
-	var/radiation = GetComponent(/datum/component/irradiated)
-	if(!radiation)
-		return
-	qdel(GetComponent(/datum/component/irradiated))
+	qdel(GetComponent(/datum/component/radiation_sickness))
 
 #undef RETURN_STATUS_EFFECT_STRENGTH
 #undef SET_STATUS_EFFECT_STRENGTH

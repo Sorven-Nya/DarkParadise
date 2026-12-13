@@ -100,13 +100,7 @@
 
 	active = TRUE
 	COOLDOWN_START(src, radiation_cooldown, 1.5 SECONDS)
-	radiation_pulse(
-		src,
-		max_range = 3,
-		threshold = RAD_LIGHT_INSULATION,
-		chance = URANIUM_IRRADIATION_CHANCE,
-		minimum_exposure_time = URANIUM_RADIATION_MINIMUM_EXPOSURE_TIME,
-	)
+	radiation_pulse(src, RAD_PULSE_URANIUM_STRUCTURE)
 	propagate_radiation_pulse()
 	active = FALSE
 
@@ -243,6 +237,24 @@
 /obj/structure/statue/silver/sec
 	name = "statue of a security officer"
 	icon_state = "sec"
+
+/obj/structure/statue/silver/loharca
+	name = "statue of Angelina Loskutnikova"
+	desc = "Серебряная литая статуя, посвящённая офицеру службы безопасности Ангелине Лоскутниковой, которая несла вахту до последнего вздоха. Скульптор не забыл ничего: тренчкот, цветок в волосах и даже наколку \"B-R5RB\", спрятанную под левой линзой очков."
+	icon_state = "loharca"
+	gender = FEMALE
+	anchored = TRUE
+	oreAmount = 0
+
+/obj/structure/statue/silver/loharca/get_ru_names()
+	return alist(
+		NOMINATIVE = "серебряная статуя Ангелины Лоскутниковой",
+		GENITIVE = "серебряной статуи Ангелины Лоскутниковой",
+		DATIVE = "серебряной статуе Ангелины Лоскутниковой",
+		ACCUSATIVE = "серебряную статую Ангелины Лоскутниковой",
+		INSTRUMENTAL = "серебряной статуей Ангелины Лоскутниковой",
+		PREPOSITIONAL = "серебряной статуе Ангелины Лоскутниковой",
+	)
 
 /obj/structure/statue/silver/secborg
 	name = "statue of a security cyborg"

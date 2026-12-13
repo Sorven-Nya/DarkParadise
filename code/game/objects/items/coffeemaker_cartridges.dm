@@ -11,7 +11,7 @@
 	icon_state = "cartridge_basic"
 	w_class = WEIGHT_CLASS_SMALL
 	var/charges = 4
-	var/list/drink_type = list("coffee" = 150)
+	var/list/drink_type = list(/datum/reagent/consumable/drink/coffee = 150)
 
 /obj/item/coffee_cartridge/get_ru_names()
 	return alist(
@@ -30,7 +30,7 @@
 /obj/item/coffee_cartridge/examine(mob/user)
 	. = ..()
 	if(charges)
-		. += span_notice("Хватит ещё на <b>[charges]</b> использовани[declension_ru(charges, "е", "я", "й")].")
+		. += span_notice("Хватит ещё на <b>[charges]</b> использовани[DECL_E_YA_J(charges)].")
 	else
 		. += span_notice("<b>Пусто</b>.")
 

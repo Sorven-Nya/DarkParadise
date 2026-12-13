@@ -39,6 +39,19 @@
 		PREPOSITIONAL = "Бетси",
 	)
 
+/mob/living/simple_animal/hostile/retaliate/goat/piti
+	name = "Piti"
+
+/mob/living/simple_animal/hostile/retaliate/goat/piti/get_ru_names()
+	return alist(
+		NOMINATIVE = "Пити",
+		GENITIVE = "Пити",
+		DATIVE = "Пити",
+		ACCUSATIVE = "Пити",
+		INSTRUMENTAL = "Пити",
+		PREPOSITIONAL = "Пити",
+	)
+
 /mob/living/simple_animal/chicken/Wife
 	name = "Galya"
 	desc = "Почетная наседка. Жена Коммандора, следующая за ним в коммандировках по космическим станциям."
@@ -265,7 +278,7 @@
 	gold_core_spawnable = NO_SPAWN
 	maxHealth = 20
 	health = 20
-	universal_speak = 1
+	initial_language_holder = /datum/language_holder/universal
 	resting = TRUE
 
 /mob/living/simple_animal/mouse/rat/white/Brain/get_ru_names()

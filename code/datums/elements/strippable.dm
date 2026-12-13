@@ -48,6 +48,12 @@
 	if(!user.can_perform_action(source, FORBID_TELEKINESIS_REACH | ALLOW_RESTING))
 		return
 
+	if(!user.can_strip)
+		return
+	var/mob/living/user_living = user
+	if(isliving(user) && user_living.too_small_to_strip())
+		return
+
 	if(!isnull(should_strip_proc_path) && !call(source, should_strip_proc_path)(user))
 		return
 
@@ -368,6 +374,12 @@
 				if(!islist(alternates) && !isnull(alternates))
 					alternates = list(alternates)
 
+		if(item && !hidden)
+			var/list/item_alts = list()
+			SEND_SIGNAL(item, COMSIG_ITEM_GET_STRIPPABLE_ALT_ACTIONS, owner, user, item_alts)
+			if(length(item_alts))
+				alternates = islist(alternates) ? alternates + item_alts : item_alts
+
 		if(isnull(item) || hidden)
 			if(length(alternates))
 				LAZYSET(result, "alternates", alternates)
@@ -407,24 +419,31 @@
 	if(!isliving(ui.user) || !HAS_TRAIT(user, TRAIT_CAN_STRIP))
 		return
 
+	if(!user.can_strip || user.too_small_to_strip())
+		return
+
 	. = TRUE
+	var/key = params["key"]
+	var/datum/strippable_item/strippable_item = strippable.items[key]
+	if(isnull(strippable_item) || !strippable_item.should_show(owner, user))
+		return
+	var/obscuring = strippable_item.get_obscuring(owner)
+	if(obscuring == STRIPPABLE_OBSCURING_COMPLETELY)
+		return
+
+	var/obj/item/item = strippable_item.get_item(owner)
 	switch(action)
 		if("use")
-			var/key = params["key"]
-			var/datum/strippable_item/strippable_item = strippable.items[key]
-
-			if(isnull(strippable_item))
+			var/obj/item/held_item = user.get_active_hand()
+			if(istype(held_item, /obj/item/wiretap_bug) && ishuman(owner))
+				if(obscuring != STRIPPABLE_OBSCURING_NONE || !item?.can_host_wiretap())
+					to_chat(user, span_notice("Choose a visible piece of clothing, a bag, or a belt."))
+					return
+				var/obj/item/wiretap_bug/bug = held_item
+				bug.plant(user, owner, item)
 				return
 
-			if(!strippable_item.should_show(owner, user))
-				return
-
-			if(strippable_item.get_obscuring(owner) == STRIPPABLE_OBSCURING_COMPLETELY)
-				return
-
-			var/item = strippable_item.get_item(owner)
 			if(isnull(item))
-				var/obj/item/held_item = user.get_active_hand()
 				if(isnull(held_item))
 					return
 
@@ -478,21 +497,18 @@
 					return
 
 				strippable_item.finish_unequip(owner, user)
+		if("alt_right")
+			if(ishuman(owner) && obscuring == STRIPPABLE_OBSCURING_NONE)
+				item?.search_for_wiretap(user, owner)
 		if("alt")
-			var/key = params["key"]
-			var/datum/strippable_item/strippable_item = strippable.items[key]
-
-			if(isnull(strippable_item))
-				return
-
-			if(!strippable_item.should_show(owner, user))
-				return
-
-			if(strippable_item.get_obscuring(owner) == STRIPPABLE_OBSCURING_COMPLETELY)
-				return
+			if(item)
+				var/list/item_alts = list()
+				SEND_SIGNAL(item, COMSIG_ITEM_GET_STRIPPABLE_ALT_ACTIONS, owner, user, item_alts)
+				if(params["action_key"] in item_alts)
+					SEND_SIGNAL(item, COMSIG_ITEM_STRIPPABLE_ALT_ACTION, owner, user, params["action_key"])
+					return
 
 			if(isnull(strippable_item.get_body_action(owner, user)))
-				var/item = strippable_item.get_item(owner)
 				if(isnull(item) || isnull(strippable_item.get_alternate_actions(owner, user)))
 					return
 

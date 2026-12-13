@@ -43,6 +43,7 @@
 GLOBAL_LIST_EMPTY(restricted_door_tags)
 GLOBAL_LIST_EMPTY(airlock_overlays)
 GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
+GLOBAL_LIST_EMPTY(airlock_emissive_blockers)
 
 /obj/machinery/door/airlock
 	name = "airlock"
@@ -59,7 +60,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	smoothing_groups = SMOOTH_GROUP_AIRLOCK
 	interaction_flags_click = ALLOW_SILICON_REACH
 	cares_about_temperature = TRUE
-	rad_insulation = RAD_MEDIUM_INSULATION
+	closed_rad_insulation = RAD_MEDIUM_INSULATION
 	blocks_emissive = EMISSIVE_BLOCK_NONE // Custom emissive blocker. We don't want the normal behavior.
 
 	var/security_level = 0 //How much are wires secured
@@ -94,11 +95,6 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	var/paintable = TRUE // If the airlock type can be painted with an airlock painter
 	var/id //ID for tint controlle
 
-	var/mutable_appearance/old_buttons_underlay
-	var/mutable_appearance/old_lights_underlay
-	var/mutable_appearance/old_damag_underlay
-	var/mutable_appearance/old_sparks_underlay
-
 	var/doorOpen = 'sound/machines/airlock_open.ogg'
 	var/doorClose = 'sound/machines/airlock_close.ogg'
 	var/doorDeni = 'sound/machines/deniedbeep.ogg' // i'm thinkin' Deni's
@@ -108,7 +104,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 
 	// This code allows for airlocks to be controlled externally by setting an id_tag and comm frequency (disables ID access)
 	var/id_tag
-	var/shockedby = list()
+	var/list/shockedby
 	///the command the door is currently attempting to complete
 	var/cur_command = null
 	var/heat_resistance = 1500
@@ -317,10 +313,10 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 		electrified_until = 0
 	else if(duration)	//electrify door for the given duration seconds
 		if(user)
-			shockedby += text("\[[time_stamp()]\] - [user](ckey:[user.ckey])")
+			LAZYADD(shockedby, "\[[time_stamp()]\] - [user](ckey:[user.ckey])")
 			add_attack_logs(user, src, "Electrified", ATKLOG_ALL)
 		else
-			shockedby += text("\[[time_stamp()]\] - EMP)")
+			LAZYADD(shockedby, "\[[time_stamp()]\] - EMP)")
 		message = "The door is now electrified [duration == -1 ? "permanently" : "for [duration] second\s"]."
 		electrified_until = duration == -1 ? -1 : world.time + duration SECONDS
 		if(duration != -1)
@@ -541,22 +537,11 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	add_overlay(check_unres())
 
 	//EMISSIVE ICONS
-	if(buttons_underlay != old_buttons_underlay)
-		underlays -= old_buttons_underlay
-		underlays += buttons_underlay
-		old_buttons_underlay = buttons_underlay
-	if(lights_underlay != old_lights_underlay)
-		underlays -= old_lights_underlay
-		underlays += lights_underlay
-		old_lights_underlay = lights_underlay
-	if(damag_underlay != old_damag_underlay)
-		underlays -= old_damag_underlay
-		underlays += damag_underlay
-		old_damag_underlay = damag_underlay
-	if(sparks_underlay != old_sparks_underlay)
-		underlays -= old_sparks_underlay
-		underlays += sparks_underlay
-		old_sparks_underlay = sparks_underlay
+	underlays.Cut()
+	for(var/image/body_part in list(frame_overlay, filling_overlay, panel_overlay, weld_overlay, note_overlay))
+		underlays += get_airlock_emissive_blocker(body_part.icon_state, body_part.icon, src)
+	for(var/mutable_appearance/glow in list(buttons_underlay, lights_underlay, damag_underlay, sparks_underlay))
+		underlays += glow
 
 /proc/get_airlock_overlay(icon_state, icon_file)
 	var/iconkey = "[icon_state][icon_file]"
@@ -572,6 +557,14 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 		return GLOB.airlock_emissive_underlays[iconkey]
 	GLOB.airlock_emissive_underlays[iconkey] = emissive_appearance(icon_file, icon_state, offset_spokesman = offset_spokesman)
 	return GLOB.airlock_emissive_underlays[iconkey]
+
+/proc/get_airlock_emissive_blocker(icon_state, icon_file, atom/offset_spokesman)
+	var/turf/our_turf = get_turf(offset_spokesman)
+	var/iconkey = "[icon_state][icon_file][GET_TURF_PLANE_OFFSET(our_turf)]"
+	if(GLOB.airlock_emissive_blockers[iconkey])
+		return GLOB.airlock_emissive_blockers[iconkey]
+	GLOB.airlock_emissive_blockers[iconkey] = emissive_blocker(icon_file, icon_state, offset_spokesman = offset_spokesman)
+	return GLOB.airlock_emissive_blockers[iconkey]
 
 /obj/machinery/door/airlock/do_animate(animation)
 	switch(animation)
@@ -618,9 +611,9 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 
 /obj/machinery/door/airlock/examine(mob/user)
 	. = ..()
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		. += span_warning("Its access panel is smoking slightly.")
-	if(HAS_TRAIT(src, TRAIT_CMAGGED))
+	if(obj_flags & CMAGGED)
 		. += span_warning("The access panel is coated in yellow ooze...")
 	if(note)
 		if(!in_range(user, src))
@@ -715,10 +708,14 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 
 /obj/machinery/door/airlock/proc/hack(mob/user)
 	set waitfor = 0
+	var/hack_speed = 1
+	if(isAI(user))
+		var/mob/living/silicon/ai/ai = user
+		hack_speed = ai.airlock_hack_modifier
 	if(!aiHacking)
 		aiHacking = TRUE
 		to_chat(user, "Airlock AI control has been blocked. Beginning fault-detection.")
-		sleep(50)
+		sleep(50 * hack_speed)
 		if(canAIControl())
 			to_chat(user, "Alert cancelled. Airlock control has been restored without our assistance.")
 			aiHacking = FALSE
@@ -728,9 +725,9 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			aiHacking = FALSE
 			return
 		to_chat(user, "Fault confirmed: airlock control wire disabled or cut.")
-		sleep(20)
+		sleep(20 * hack_speed)
 		to_chat(user, "Attempting to hack into airlock. This may take some time.")
-		sleep(200)
+		sleep(200 * hack_speed)
 		if(canAIControl())
 			to_chat(user, "Alert cancelled. Airlock control has been restored without our assistance.")
 			aiHacking = FALSE
@@ -740,7 +737,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			aiHacking = FALSE
 			return
 		to_chat(user, "Upload access confirmed. Loading control program into airlock software.")
-		sleep(170)
+		sleep(170 * hack_speed)
 		if(canAIControl())
 			to_chat(user, "Alert cancelled. Airlock control has been restored without our assistance.")
 			aiHacking = FALSE
@@ -750,11 +747,11 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			aiHacking = FALSE
 			return
 		to_chat(user, "Transfer complete. Forcing airlock to execute program.")
-		sleep(50)
+		sleep(50 * hack_speed)
 		//disable blocked control
 		aiControlDisabled = AICONTROLDISABLED_BYPASS
 		to_chat(user, "Receiving control information from airlock.")
-		sleep(10)
+		sleep(10 * hack_speed)
 		//bring up airlock dialog
 		aiHacking = FALSE
 		if(user)
@@ -838,11 +835,11 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 /obj/machinery/door/airlock/proc/headbutt_airlock(mob/user)
 	if(ishuman(user) && prob(40) && density)
 		var/mob/living/carbon/human/H = user
-		if((H.getBrainLoss() >= 60 || HAS_TRAIT(user, TRAIT_AIRLOCK_HIT)) && Adjacent(user))
+		if((!H.check_brain_for_complex_interactions() || HAS_TRAIT(user, TRAIT_AIRLOCK_HIT)) && Adjacent(user))
 			playsound(loc, 'sound/effects/bang.ogg', 25, TRUE)
 			if(!istype(H.head, /obj/item/clothing/head/helmet))
 				visible_message(span_warning("[user] headbutts the airlock."))
-				H.Weaken(10 SECONDS)
+				H.Knockdown(10 SECONDS)
 				H.apply_damage(10, def_zone = BODY_ZONE_HEAD)
 			else
 				visible_message(span_warning("[user] headbutts the airlock. Good thing [user.p_theyre()] wearing a helmet."))
@@ -869,7 +866,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 		return TRUE
 	if(ispulsedemon(user))
 		return TRUE
-	if(emagged || HAS_TRAIT(src, TRAIT_CMAGGED))
+	if((obj_flags & EMAGGED) || (obj_flags & CMAGGED))
 		to_chat(user, span_warning("Unable to interface: Internal error."))
 		return FALSE
 	if(!canAIControl())
@@ -1019,8 +1016,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 				to_chat(user, span_warning("You need at least two metal sheets to reinforce [src]."))
 				return ATTACK_CHAIN_PROCEED
 			to_chat(user, span_notice("You start reinforcing [src]..."))
-			CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-			if(!do_after(user, 2 SECONDS * metal.toolspeed * building_mod, src, category = DA_CAT_TOOL) || security_level != AIRLOCK_SECURITY_NONE || !panel_open || QDELETED(metal))
+			if(!do_after(user, 2 SECONDS * metal.toolspeed, src, category = DA_CAT_TOOL) || security_level != AIRLOCK_SECURITY_NONE || !panel_open || QDELETED(metal))
 				return ATTACK_CHAIN_PROCEED
 			if(!metal.use(2))
 				to_chat(user, span_warning("At some point during construction you lost some metal. Make sure you have two metal sheets before trying again."))
@@ -1040,8 +1036,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 				to_chat(user, span_warning("You need at least two plasteel sheets to reinforce [src]."))
 				return ATTACK_CHAIN_PROCEED
 			to_chat(user, span_notice("You start reinforcing [src]..."))
-			CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-			if(!do_after(user, 2 SECONDS * plasteel.toolspeed * building_mod, src, category = DA_CAT_TOOL) || security_level != AIRLOCK_SECURITY_NONE || !panel_open || QDELETED(plasteel))
+			if(!do_after(user, 2 SECONDS * plasteel.toolspeed, src, category = DA_CAT_TOOL) || security_level != AIRLOCK_SECURITY_NONE || !panel_open || QDELETED(plasteel))
 				return ATTACK_CHAIN_PROCEED
 			if(!plasteel.use(2))
 				to_chat(user, span_warning("At some point during construction you lost some plasteel. Make sure you have two plasteel sheets before trying again."))
@@ -1090,8 +1085,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	if(user.a_intent == INTENT_HARM)
 		return
 	. = TRUE
-	CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-	if(!I.use_tool(src, user, 1 SECONDS * lockpick_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, 0, volume = I.tool_volume))
 		return
 	panel_open = !panel_open
 	to_chat(user, span_notice("You [panel_open ? "open":"close"] [src]'s maintenance panel."))
@@ -1105,10 +1099,9 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	. = TRUE
 	if(!I.use_tool(src, user, 0, volume = 0))
 		return
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
 	if(panel_open && security_level == AIRLOCK_SECURITY_PLASTEEL_I_S)
 		to_chat(user, span_notice("You start removing the inner layer of shielding..."))
-		if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 			if(!panel_open || security_level != AIRLOCK_SECURITY_PLASTEEL_I_S)
 				return
 			user.visible_message(
@@ -1122,7 +1115,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			update_icon()
 	else if(panel_open && security_level == AIRLOCK_SECURITY_PLASTEEL_O_S)
 		to_chat(user, span_notice("You start removing outer layer of shielding..."))
-		if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 			if(!panel_open || security_level != AIRLOCK_SECURITY_PLASTEEL_O_S)
 				return
 			user.visible_message(
@@ -1151,8 +1144,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 		if(arePowerSystemsOn() && shock(user, 60)) // Protective grille of wiring is electrified
 			return
 		to_chat(user, span_notice("You start cutting through the outer grille."))
-		CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-		if(I.use_tool(src, user, 1 SECONDS * building_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 1 SECONDS, volume = I.tool_volume))
 			if(!panel_open || security_level != AIRLOCK_SECURITY_PLASTEEL)
 				return
 			user.visible_message(
@@ -1177,13 +1169,12 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	. = TRUE
 	if(!I.tool_use_check(user, 0))
 		return
-	if(!panel_open||!locked||emagged)
+	if(!panel_open || !locked || (obj_flags & EMAGGED))
 		to_chat(user, span_notice("You can't reach bolt reducer."))
 		return
 	if(isAllPowerLoss())
 		to_chat(user, span_notice("You start wrenching bolt reducer."))
-		CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-		if(I.use_tool(src, user, 30 SECONDS * lockpick_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 30 SECONDS, volume = I.tool_volume))
 			user.visible_message(
 				span_notice("[user] raise \the [src]'s bolt manually."),
 				span_notice("You raise \the [src]'s bolt manually.")
@@ -1197,12 +1188,11 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	. = TRUE
 	if(!I.tool_use_check(user, 0))
 		return
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
 	if(panel_open) // panel should be open before we try to slice out any shielding.
 		switch(security_level)
 			if(AIRLOCK_SECURITY_METAL)
 				to_chat(user, span_notice("You begin cutting the panel's shielding..."))
-				if(!I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+				if(!I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 					return
 				visible_message(
 					span_notice("[user] cuts through \the [src]'s shielding."),
@@ -1213,7 +1203,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 				spawn_atom_to_turf(/obj/item/stack/sheet/metal, user.loc, 2)
 			if(AIRLOCK_SECURITY_PLASTEEL_O)
 				to_chat(user, span_notice("You begin cutting the outer layer of shielding..."))
-				if(!I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+				if(!I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 					return
 				visible_message(
 					span_notice("[user] cuts through \the [src]'s shielding."),
@@ -1223,7 +1213,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 				security_level = AIRLOCK_SECURITY_PLASTEEL_O_S
 			if(AIRLOCK_SECURITY_PLASTEEL_I)
 				to_chat(user, span_notice("You begin cutting the inner layer of shielding..."))
-				if(!I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+				if(!I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 					return
 				user.visible_message(
 					span_notice("[user] cuts through \the [src]'s shielding."),
@@ -1237,7 +1227,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 				span_notice("You begin [welded ? "unwelding":"welding"] the airlock..."), \
 				span_italics("You hear welding."))
 
-			if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(weld_checks), I, user)))
+			if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(weld_checks), I, user)))
 				if(!density && !welded)
 					return
 				welded = !welded
@@ -1248,7 +1238,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			user.visible_message(span_notice("[user] is welding the airlock."), \
 				span_notice("You begin repairing the airlock..."), \
 				span_italics("You hear welding."))
-			if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(weld_checks), I, user)))
+			if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(weld_checks), I, user)))
 				update_integrity(max_integrity)
 				stat &= ~BROKEN
 				user.visible_message(span_notice("[user.name] has repaired [src]."), \
@@ -1272,13 +1262,12 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	if(operating)
 		return
 
-	if(I.tool_behaviour == TOOL_CROWBAR && I.tool_use_check(user, 0) && panel_open && (emagged || (density && welded && !operating && !arePowerSystemsOn() && !locked)))
+	if(I.tool_behaviour == TOOL_CROWBAR && I.tool_use_check(user, 0) && panel_open && ((obj_flags & EMAGGED) || (density && welded && !operating && !arePowerSystemsOn() && !locked)))
 		user.visible_message(
 			"[user] removes the electronics from the airlock assembly.", \
 			span_notice("You start to remove electronics from the airlock assembly...")
 		)
-		CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-		if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 			deconstruct(TRUE, user)
 		return
 
@@ -1301,20 +1290,19 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	if(!density)//already open
 		return
 
-	CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
 	if(istype(I, /obj/item/twohanded/fireaxe)) //let's make this more specific //FUCK YOU
 		var/obj/item/twohanded/fireaxe/F = I
 		if(!F.wielded)
 			to_chat(user, span_warning("You need to be wielding the fire axe to do that!"))
 			return
 		playsound(src, 'sound/machines/airlock_alien_prying.ogg', 100, TRUE) //is it aliens or just the CE being a dick?
-		if(do_after(user, 5 SECONDS * lockpick_mod, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density)
+		if(do_after(user, 5 SECONDS, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density)
 			to_chat(user, span_warning("Despite your attempts, [src] refuses to open."))
 		return
 
 	if(ispowertool(I))
 		playsound(src, 'sound/machines/airlock_force_open.ogg', 100, TRUE) //scary
-		if(do_after(user, 4 SECONDS * lockpick_mod, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density) // faster because of ITS A MECH
+		if(do_after(user, 4 SECONDS, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density) // faster because of ITS A MECH
 			to_chat(user, span_warning("Despite your attempts, [src] refuses to open."))
 		return
 
@@ -1327,13 +1315,13 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 		return
 
 	playsound(src, 'sound/machines/airlock_alien_prying.ogg', 100, TRUE) //is it aliens or just the CE being a dick?
-	if(do_after(user, 5 SECONDS * lockpick_mod, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density)
+	if(do_after(user, 5 SECONDS, src, max_interact_count = 1, category = DA_CAT_TOOL) && !open(TRUE) && density)
 		to_chat(user, span_warning("Despite your attempts, [src] refuses to open."))
 
 /obj/machinery/door/airlock/open(forced = 0)
 	set waitfor = FALSE
 
-	if(operating || welded || locked || emagged)
+	if(operating || welded || locked || (obj_flags & EMAGGED))
 		return FALSE
 	if(!forced && (!arePowerSystemsOn() || wires.is_cut(WIRE_OPEN_DOOR)))
 		return FALSE
@@ -1369,7 +1357,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 /obj/machinery/door/airlock/close(forced = 0, override = FALSE)
 	set waitfor = FALSE
 
-	if((operating && !override) || welded || locked || emagged)
+	if((operating && !override) || welded || locked || (obj_flags & EMAGGED))
 		return FALSE
 	if(density)
 		return TRUE
@@ -1453,37 +1441,38 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	//Airlock is passable if it is open (!density), bot has access, and is not bolted shut or powered off)
 	return !density || (check_access_list(pass_info.access) && !locked && arePowerSystemsOn() && !pass_info.no_id)
 
-/obj/machinery/door/airlock/emag_act(mob/user)
-	if(!hackable)
-		if(user)
-			to_chat(user, span_notice("The electronic systems in this door are far too advanced for your primitive hacking peripherals."))
-		return
-	if(!operating && density && arePowerSystemsOn() && !emagged)
-		add_attack_logs(user, src, "emagged ([locked ? "bolted" : "not bolted"])")
-		operating = DOOR_MALF
-		update_icon(AIRLOCK_EMAG, TRUE)
-		sleep(6)
-		if(QDELETED(src))
-			return
-		operating = NONE
-		if(!open())
-			update_icon(AIRLOCK_CLOSED, TRUE)
-		emagged = TRUE
-		return TRUE
-
-/obj/machinery/door/airlock/cmag_act(mob/user)
-	set waitfor = FALSE
-	if(operating || HAS_TRAIT(src, TRAIT_CMAGGED) || !density || !arePowerSystemsOn() || emagged)
-		return
+/obj/machinery/door/airlock/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(operating || !density || !arePowerSystemsOn() || (obj_flags & EMAGGED))
+		return FALSE
 	operating = DOOR_MALF
 	update_icon(AIRLOCK_EMAG, TRUE)
-	sleep(6)
+	addtimer(CALLBACK(src, PROC_REF(after_emag_act)), 0.6 SECONDS)
+	return TRUE
+
+/obj/machinery/door/airlock/proc/after_emag_act()
 	if(QDELETED(src))
 		return
 	operating = NONE
-	update_icon(AIRLOCK_CLOSED, TRUE)
-	ADD_TRAIT(src, TRAIT_CMAGGED, CMAGGED)
+	if(!open())
+		update_icon(AIRLOCK_CLOSED, TRUE)
+	obj_flags |= EMAGGED
+	update_icon(override = TRUE)
+
+/obj/machinery/door/airlock/special_door_cmag(mob/user, obj/item/card/cmag/cmag_card)
+	if(operating || (obj_flags & CMAGGED) || !density || !arePowerSystemsOn() || (obj_flags & EMAGGED))
+		return FALSE
+	operating = DOOR_MALF
+	update_icon(AIRLOCK_EMAG, TRUE)
+	addtimer(CALLBACK(src, PROC_REF(after_cmag_act)), 0.6 SECONDS)
+	obj_flags |= CMAGGED
 	return TRUE
+
+/obj/machinery/door/airlock/after_cmag_act()
+	if(QDELETED(src))
+		return
+	operating = NONE
+	INVOKE_ASYNC(src, PROC_REF(open))
 
 /obj/machinery/door/airlock/emp_act(severity)
 	. = ..()
@@ -1538,7 +1527,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	update_icon()
 
 /obj/machinery/door/airlock/proc/prison_open()
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		return
 	if(arePowerSystemsOn())
 		unlock()
@@ -1604,7 +1593,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			airlock_electronics.id = id_tag
 		else
 			airlock_electronics.forceMove(loc)
-		if(emagged)
+		if(obj_flags & EMAGGED)
 			airlock_electronics.icon_state = "door_electronics_smoked"
 		airlock_electronics = null
 
@@ -1612,7 +1601,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 			if(!access_electronics)
 				build_access_electronics()
 			access_electronics.forceMove(loc)
-			if(emagged)
+			if(obj_flags & EMAGGED)
 				access_electronics.emag_act()
 			access_electronics = null
 
@@ -1703,8 +1692,7 @@ GLOBAL_LIST_EMPTY(airlock_emissive_underlays)
 	if(our_rcd.checkResource(RCD_COST_AIRLOCK * 2, user))
 		to_chat(user, "Деконструкция шлюза...")
 		playsound(get_turf(our_rcd), 'sound/machines/click.ogg', 50, TRUE)
-		CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-		if(do_after(user, 5 SECONDS * our_rcd.toolspeed * building_mod, src, category = DA_CAT_TOOL))
+		if(do_after(user, 5 SECONDS * our_rcd.toolspeed, src, category = DA_CAT_TOOL))
 			if(!our_rcd.useResource(RCD_COST_AIRLOCK * 2, user))
 				return RCD_ACT_FAILED
 			playsound(get_turf(our_rcd), our_rcd.usesound, 50, TRUE)

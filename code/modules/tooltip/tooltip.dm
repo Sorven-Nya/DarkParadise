@@ -32,7 +32,7 @@ Notes:
 
 /datum/tooltip
 	var/client/owner
-	var/control = "mainwindow.tooltip"
+	var/control = SKIN_MAINWINDOW_TOOLTIP
 	var/file = 'code/modules/tooltip/tooltip.html'
 	var/showing = 0
 	var/queueHide = 0
@@ -49,6 +49,7 @@ Notes:
 
 /datum/tooltip/Destroy(force)
 	last_target = null
+	owner = null
 	return ..()
 
 /datum/tooltip/proc/show(atom/movable/thing, params = null, title = null, content = null, theme = "default", special = "none")
@@ -108,9 +109,9 @@ Notes:
 /datum/tooltip/proc/do_hide()
 	winshow(owner, control, FALSE)
 
-/datum/tooltip/proc/on_target_qdel()
+/datum/tooltip/proc/on_target_qdel(atom/movable/target)
 	SIGNAL_HANDLER
-
+	UnregisterSignal(target, COMSIG_QDELETING)
 	INVOKE_ASYNC(src, PROC_REF(hide))
 	last_target = null
 
@@ -120,7 +121,7 @@ Notes:
 /proc/openToolTip(mob/user = null, atom/movable/tip_src = null, params = null, title = "", content = "", theme = "")
 	if(!istype(user) || !user.client?.tooltips)
 		return
-	var/ui_style = user.client?.prefs?.UI_style
+	var/ui_style = user.client?.prefs?.read_preference(/datum/preference/choiced/ui_style)
 	if(!theme && ui_style)
 		theme = lowertext(ui_style)
 	if(!theme)

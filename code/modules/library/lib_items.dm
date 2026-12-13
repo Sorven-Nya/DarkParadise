@@ -142,7 +142,7 @@
 		return
 
 	var/obj/item/book/choice = tgui_input_list(user, "Какую книгу вы хотели бы достать из книжного шкафа?", "Книжный шкаф", contents)
-	if(!choice || user.incapacitated() || !Adjacent(user))
+	if(!choice || user.incapacitated || !Adjacent(user))
 		return
 	add_fingerprint(user)
 	choice.forceMove_turf()
@@ -188,8 +188,6 @@
 /obj/structure/bookcase/manuals/medical/Initialize(mapload)
 	. = ..()
 	new /obj/item/book/manual/medical_cloning(src)
-	for(var/i = 0; i <= 3; i++)
-		new /obj/item/book/skill_manual/medical/random(src)
 	update_icon(UPDATE_ICON_STATE)
 
 /obj/structure/bookcase/manuals/engineering
@@ -204,8 +202,6 @@
 	new /obj/item/book/manual/engineering_guide(src)
 	new /obj/item/book/manual/engineering_singularity_safety(src)
 	new /obj/item/book/manual/robotics_cyborgs(src)
-	for(var/i in 0 to 3)
-		new /obj/item/book/skill_manual/engineering/random(src)
 	update_icon(UPDATE_ICON_STATE)
 
 /obj/structure/bookcase/manuals/research_and_development
@@ -215,18 +211,6 @@
 /obj/structure/bookcase/manuals/research_and_development/Initialize(mapload)
 	. = ..()
 	new /obj/item/book/manual/research_and_development(src)
-	for(var/i in 0 to 3)
-		new /obj/item/book/skill_manual/research/random(src)
-	update_icon(UPDATE_ICON_STATE)
-
-/obj/structure/bookcase/manuals/skills
-	manual_name = "Medical Manuals "
-	manual_name_ru = " с различными учебниками"
-
-/obj/structure/bookcase/manuals/skills/Initialize(mapload)
-	. = ..()
-	for(var/i = 0; i <= 5; i++)
-		new /obj/item/book/skill_manual/random(src)
 	update_icon(UPDATE_ICON_STATE)
 
 /*
@@ -246,8 +230,8 @@
 	force = 2
 	attack_verb = list("ударил", "огрел")
 	resistance_flags = FLAMMABLE
-	drop_sound = 'sound/items/handling/drop/book_drop.ogg'
-	pickup_sound =  'sound/items/handling/pickup/book_pickup.ogg'
+	drop_sound = 'sound/items/handling/book_drop.ogg'
+	pickup_sound =  'sound/items/handling/book_pickup.ogg'
 
 	/// Actual page content
 	var/dat

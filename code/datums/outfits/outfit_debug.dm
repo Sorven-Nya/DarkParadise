@@ -163,12 +163,12 @@
 
 /obj/item/clothing/glasses/hud/debug/proc/remove_xray(mob/user)
 	see_in_dark = initial(see_in_dark)
-	lighting_alpha = initial(lighting_alpha)
+	lighting_cutoff = initial(lighting_cutoff)
 	REMOVE_TRAIT(user, TRAIT_XRAY, "debug_glasses[UID()]")
 
 /obj/item/clothing/glasses/hud/debug/proc/add_xray(mob/user)
 	see_in_dark = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_FULLBRIGHT
 	ADD_TRAIT(user, TRAIT_XRAY, "debug_glasses[UID()]")
 
 /obj/item/debug
@@ -362,7 +362,7 @@
 	desc = "AVD-CNED! — непенящееся чистящее средство для помещений! Как чудесно."
 	volume = 50000
 	spray_maxrange_mod = 5
-	list_reagents = list("cleaner" = 50000)
+	list_reagents = list(/datum/reagent/space_cleaner = 50000)
 	delay = 0.1 SECONDS // it costs 1000 reagents to fire this cleaner... for 12 seconds.
 
 /obj/item/reagent_containers/spray/cleaner/advanced/debug/get_ru_names()
@@ -464,7 +464,7 @@
 // put cool admin-only shit here :)
 /obj/item/storage/box/debug/misc_debug/populate_contents()
 	new /obj/item/badminBook(src)
-	new /obj/item/reagent_containers/food/drinks/bottle/vodka/badminka(src)
+	new /obj/item/reagent_containers/cup/glass/bottle/vodka/badminka(src)
 	new /obj/item/crowbar/power(src) // >admin only lol
 	new /obj/item/clothing/gloves/fingerless/rapid/admin(src)
 	new /obj/item/clothing/under/acj(src)

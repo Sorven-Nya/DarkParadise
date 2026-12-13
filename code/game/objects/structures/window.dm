@@ -53,7 +53,6 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	var/glass_amount = 1
 	var/cancolor = FALSE
 	var/mutable_appearance/crack_overlay
-	var/list/debris = list()
 	var/real_explosion_block	//ignore this, just use explosion_block
 	var/breaksound = SFX_SHATTER
 	var/hitsound = 'sound/effects/glasshit.ogg'
@@ -89,27 +88,12 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	if(!color && cancolor)
 		color = color_windows(src)
 
-	// Precreate our own debris
-
-	var/shards = 1
 	if(fulltile)
 		obj_flags &= ~BLOCKS_CONSTRUCTION_DIR
-		shards++
 		setDir()
 
 	if(decon_speed == null && fulltile)
 		decon_speed = 2 SECONDS
-
-	var/rods = 0
-	if(reinf)
-		rods++
-		if(fulltile)
-			rods++
-
-	for(var/i in 1 to shards)
-		debris += new shardtype(src)
-	if(rods)
-		debris += new /obj/item/stack/rods(src, rods)
 
 	//windows only block while reinforced and fulltile, so we'll use the proc
 	real_explosion_block = explosion_block
@@ -159,8 +143,6 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 
 /obj/structure/window/narsie_act()
 	color = NARSIE_WINDOW_COLOUR
-	for(var/obj/item/shard/shard in debris)
-		shard.color = NARSIE_WINDOW_COLOUR
 
 /obj/structure/window/ratvar_act()
 	if(!fulltile)
@@ -309,8 +291,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 		return
 	if(decon_speed) // Only show this if it actually takes time
 		to_chat(user, span_notice("Вы начинаете [state == WINDOW_OUT_OF_FRAME ? "приподнимать окно для установки в раму" : "выводить окно из рамы"]..."))
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-	if(!I.use_tool(src, user, decon_speed * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
+	if(!I.use_tool(src, user, decon_speed, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
 		return
 	state = (state == WINDOW_OUT_OF_FRAME ? WINDOW_IN_FRAME : WINDOW_OUT_OF_FRAME)
 	to_chat(user, span_notice("Вы [state == WINDOW_IN_FRAME ? "устанавливаете окно в раму" : "извлекаете окно из рамы"]."))
@@ -321,12 +302,11 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	. = TRUE
 	if(!can_be_reached(user))
 		return
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
 	if(reinf)
 		if(state == WINDOW_SCREWED_TO_FRAME || state == WINDOW_IN_FRAME)
 			if(decon_speed)
 				to_chat(user, span_notice("Вы начинаете [state == WINDOW_SCREWED_TO_FRAME ? "откручивать окно от рамы" : "прикручивать окно к раме"]."))
-			if(!I.use_tool(src, user, decon_speed * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
+			if(!I.use_tool(src, user, decon_speed, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
 				return
 			state = (state == WINDOW_IN_FRAME ? WINDOW_SCREWED_TO_FRAME : WINDOW_IN_FRAME)
 			to_chat(user, span_notice("Вы [state == WINDOW_IN_FRAME ? "открутили окно от рамы" : "закрутили окно в раме"]."))
@@ -334,7 +314,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 		else if(state == WINDOW_OUT_OF_FRAME)
 			if(decon_speed)
 				to_chat(user, span_notice("Вы начинаете [anchored ? "откручивать раму от пола" : "прикручивать раму к полу"]..."))
-			if(!I.use_tool(src, user, decon_speed * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
+			if(!I.use_tool(src, user, decon_speed, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
 				return
 			set_anchored(!anchored)
 			recalculate_atmos_connectivity()
@@ -344,7 +324,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	else //if we're not reinforced, we don't need to check or update state
 		if(decon_speed)
 			to_chat(user, span_notice("Вы начинаете [anchored ? "откручивать окно от пола":"прикручивать окно к полу"]..."))
-		if(!I.use_tool(src, user, decon_speed * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_anchored), anchored)))
+		if(!I.use_tool(src, user, decon_speed, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_anchored), anchored)))
 			return
 		set_anchored(!anchored)
 		recalculate_atmos_connectivity()
@@ -361,8 +341,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 		return
 	if(decon_speed)
 		TOOL_ATTEMPT_DISMANTLE_MESSAGE
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
-	if(!I.use_tool(src, user, decon_speed * building_mod, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
+	if(!I.use_tool(src, user, decon_speed, volume = I.tool_volume, extra_checks = CALLBACK(src, PROC_REF(check_state_and_anchored), state, anchored)))
 		return
 	var/obj/item/stack/sheet/G = new glass_type(user.loc, glass_amount)
 	G.add_fingerprint(user)
@@ -381,9 +360,8 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 		return
 	if(!I.tool_use_check(user, 0))
 		return
-	CALCULATE_SKILL_MOD(user, BUILDING_SPEED_MOD, building_mod)
 	WELDER_ATTEMPT_REPAIR_MESSAGE
-	if(I.use_tool(src, user, 4 SECONDS * building_mod, volume = I.tool_volume))
+	if(I.use_tool(src, user, 4 SECONDS, volume = I.tool_volume))
 		update_integrity(max_integrity)
 		WELDER_REPAIR_SUCCESS_MESSAGE
 		update_icon(UPDATE_OVERLAYS)
@@ -435,12 +413,24 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	if(!disassembled)
 		playsound(src, breaksound, 70, TRUE)
 		if(!(obj_flags & NODECONSTRUCT))
-			for(var/i in debris)
-				var/obj/item/I = i
-				I.forceMove(loc)
-				transfer_fingerprints_to(I)
+			for(var/obj/item/shard/debris in spawn_debris(drop_location()))
+				debris.color = color
+				transfer_fingerprints_to(debris) // transfer fingerprints to shards only
 	qdel(src)
 	update_nearby_icons()
+
+/obj/structure/window/proc/spawn_debris(location)
+	var/list/dropped_debris = list()
+	if(shardtype)
+		dropped_debris += new shardtype(location)
+		if(fulltile)
+			dropped_debris += new shardtype(location)
+	if(reinf)
+		dropped_debris += new /obj/item/stack/rods(location)
+		if(fulltile)
+			dropped_debris += new /obj/item/stack/rods(location)
+
+	return dropped_debris
 
 /obj/structure/window/rcd_deconstruct_act(mob/user, obj/item/rcd/our_rcd)
 	. = ..()
@@ -512,6 +502,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	if(damage * 2 >= obj_integrity && shardtype && !mob_hurt)
 		shattered = TRUE
 		var/obj/item/item = new shardtype(loc)
+		item.color = color
 		item.embedded_ignore_throwspeed_threshold = TRUE
 		item.throw_impact(throwned_mob)
 		item.embedded_ignore_throwspeed_threshold = FALSE
@@ -676,9 +667,16 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	icon_state = "light-off"
 	desc = "Пульт дистанционного управления для поляризованных окон."
 	anchored = TRUE
+	light_range = 1.5
+	light_power = 0.5
+	light_color = LIGHT_COLOR_VIVID_GREEN
 	var/range = 7
 	var/id = 0
 	var/active = 0
+
+/obj/machinery/button/windowtint/Initialize(mapload)
+	. = ..()
+	update_icon()
 
 /obj/machinery/button/windowtint/get_ru_names()
 	return alist(
@@ -700,7 +698,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	use_power(5)
 
 	active = !active
-	update_icon(UPDATE_ICON_STATE)
+	update_icon()
 
 	for(var/obj/structure/window/reinforced/polarized/window in range(src,range))
 		if(window.id == id || !window.id)
@@ -732,9 +730,17 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 		return
 	if(active && !powered(power_channel))
 		toggle_tint()
+	update_icon()
 
 /obj/machinery/button/windowtint/update_icon_state()
 	icon_state = "light[active ? "-on" : "-off"]"
+	set_light_on(!(stat & (NOPOWER|BROKEN)))
+
+/obj/machinery/button/windowtint/update_overlays()
+	. = ..()
+	if(stat & (NOPOWER|BROKEN))
+		return
+	. += emissive_appearance(icon, "light-emissive[active ? "-on" : "-off"]", src)
 
 /obj/structure/window/plasmabasic
 	name = "plasma window"
@@ -811,7 +817,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	)
 
 /obj/structure/window/abductor/Initialize(mapload, direct)
-	..()
+	. = ..()
 	AddComponent(/datum/component/obj_regenerate)
 
 /obj/structure/window/full
@@ -1028,7 +1034,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	)
 
 /obj/structure/window/full/abductor/Initialize(mapload, direct)
-	..()
+	. = ..()
 	AddComponent(/datum/component/obj_regenerate)
 
 /obj/structure/window/full/shuttle
@@ -1143,6 +1149,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	armor = list(MELEE = 60, BULLET = 25, LASER = 0, ENERGY = 0, BOMB = 25, BIO = 100, FIRE = 80, ACID = 100)
 	explosion_block = 2 //fancy AND hard to destroy. the most useful combination.
 	glass_type = /obj/item/stack/sheet/brass
+	shardtype = /obj/item/stack/sheet/brass
 	reinf = FALSE
 	cancolor = FALSE
 	var/made_glow = FALSE
@@ -1167,6 +1174,7 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	armor = list(MELEE = 60, BULLET = 25, LASER = 0, ENERGY = 0, BOMB = 25, BIO = 100, FIRE = 80, ACID = 100)
 	explosion_block = 2 //fancy AND hard to destroy. the most useful combination.
 	glass_type = /obj/item/stack/sheet/brass_fake
+	shardtype = /obj/item/stack/sheet/brass_fake
 	reinf = FALSE
 	cancolor = FALSE
 	var/made_glow = FALSE
@@ -1185,23 +1193,13 @@ GLOBAL_LIST_INIT(wcCommon, pick(list("#379963", "#0d8395", "#58b5c3", "#49e46e",
 	. = ..()
 	if(fulltile)
 		made_glow = TRUE
-	QDEL_LIST(debris)
-	if(fulltile)
 		new /obj/effect/temp_visual/ratvar/window(get_turf(src))
-		debris += new/obj/item/stack/sheet/brass(src, 2)
-	else
-		debris += new/obj/item/stack/sheet/brass(src, 1)
 
 /obj/structure/window/reinforced/clockworkfake/Initialize(mapload, direct)
 	. = ..()
 	if(fulltile)
 		made_glow = TRUE
-	QDEL_LIST(debris)
-	if(fulltile)
 		new /obj/effect/temp_visual/ratvar/window(get_turf(src))
-		debris += new/obj/item/stack/sheet/brass_fake(src, 2)
-	else
-		debris += new/obj/item/stack/sheet/brass_fake(src, 1)
 
 /obj/structure/window/reinforced/clockwork/setDir(newdir)
 	if(!made_glow)

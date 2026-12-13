@@ -213,28 +213,10 @@ GLOBAL_LIST_EMPTY(multiverse)
 			user.faction = list("[user.real_name]")
 			to_chat(user, "You bind the sword to yourself. You can now use it to summon help.")
 			if(!usr.mind.special_role)
-				var/list/messages = list()
-				if(prob(probability_evil))
-					messages.Add(span_warning("<b>With your new found power you could easily conquer the station!</b>"))
-					var/datum/objective/hijackclone/hijack_objective = new /datum/objective/hijackclone
-					hijack_objective.explanation_text = "Ensure only [usr.real_name] and [usr.p_their()] copies are on the shuttle!"
-					hijack_objective.owner = usr.mind
-					usr.mind.objectives += hijack_objective
-					messages.Add(user.mind.prepare_announce_objectives(FALSE))
-					SSticker.mode.traitors += usr.mind
-					usr.mind.special_role = "[usr.real_name] Prime"
-					evil = TRUE
-				else
-					messages.Add(span_warning("<b>With your new found power you could easily defend the station!</b>"))
-					var/datum/objective/survive/new_objective = new /datum/objective/survive
-					new_objective.explanation_text = "Survive, and help defend the innocent from the mobs of multiverse clones."
-					new_objective.owner = usr.mind
-					usr.mind.objectives += new_objective
-					messages.Add(user.mind.prepare_announce_objectives(FALSE))
-					SSticker.mode.traitors += usr.mind
-					usr.mind.special_role = "[usr.real_name] Prime"
-					evil = FALSE
-				to_chat(user, custom_boxed_message("red_box center", messages.Join("<br>")))
+				evil = prob(probability_evil)
+				var/datum/antagonist/multiverse/prime/prime = new
+				prime.evil = evil
+				usr.mind.add_antag_datum(prime)
 		else
 			cooldown = world.time + cooldown_between_uses
 			for(var/obj/item/multisword/M in GLOB.multiverse)
@@ -260,9 +242,9 @@ GLOBAL_LIST_EMPTY(multiverse)
 /obj/item/multisword/proc/spawn_copy(client/C, turf/T, mob/user)
 	var/mob/living/carbon/human/M = new/mob/living/carbon/human(T)
 	if(duplicate_self)
-		user.client.prefs.copy_to(M)
+		user.client.prefs.apply_prefs_to(M)
 	else
-		C.prefs.copy_to(M)
+		C.prefs.apply_prefs_to(M)
 	M.possess_by_player(C.key)
 	M.mind.name = user.real_name
 	to_chat(M, "<b>You are an alternate version of [user.real_name] from another universe! Help [user.p_them()] accomplish [user.p_their()] goals at all costs.</b>")
@@ -285,24 +267,11 @@ GLOBAL_LIST_EMPTY(multiverse)
 
 	equip_copy(M)
 
-	if(evil)
-		var/datum/objective/hijackclone/hijack_objective = new /datum/objective/hijackclone
-		hijack_objective.explanation_text = "Ensure only [usr.real_name] and [usr.p_their()] copies are on the shuttle!"
-		hijack_objective.owner = usr.mind
-		usr.mind.objectives += hijack_objective
-		var/list/messages = list(M.mind.prepare_announce_objectives(FALSE))
-		to_chat(M, custom_boxed_message("red_box center", messages.Join("<br>")))
-		M.mind.special_role = SPECIAL_ROLE_MULTIVERSE
-		add_game_logs("[M.key] was made a multiverse traveller with the objective to help [usr.real_name] hijack.", M)
-	else
-		var/datum/objective/protect/new_objective = new /datum/objective/protect
-		new_objective.explanation_text = "Protect [usr.real_name], your copy, and help [usr.p_them()] defend the innocent from the mobs of multiverse clones."
-		new_objective.owner = M.mind
-		M.mind.objectives += new_objective
-		var/list/messages = list(M.mind.prepare_announce_objectives(FALSE))
-		to_chat(M, custom_boxed_message("red_box center", messages.Join("<br>")))
-		M.mind.special_role = SPECIAL_ROLE_MULTIVERSE
-		add_game_logs("[M.key] was made a multiverse traveller with the objective to help [usr.real_name] protect the station.", M)
+	var/datum/antagonist/multiverse/traveller = new
+	traveller.evil = evil
+	traveller.summoner = usr.mind
+	M.mind.add_antag_datum(traveller)
+	add_game_logs("[M.key] was made a multiverse traveller with the objective to help [usr.real_name] [evil ? "hijack" : "protect the station"].", M)
 
 /obj/item/multisword/proc/equip_copy(mob/living/carbon/human/M)
 
@@ -585,6 +554,10 @@ GLOBAL_LIST_EMPTY(multiverse)
 		to_chat(user, span_warning("There is no soul connected to this body..."))
 		return .
 
+	if(HAS_TRAIT(target, TRAIT_NECROMANT_CURSED))
+		to_chat(user, span_warning("Этот труп уже находится под влиянием другого артефакта!"))
+		return .
+
 	check_spooky()//clean out/refresh the list
 
 	if(length(spooky_scaries) >= 3 && !unlimited)
@@ -601,9 +574,10 @@ GLOBAL_LIST_EMPTY(multiverse)
 		target.grab_ghost() // yoinks the ghost if its not in the body
 		target.revive()
 		equip_skeleton(target)
+	var/greet_text = span_userdanger("Вы были воскрешены <b>[user.real_name]</b>!\nТеперь [DECLENT_RU_CAP(user, NOMINATIVE)] ваш хозяин — помогайте [GEND_ON_IN_HIM(user)], даже если это будет стоить вам вашей новой жизни!")
+	if(!target.mind.has_antag_datum(/datum/antagonist/mindslave/necromancy))
+		target.mind.add_antag_datum(new /datum/antagonist/mindslave/necromancy(user.mind, greet_text))
 	spooky_scaries |= target
-	to_chat(target, "[span_userdanger("You have been revived by ")]<b>[user.real_name]!</b>")
-	to_chat(target, span_userdanger("[user.p_theyre(TRUE)] your master now, assist them even if it costs you your new life!"))
 	desc = "A shard capable of resurrecting humans as skeleton thralls[unlimited ? "." : ", [length(spooky_scaries)]/3 active thralls."]"
 
 /obj/item/necromantic_stone/proc/check_spooky()
@@ -701,7 +675,7 @@ GLOBAL_LIST_EMPTY(multiverse)
 	heresy = 1
 	unlimited = 1
 
-/////////////////////////////////////////Voodoo///////////////////
+/////////////////////////////////////////Plague Talisman///////////////////
 
 /obj/item/voodoo
 	name = "wicker doll"
@@ -785,7 +759,7 @@ GLOBAL_LIST_EMPTY(multiverse)
 		switch(user.zone_selected)
 			if(BODY_ZONE_PRECISE_MOUTH)
 				var/wgw = tgui_input_text(user, "What would you like the victim to say", "Voodoo", null)
-				target.say(wgw, ignore_emotes = TRUE)
+				target.say(wgw, forced = "voodoo")
 				add_attack_logs(user, target, "force say ([wgw]) with a voodoo doll.")
 				add_say_logs(target, wgw, src)
 			if(BODY_ZONE_PRECISE_EYES)
@@ -850,6 +824,114 @@ GLOBAL_LIST_EMPTY(multiverse)
 		target.IgniteMob()
 		GiveHint(target, 1)
 	return ..()
+
+//////////////////////// Plague Talisman //////////////////////////////
+
+/obj/item/plague_talisman
+	name = "Plague Talisman"
+	desc = "Мерзкая руна, способная поднимать мёртвых как несущих чуму существ разрушения. Края имеют острые крючки."
+	icon = 'icons/obj/wizard.dmi'
+	icon_state = "plague_talisman"
+	origin_tech = "bluespace=4;materials=4"
+	w_class = WEIGHT_CLASS_TINY
+	var/chosen_plague
+
+/obj/item/plague_talisman/get_ru_names()
+	return alist(
+		NOMINATIVE = "чумной талисман",
+		GENITIVE = "чумного талисмана",
+		DATIVE = "чумному талисману",
+		ACCUSATIVE = "чумной талисман",
+		INSTRUMENTAL = "чумным талисманом",
+		PREPOSITIONAL = "чумном талисмане",
+	)
+
+
+// Checks if they're a valid target before trying to raise.
+/obj/item/plague_talisman/attack(mob/living/carbon/human/target, mob/living/carbon/user, list/modifiers, def_zone, skip_attack_anim)
+	if(!istype(target) || !istype(user))
+		return ..()
+
+	if(target.stat != DEAD)
+		to_chat(user, span_warning("Этот артефакт может влиять только на мёртвых!"))
+		return ATTACK_CHAIN_BLOCKED
+
+	if(ismachineperson(target))
+		to_chat(user, span_warning("Этот труп невосприимчив к данной форме чумной магии."))
+		return ATTACK_CHAIN_BLOCKED
+
+	if((!target.mind || !target.client) && !target.grab_ghost())
+		to_chat(user, span_warning("С этим телом не связана душа..."))
+		return ATTACK_CHAIN_BLOCKED
+
+	if(target.mind.has_antag_datum(/datum/antagonist/mindslave/necromancy))
+		to_chat(user, span_warning("Этот труп уже находится под влиянием артефакта! Дайте время."))
+		return ATTACK_CHAIN_BLOCKED
+
+	raise_victim(target, user)
+	return ATTACK_CHAIN_PROCEED_SUCCESS
+
+// Raises the victim into a special zombies and binds them to wiz.
+/obj/item/plague_talisman/proc/raise_victim(mob/living/carbon/human/victim, mob/living/carbon/human/necromancer)
+
+	var/datum/disease/chosen_plague = pick_disease() // What disease to give them.
+
+	victim.grab_ghost() // To attempt to hold their ghost still while we do our thing.
+	victim.visible_message(span_danger("[DECLENT_RU_CAP(necromancer, NOMINATIVE)] помещает мерзкую руну на безжизненный лоб [victim.declent_ru(GENITIVE)]. Руна прилипает к плоти, и тело [victim.declent_ru(GENITIVE)] гниёт и разлагается с неестественной скоростью, прежде чем восстать в виде чудовищного неживого создания!"))
+
+	var/static/list/plague_traits = list(TRAIT_NON_INFECTIOUS_ZOMBIE, TRAIT_PLAGUE_ZOMBIE, TRAIT_ATTACK_ON_THROW_IMPACT)
+	for(var/trait in plague_traits)
+		ADD_TRAIT(victim, trait, ZOMBIE_TRAIT)
+
+	var/datum/disease/virus/zombie/wizard/plague_virus = new (chosen_plague, TRUE)
+	plague_virus.Contract(victim)
+	for(var/datum/disease/V in victim.diseases)
+		if(istype(V, /datum/disease/virus/zombie))
+			V.stage = 8 // Immediate zombie!
+		else
+			V.cure() // Let's remove any other annoying viruses
+
+	// Wiz and minions shouldnt be able to contract their own diseases.
+	ADD_TRAIT(necromancer, TRAIT_VIRUSIMMUNE, MAGIC_TRAIT)
+	ADD_TRAIT(victim, TRAIT_VIRUSIMMUNE, MAGIC_TRAIT)
+	necromancer.grant_language(/datum/language/zombie, source = LANGUAGE_MIND)
+
+	playsound(victim, 'sound/magic/mutate.ogg', 50)
+	addtimer(CALLBACK(src, PROC_REF(finish_convert), victim, necromancer, chosen_plague), 5 SECONDS)
+
+/obj/item/plague_talisman/proc/finish_convert(mob/living/carbon/human/victim, mob/living/carbon/human/necromancer, datum/disease/chosen_plague)
+	var/greet_text = span_userdanger("Вы были подняты в нежить <b>[necromancer.real_name]</b>!<br> \
+		Теперь [DECLENT_RU_CAP(necromancer, NOMINATIVE)] ваш хозяин — помогайте [GEND_ON_IN_HIM(necromancer)], даже если это будет стоить вам вашей новой жизни!<br> \
+		Вам дарована следующая чума: <br> \
+		[chosen_plague.name]!")
+
+	victim.mind.add_antag_datum(new /datum/antagonist/mindslave/necromancy(necromancer.mind, greet_text, chosen_plague))
+
+	// Cant very well have your new minions dead for so long. Make em stronk!
+	victim.maxHealth = 200
+	victim.health = 200
+	victim.rejuvenate()
+	qdel(src) // talismans are single use
+
+//choose what disease this zombie will get
+/obj/item/plague_talisman/proc/pick_disease()
+	var/picked_disease
+	var/static/list/possible_diseases = list(
+		/datum/disease/virus/beesease/wizard_variant,
+		/datum/disease/virus/fluspanish/wizard_variant,
+		/datum/disease/virus/kingstons_advanced/wizard_variant,
+		/datum/disease/virus/dna_retrovirus/wizard_variant,
+		/datum/disease/virus/tuberculosis/wizard_variant,
+		/datum/disease/virus/anxiety/wizard_variant,
+		/datum/disease/virus/wizarditis/wizard_variant,
+		/datum/disease/berserker,
+		/datum/disease/appendicitis,
+		/datum/disease/virus/grut_gut,
+		/datum/disease/virus/wand_rot,
+		/datum/disease/virus/mystic_malaise,
+	)
+	picked_disease = pick(possible_diseases)
+	return picked_disease
 
 /obj/item/organ/internal/heart/cursed/wizard
 	pump_delay = 60

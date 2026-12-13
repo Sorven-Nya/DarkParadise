@@ -74,7 +74,7 @@
 /obj/item/bodyanalyzer/attack(mob/living/target, mob/living/user, params, def_zone, skip_attack_anim = FALSE)
 	. = ATTACK_CHAIN_PROCEED
 
-	if(user.incapacitated() || !user.Adjacent(target))
+	if(user.incapacitated || !user.Adjacent(target))
 		return .
 
 	if(!ready)
@@ -92,7 +92,7 @@
 /obj/item/bodyanalyzer/borg/attack(mob/living/target, mob/living/silicon/robot/user, params, def_zone, skip_attack_anim = FALSE)
 	. = ATTACK_CHAIN_PROCEED
 
-	if(user.incapacitated() || !user.Adjacent(target))
+	if(user.incapacitated || !user.Adjacent(target))
 		return .
 
 	if(!ready)
@@ -182,6 +182,11 @@
 	extra_font = (target.getBrainLoss() < 1 ?"<font color='blue'>" : "<font color='red'>")
 	dat += "[extra_font]\tApprox. Brain Damage %: [target.getBrainLoss()]<br>"
 
+	var/obj/item/organ/internal/brain/sponge = target.get_int_organ(/obj/item/organ/internal/brain)
+	var/trauma_scan = sponge?.get_trauma_scan_data()
+	if(trauma_scan)
+		dat += "<font color='red'>\t[trauma_scan]</font><br>"
+
 	dat += "Paralysis Summary %: [target.AmountParalyzed()] ([round(target.AmountParalyzed() / 10)] seconds left!)<br>"
 	dat += "Body Temperature: [target.bodytemperature-T0C] &deg;C ([target.bodytemperature*1.8-459.67] &deg;F)<br>"
 
@@ -190,24 +195,23 @@
 	if(target.borer?.controlling)
 		dat += "Large growth detected in frontal lobe, possibly cancerous. Surgical removal is recommended.<br>"
 
-	var/blood_percent =  round((target.blood_volume / BLOOD_VOLUME_NORMAL))
-	blood_percent *= 100
+	var/blood_percent =  round(target.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL * 100)
 
-	extra_font = (target.blood_volume > 448 ? "<font color='blue'>" : "<font color='red'>")
+	extra_font = (target.get_blood_volume(apply_modifiers = TRUE) > BLOOD_VOLUME_PALE ? "<font color='blue'>" : "<font color='red'>")
 	dat += "[extra_font]\tBlood Level %: [blood_percent] ([target.blood_volume] units)</font><br>"
 
 	if(target.reagents)
-		dat += "Epinephrine units: [target.reagents.get_reagent_amount("Epinephrine")] units<br>"
-		dat += "Ether: [target.reagents.get_reagent_amount("ether")] units<br>"
+		dat += "Epinephrine units: [target.reagents.get_reagent_amount(/datum/reagent/medicine/epinephrine)] units<br>"
+		dat += "Ether: [target.reagents.get_reagent_amount(/datum/reagent/medicine/ether)] units<br>"
 
-		extra_font = (target.reagents.get_reagent_amount("silver_sulfadiazine") < 30 ? "<font color='black'>" : "<font color='red'>")
-		dat += "[extra_font]\tSilver Sulfadiazine: [target.reagents.get_reagent_amount("silver_sulfadiazine")]</font><br>"
+		extra_font = (target.reagents.get_reagent_amount(/datum/reagent/medicine/silver_sulfadiazine) < 30 ? "<font color='black'>" : "<font color='red'>")
+		dat += "[extra_font]\tSilver Sulfadiazine: [target.reagents.get_reagent_amount(/datum/reagent/medicine/silver_sulfadiazine)]</font><br>"
 
-		extra_font = (target.reagents.get_reagent_amount("styptic_powder") < 30 ? "<font color='black'>" : "<font color='red'>")
-		dat += "[extra_font]\tStyptic Powder: [target.reagents.get_reagent_amount("styptic_powder")] units<br>"
+		extra_font = (target.reagents.get_reagent_amount(/datum/reagent/medicine/styptic_powder) < 30 ? "<font color='black'>" : "<font color='red'>")
+		dat += "[extra_font]\tStyptic Powder: [target.reagents.get_reagent_amount(/datum/reagent/medicine/styptic_powder)] units<br>"
 
-		extra_font = (target.reagents.get_reagent_amount("salbutamol") < 30 ? "<font color='black'>" : "<font color='red'>")
-		dat += "[extra_font]\tSalbutamol: [target.reagents.get_reagent_amount("salbutamol")] units<br>"
+		extra_font = (target.reagents.get_reagent_amount(/datum/reagent/medicine/salbutamol) < 30 ? "<font color='black'>" : "<font color='red'>")
+		dat += "[extra_font]\tSalbutamol: [target.reagents.get_reagent_amount(/datum/reagent/medicine/salbutamol)] units<br>"
 
 	dat += "<hr><table border='1'>"
 	dat += "<tr>"

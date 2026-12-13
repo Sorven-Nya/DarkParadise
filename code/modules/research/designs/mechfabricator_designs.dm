@@ -1286,6 +1286,15 @@
 	construction_time = 12 SECONDS
 	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)
 
+/datum/design/borg_upgrade_abductor_jani
+	id = "borg_upgade_abductor_jani"
+	build_type = MECHFAB
+	build_path = /obj/item/borg/upgrade/abductor_jani
+	req_tech = list(RESEARCH_TREE_BIOTECH = 7, RESEARCH_TREE_MATERIALS = 7, RESEARCH_TREE_ALIEN = 3)
+	materials = list(MAT_METAL = 10000, MAT_SILVER = 7500, MAT_PLASMA = 2500, MAT_TITANIUM = 7500, MAT_DIAMOND = 5000) //Base abductor jani tools *5
+	construction_time = 12 SECONDS
+	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)
+
 /datum/design/borg_upgrade_hypospray
 	id = "borg_upgrade_hypospray"
 	build_type = MECHFAB
@@ -1417,7 +1426,7 @@
 	id = "borg_upgrade_mounted_seat"
 	build_type = MECHFAB
 	build_path = /obj/item/borg/upgrade/mounted_seat
-	req_tech = list(RESEARCH_TREE_ENGINEERING = 7, RESEARCH_TREE_MATERIALS = 6, RESEARCH_TREE_MAGNETS = 6)
+	req_tech = list(RESEARCH_TREE_ENGINEERING = 6, RESEARCH_TREE_MATERIALS = 6, RESEARCH_TREE_MAGNETS = 5)
 	materials = list(MAT_METAL = 80000)
 	construction_time = 12 SECONDS
 	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)

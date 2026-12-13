@@ -140,7 +140,7 @@
 	if(!user.can_perform_action(src))
 		return
 
-	var/input = tgui_input_text(user, title = "Дека-кодовый замок", message = "Введите [code_length] цифр[DECL_SEC_MIN(code_length)]. Все цифры должны быть уникальными.", max_length = code_length)
+	var/input = tgui_input_text(user, title = "Дека-кодовый замок", message = "Введите [code_length] цифр[DECL_U_Y_0(code_length)]. Все цифры должны быть уникальными.", max_length = code_length)
 
 	if(input == code)
 		if(!spawned_loot)
@@ -246,20 +246,11 @@
 
 	return list("attempt" = guess, "bulls" = bulls, "cows" = cows)
 
-/obj/structure/closet/crate/secure/loot/attackby(obj/item/item, mob/user, params)
-	if(istype(item, /obj/item/card/emag))
-		if(locked)
-			emag_act(user)
-			return ATTACK_CHAIN_BLOCKED_ALL
-		add_fingerprint(user)
-		return ATTACK_CHAIN_PROCEED_NO_AFTERATTACK
-	return ..()
-
-/obj/structure/closet/crate/secure/loot/emag_act(mob/user)
+/obj/structure/closet/crate/secure/loot/emag_act(mob/user, obj/item/card/emag/emag_card)
 	. = ..()
 
-	if(!locked)
-		return
+	if(!locked && (obj_flags & EMAGGED))
+		return FALSE
 
 	add_attack_logs(user, src, "emag-bombed")
 	boom(user) // No feedback since it just explodes, thats its own feedback

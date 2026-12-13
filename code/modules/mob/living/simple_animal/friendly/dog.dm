@@ -44,10 +44,7 @@
 	collar_type = "dog"
 	ai_controller = /datum/ai_controller/dog
 
-/mob/living/simple_animal/pet/dog/verb/chasetail()
-	set name = "Гоняться за хвостом"
-	set desc = "d'awwww."
-	set category = VERB_CATEGORY_DOG
+GAME_VERB_DESC(/mob/living/simple_animal/pet/dog, chasetail, "Гоняться за хвостом", "d'awwww.", VERB_CATEGORY_ANIMAL)
 
 	visible_message("[src] [pick("dances around", "chases [p_their()] tail")].", "[pick("You dance around", "You chase your tail")].")
 	spin(20, 1)
@@ -697,11 +694,14 @@
 		minbodytemp = 0, \
 	)
 
-/mob/living/simple_animal/pet/dog/corgi/borgi/emag_act(mob/user)
-	if(!emagged)
-		emagged = 1
-		visible_message(span_warning("[user] swipes a card through [src]."), span_notice("You overload [src]s internal reactor."))
-		addtimer(CALLBACK(src, PROC_REF(explode)), 1000)
+/mob/living/simple_animal/pet/dog/corgi/borgi/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(emagged)
+		return FALSE
+	emagged = TRUE
+	visible_message(span_warning("[user] swipes a card through [src]."), span_notice("You overload [src]s internal reactor."))
+	addtimer(CALLBACK(src, PROC_REF(explode)), 100 SECONDS)
+	return TRUE
 
 /mob/living/simple_animal/pet/dog/corgi/borgi/proc/explode()
 	visible_message(span_warning("[src] makes an odd whining noise."))

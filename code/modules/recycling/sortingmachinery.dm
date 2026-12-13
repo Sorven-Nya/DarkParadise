@@ -42,9 +42,14 @@
 		. += span_notice("The package will be addressed to the [GLOB.TAGGERLOCATIONS[sortTag]] on [station_name()].")
 	if(cc_tag)
 		. += span_notice("The package will be addressed to the [cc_tag] on Centomm.")
+	if(HAS_TRAIT(src, TRAIT_HAS_BARCODE))
+		. += span_notice("На посылке наклеен штрихкод: часть выручки с её продажи уйдёт владельцу счёта.")
 
 /obj/structure/bigDelivery/attack_hand(mob/user)
 	var/turf/our_turf = get_turf(src)
+	if(HAS_TRAIT(src, TRAIT_HAS_BARCODE))
+		for(var/atom/movable/thing as anything in get_all_contents() - src)
+			SEND_SIGNAL(thing, COMSIG_ITEM_UNWRAPPED)
 	playsound(our_turf, 'sound/items/poster_ripped.ogg', 50, TRUE)
 	if(wrapped)
 		wrapped.forceMove(our_turf)
@@ -170,6 +175,9 @@
 		thing.emp_act(severity)
 
 /obj/item/smallDelivery/attack_self(mob/user)
+	if(HAS_TRAIT(src, TRAIT_HAS_BARCODE))
+		for(var/atom/movable/thing as anything in get_all_contents() - src)
+			SEND_SIGNAL(thing, COMSIG_ITEM_UNWRAPPED)
 	if(wrapped) //sometimes items can disappear. For example, bombs. --rastaf0
 		wrapped.forceMove(drop_location())
 		user.put_in_hands(wrapped)
@@ -356,6 +364,9 @@
 	w_class = WEIGHT_CLASS_TINY
 	flags = CONDUCT
 	slot_flags = ITEM_SLOT_BELT
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	//The whole system for the sorttype var is determined based on the order of this list,
 	//disposals must always be 1, since anything that's untagged will automatically go to disposals, or sorttype = 1 --Superxpdude
 	var/currTag = 1

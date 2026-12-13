@@ -1,24 +1,27 @@
 // This file contains all of the "static" define strings that tie to a trait.
 // Remember to update _globalvars/traits.dm if you're adding/removing/renaming traits.
 
-// atom traits
+// MARK: atom traits
 /// Trait used to prevent an atom from component radiation emission (see radioactivity.dm)
 #define TRAIT_BLOCK_RADIATION "block_radiation"
 /// Is this atom being actively shocked? Used to prevent repeated shocks.
 #define TRAIT_BEING_SHOCKED "being_shocked" // Used together with WAS_SHOCKED instead of flag SHOCKED_2 from the Official Paradise.
 /// Trait that determines, if object under floor.
 #define TRAIT_UNDERFLOOR "underfloor"
+#define TRAIT_LOGISTICS_COMPATIBLE "logistics_compatible"
+#define TRAIT_STICKERED "stickered"
 
 /// Weather immunities, also protect mobs inside them.
 #define TRAIT_LAVA_IMMUNE "lava_immune" //Used by lava turfs and The Floor Is Lava.
 #define TRAIT_ASHSTORM_IMMUNE "ashstorm_immune"
+#define TRAIT_ACID_RAIN_PROTECTED "acid_rain_protected"
 #define TRAIT_SNOWSTORM_IMMUNE "snowstorm_immune"
 #define TRAIT_RADSTORM_IMMUNE "radstorm_immune"
 #define TRAIT_SOLARFLARE_IMMUNE "solarflare_immune"
 #define TRAIT_BLOBSTORM_IMMUNE "blobstorm_immune"
 #define TRAIT_WEATHER_IMMUNE "weather_immune" //Immune to ALL weather effects.
 
-// atom/movable traits
+// MARK: atom/movable traits
 /// Buckling yourself to objects with this trait won't immobilize you
 #define TRAIT_NO_IMMOBILIZE "no_immobilize"
 ///Chasms will be safe to cross if there is something with this trait on it
@@ -32,7 +35,7 @@
 
 #define TRAIT_SILENT_FOOTSTEPS "silent_footsteps"
 
-// turf traits
+// MARK: turf traits
 /// Prevent mobs on the turf from being affected by anything below that turf, such as a pulse demon going under it. Added by a /obj/structure with creates_cover set to TRUE
 #define TRAIT_TURF_COVERED "turf_covered"
 ///Turf slowdown will be ignored when this trait is added to a turf.
@@ -46,7 +49,8 @@
 ///Lava will be safe to cross while it has this trait.
 #define TRAIT_LAVA_STOPPED "lava_stopped"
 
-// mob traits
+// MARK: mob traits
+#define TRAIT_UDDER_FULL "udder_full"
 #define TRAIT_GODMODE "godmode"
 #define TRAIT_PACIFISM "pacifism"
 #define TRAIT_NO_DEATH "nodeath"
@@ -58,7 +62,12 @@
 #define TRAIT_MUTE "mute"
 #define TRAIT_DEAF "deaf"
 #define TRAIT_SECDEATH "secdeath"
+/// Immune to hallucinations entirely.
+#define TRAIT_HALLUCINATION_IMMUNE "hallucination_immune"
+/// Immune to madness-based hallucinations (used by hallucination_pulse / visible_hallucination_pulse).
+#define TRAIT_MADNESS_IMMUNE "madness_immune"
 #define TRAIT_AI_UNTRACKABLE "AI_untrackable"
+#define TRAIT_NINJA_INVISIBILITY "ninja_invisibility"
 /// Does nothing on its own, applied via status effect.
 #define TRAIT_STASIS "in_stasis"
 /// Makes the owner appear as dead to most forms of medical examination
@@ -75,6 +84,7 @@
 #define TRAIT_WET_IMMUNITY "wet_immunity"
 /// This just means that the carbon will always have functional liverless metabolism
 #define TRAIT_LIVERLESS_METABOLISM "liverless_metabolism"
+
 
 /// Makes the user handcuff others faster
 #define TRAIT_FAST_CUFFING "fast_cuffing"
@@ -101,6 +111,7 @@
 
 /// Not a genetic obesity but just a mob who overate
 #define	TRAIT_FAT "trait_fat"
+#define TRAIT_FEELING_AROUND "feeling_around"
 #define TRAIT_HUSK "husk"
 #define TRAIT_SKELETON "skeleton"
 #define TRAIT_NO_CLONE "no_clone"
@@ -110,14 +121,18 @@
 #define TRAIT_CHASM_DESTROYED "chasm_destroyed"
 /// Objects with this trait can cross chasm safe/
 #define TRAIT_CHASM_IGNORED "chasm_ignored"
+/// We can walk up or around cliffs, or at least we don't fall off of it
+#define TRAIT_CLIFF_WALKER "cliff_walker"
 /// This mob has red glowing eyes with special text upon examination
 #define TRAIT_RED_EYES "red_eyes"
+#define TRAIT_DREAMT_EYES "dreamt_eyes"
 /// This mob's hands will glow amber with special text upon examination
 #define TRAIT_CLOCK_HANDS "clock_hands"
 
 /// "Magic" trait that blocks the mob from moving or interacting with anything. Used for transient stuff like mob transformations or incorporality in special cases.
 /// Will block movement, `Life()` (!!!), and other stuff based on the mob.
 #define TRAIT_NO_TRANSFORM "block_transformations"
+
 /// This mob heals from ash tendril
 #define TRAIT_HEALS_FROM_ASH_TENDRIL "heals_from_ash_tendril"
 /// This mob heals from carp rifts.
@@ -132,6 +147,8 @@
 #define TRAIT_HEALS_FROM_BINGLE_HOLES "heals_from_bingle_holes"
 #define TRAIT_CULT_VEIL_SIGHT "cult_veil_sight"
 #define TRAIT_CULT_CONCEALED "cult_concealed"
+/// This mob heals from swarmer cores.
+#define TRAIT_HEALS_FROM_SWARMER_CORES "heals_from_swarmer_cores"
 
 #define TRAIT_LASEREYES "laser_eyes"	//traits that should be properly converted to genetic mutations one day
 /// Forces the user to stay unconscious.
@@ -150,6 +167,8 @@
 #define TRAIT_UI_BLOCKED "uiblocked"
 /// Inability to pull things. Turned into a trait from [MOBILITY_PULL] to be able to track sources.
 #define TRAIT_PULL_BLOCKED "pullblocked"
+/// This mob is currently looking through a scope, such as binoculars. Prevents other scopes from taking over the view.
+#define TRAIT_USER_SCOPED "user_scoped"
 /// Abstract condition that prevents movement if being pulled and might be resisted against. Handcuffs and straight jackets, basically.
 #define TRAIT_RESTRAINED "restrained"
 
@@ -217,8 +236,7 @@
 /// We have some form of forced gravity acting on us
 #define TRAIT_FORCED_GRAVITY "forced_gravity"
 
-//***** ITEM TRAITS *****//
-#define TRAIT_CMAGGED "cmagged"
+// MARK: item traits
 /// Trait to toggle Inugami Gloves built-in defibrillator mode
 #define TRAIT_DEFIB_BLOCKED "defib_blocked"
 /// The items needs two hands to be carried
@@ -237,6 +255,7 @@
 #define TRAIT_ADVANCED_SURGICAL "advanced_surgical"
 /// This trait makes it so that an item literally cannot be removed at all, or at least that's how it should be. Only deleted.
 #define TRAIT_NODROP "nodrop"
+#define TRAIT_BIOPRINTED_ORGAN "bioprinted_organ"
 /// Applied with attachment to the cyberimplant when it is inserted in mob with TRAIT_ADVANCED_CYBERIMPLANTS
 #define TRAIT_CYBERIMP_IMPROVED "cyberimp_improved"
 /// This item will not be cloned in the experimentator
@@ -262,13 +281,14 @@
 /// Disables the floating animation. See above.
 #define TRAIT_NO_FLOATING_ANIM "no-floating-animation"
 
-// old mutation traits
+// MARK: old mutation traits
 #define	TRAIT_TELEKINESIS "telekinesis"
 #define TRAIT_RESIST_COLD "cold_resistance"
 #define TRAIT_RESIST_HEAT "heat_resistance"
 #define TRAIT_XRAY "xray"
 #define TRAIT_HULK "hulk"
 #define TRAIT_CLUMSY "clumsy"
+#define TRAIT_NAIVE "naive"
 #define TRAIT_OBESITY "obesity"
 #define TRAIT_NO_BREATH "no_breath"
 #define TRAIT_WINGDINGS "wingdings"
@@ -286,7 +306,7 @@
 #define TRAIT_COLORBLIND "colorblind"
 #define TRAIT_WEAK_EARS "weak_ears"
 
-// old species traits
+// MARK: old species traits
 /// This human mob doesn't bleed
 #define TRAIT_NO_BLOOD "no_blood"
 /// This human mob will only regenerate blood through the transfusion
@@ -310,12 +330,33 @@
 #define TRAIT_NO_PAIN "no_pain"
 /// This human mob will not feedback user about the damage done via HUD alerts
 #define TRAIT_NO_PAIN_HUD "no_pain_hud"
+/// This mob keeps acting normally while its health is below the crit threshold
+#define TRAIT_NOSOFTCRIT "nosoftcrit"
+/// This mob is not knocked out by the damage it took past the crit threshold
+#define TRAIT_NOHARDCRIT "nohardcrit"
+#define TRAIT_SMALL_MOB "small_mob"
+#define TRAIT_GOOD_HEARING "good_hearing"
+#define TRAIT_XRAY_HEARING "xray_hearing"
+#define TRAIT_ABDUCTOR_HIVEMIND "abductor_hivemind"
+#define TRAIT_BORER_HIVEMIND "borer_hivemind"
+#define TRAIT_CHANGELING_HIVEMIND "changeling_hivemind"
+#define TRAIT_DRONE_BINARY "drone_binary"
+#define TRAIT_EVENTLING_HIVEMIND "eventling_hivemind"
+#define TRAIT_GOLEM_HIVEMIND "golem_hivemind"
+#define TRAIT_GREY_TELEPATHY "grey_telepathy"
+#define TRAIT_SHADOWLING_HIVEMIND "shadowling_hivemind"
+#define TRAIT_SWARMER_HIVEMIND "swarmer_hivemind"
+#define TRAIT_TERRORSPIDER_HIVEMIND "terrorspider_hivemind"
+#define TRAIT_WRYN_HIVEMIND "wryn_hivemind"
+#define TRAIT_XENO_HIVEMIND "xeno_hivemind"
 /// Another biotype thing
 #define TRAIT_PLANT_ORIGIN "plant_origin"
 /// Another damn biotype
 #define TRAIT_NO_INTORGANS "no_internal_organs"
 /// This mob is completely immune to viruses and diseases, unless they ignore us
 #define TRAIT_VIRUSIMMUNE "virus_immunity"
+/// This mob never builds up disgust (e.g. eating gross/raw food has no revulsion effect)
+#define TRAIT_NODISGUST "no_disgust"
 /// This mob is completely immune to viruses and diseases
 #define TRAIT_ABSOLUTE_VIRUSIMMUNE "absolute_virus_immunity"
 /// This human mob will not show its species on examine
@@ -328,6 +369,14 @@
 #define TRAIT_NO_DECAY "no_decay"
 /// This human mob will not be affected by piercing, such as caltrops, prickles, needles etc.
 #define TRAIT_PIERCEIMMUNE "pierce_immunity"
+#define TRAIT_HYPERMETABOLIC_BLOOD "hypermetabolic_blood"
+#define TRAIT_HIGH_PAIN_THRESHOLD "high_pain_threshold"
+#define TRAIT_I_WANT_BRAINS "mob_zombie"
+#define TRAIT_NON_INFECTIOUS_ZOMBIE "non_infectious_zombie"
+#define TRAIT_PLAGUE_ZOMBIE "plague_zombie"
+#define TRAIT_NPC_ZOMBIE "npc_zombie"
+#define TRAIT_I_WANT_BRAINS_ORGAN "zombie_organ"
+#define TRAIT_ABSTRACT_HANDS "abstract_hands"
 /// This human mob will not be affected by embedding of the thrown items
 #define TRAIT_EMBEDIMMUNE "embed_immunity"
 /// This human mob will not be affected by fracture effects
@@ -392,9 +441,34 @@
 
 #define TRAIT_FAKE_FIRE "fake_fire"
 
-#define TRAIT_CAN_SEE_WIRES "can_see_wires"
+/// Show what machine/door wires do when held.
+#define TRAIT_SHOW_WIRE_INFO "show_wire_info"
+
+#define TRAIT_WIRE_BLIND "wire_blind" // This doesn't block someone from seeing wires or recalling their position, but randomizes name / function to the user
 
 #define TRAIT_DECOY_BRAIN "decoy_brain"
+
+#define TRAIT_BRAIN_TRAUMA_IMMUNITY "brain_trauma_immunity"
+
+#define TRAIT_SPECIAL_TRAUMA_BOOST "special_trauma_boost"
+
+#define TRAIT_DISCOORDINATED "discoordinated"
+
+#define TRAIT_DUMB "dumb"
+
+#define TRAIT_UNINTELLIGIBLE_SPEECH "unintelligible_speech"
+
+#define TRAIT_ITALIAN_TUMOR "italian_tumor"
+
+#define TRAIT_ILLITERATE "illiterate"
+
+#define TRAIT_PARALYSIS_L_ARM "paralysis_l_arm"
+#define TRAIT_PARALYSIS_R_ARM "paralysis_r_arm"
+#define TRAIT_PARALYSIS_L_LEG "paralysis_l_leg"
+#define TRAIT_PARALYSIS_R_LEG "paralysis_r_leg"
+#define TRAIT_PASSTABLE "passtable"
+
+#define TRAIT_ANTIMAGIC "antimagic"
 
 #define TRAIT_BAD_SOUL "bad_soul"
 
@@ -413,6 +487,8 @@
 /// Owner mob sometimes will headbutts airlocks as if it had 60+ braindamage.
 #define TRAIT_AIRLOCK_HIT "airlock_hit"
 
+/// If a mob is grasped with force grab
+#define TRAIT_FORCE_GRASPED "force_grasped"
 
 /// Anti stun reagent in blood
 #define TRAIT_ANTI_STUN_REAGENT "anti_stun_reagent"
@@ -457,13 +533,19 @@
 
 #define TRAIT_CLEAVE_BLOCKED "cleave_blocked"
 
+/// Block any stamina regeneration for mob
+#define TRAIT_BLOCK_STAMINA_REGEN "block_stamina_regen"
+
+/// Block reagent metabolization for mob
+#define TRAIT_BLOCK_METABOLIZE "block_metabolize"
+
 #define TRAIT_PRESSURE_VISION "pressure_vision"
 
 /// GLOB trait, applied whenever something in the world wants to use the distortion plane
 /// Distortion is an expensive effect, so it's worthwhile to keep it off until we care
 #define TRAIT_DISTORTION_IN_USE(z_layer) "distortion_in_use_#[z_layer]"
 
-/// Traits given by station traits
+// MARK: Station Traits
 #define STATION_TRAIT_CARP_INFESTATION "station_trait_carp_infestation"
 #define STATION_TRAIT_LATE_ARRIVALS "station_trait_late_arrivals"
 #define STATION_TRAIT_RANDOM_ARRIVALS "station_trait_random_arrivals"
@@ -474,6 +556,9 @@
 #define STATION_TRAIT_POST_WAR_TRASH "station_trait_post_war_trash"
 #define STATION_TRAIT_CRAMPED_INTERNALS "station_trait_cramped_internals"
 #define STATION_TRAIT_LOOTED_ARMORY "station_trait_looted_armory"
+#define STATION_TRAIT_HITSCAN_ARMORY "station_trait_hitscan_armory"
+#define STATION_TRAIT_ACCUMULATOR_RIFLE_ARMORY "station_trait_accumulator_rifle_armory"
+#define STATION_TRAIT_AUTOMATIC_LASER_ARMORY "station_trait_automatic_laser_armory"
 #define STATION_TRAIT_SPIKED_DRINKS "station_trait_spiked_drinks"
 #define STATION_TRAIT_BANANIUM_SHIPMENTS "station_trait_bananium_shipments"
 #define STATION_TRAIT_MIMANIUM_SHIPMENTS "station_trait_mimanium_shipments"
@@ -489,7 +574,7 @@
 #define STATION_TRAIT_GREEN_ENERGY "station_trait_green_energy"
 #define STATION_TRAIT_OUTDATED_HARDSUITS "station_trait_outdated_hardsuits"
 
-// Radiation defines
+// MARK: Radiation
 /// Marks that this object is irradiated
 #define TRAIT_IRRADIATED "irradiated"
 /// Immune to being irradiated
@@ -499,12 +584,12 @@
 /// This clothing protects the user from radiation.
 /// This should not be used on clothing_traits, but should be applied to the clothing itself.
 #define TRAIT_RADIATION_PROTECTED_CLOTHING "radiation_protected_clothing"
-/// Whether or not this item will allow the radiation SS to go through standard
-/// radiation processing as if this wasn't already irradiated.
-/// Basically, without this, COMSIG_IN_RANGE_OF_IRRADIATION won't fire once the object is irradiated.
-#define TRAIT_BYPASS_EARLY_IRRADIATED_CHECK "radiation_bypass_early_irradiated_check"
+/// Пока трейт активен, внешние дозы слабее. Его дают радиопротекторы.
+#define TRAIT_RADIATION_RESISTANT "radiation_resistant"
+/// Предмет сам излучает, поэтому собственные импульсы его не загрязняют
+#define TRAIT_RADIATION_EMITTER "radiation_emitter"
 
-// METABOLISMS
+// MARK: Metabolism
 // Various jobs on the station have historically had better reactions
 // to various drinks and foodstuffs. Security liking donuts is a classic
 // example. Through years of training/abuse, their livers have taken
@@ -540,7 +625,10 @@
 /// eignore blindness or blurriness or nearsightedness
 #define TRAIT_SIGHT_BYPASS "perfect_sight"
 
-// Hud traits
+/// Mob hears the dead as if it was one of them
+#define TRAIT_SIXTHSENSE "sixthsense"
+
+// MARK: Hud traits
 /// This hud is owned by a client with an open escape menu
 #define TRAIT_ESCAPE_MENU_OPEN "escape_menu_open"
 /// This hud has parallax displayed on it
@@ -562,6 +650,19 @@
 /// An item is ALWAYS considered baseline reachable and will pipe into CanBeReached().
 #define TRAIT_SKIP_BASIC_REACH_CHECK "skip_basic_reach_check"
 
+/// The mob has an active mime vow of silence, and thus is unable to speak and has other mime things going on
+#define TRAIT_MIMING "miming"
+
+/// This atom can have spells cast from it if a mob is within it
+/// This means the "caster" of the spell is changed to the mob's loc
+/// Note this doesn't mean all spells are guaranteed to work or the mob is guaranteed to cast
+#define TRAIT_CASTABLE_LOC "castable_loc"
+
+/// Needs above trait to work.
+/// This trait makes it so that any cast spells will attempt to transfer to the location's location.
+/// For example, a heretic inside the haunted blade's spells would emanate from the mob wielding the sword.
+#define TRAIT_SPELLS_TRANSFER_TO_LOC "spells_transfer_to_loc"
+
 #define TRAIT_GUN_BURST_FIRING "burst_firing"
 
 /// Does the mob ignore elevation? (e.g. xeno larvas on hiding)
@@ -576,6 +677,9 @@
 
 /// Climbable trait, given and taken by the climbable element when added or removed. Exists to be easily checked via HAS_TRAIT().
 #define TRAIT_CLIMBABLE "trait_climbable"
+
+#define TRAIT_BANNED_FROM_CARGO_SHUTTLE "banned_from_cargo_shuttle"
+#define TRAIT_HAS_BARCODE "has_barcode"
 
 /// Trait which lets you clamber over a barrier
 #define TRAIT_FENCE_CLIMBER "can_climb_fences"
@@ -593,11 +697,55 @@
 
 #define TRAIT_GIVE_READY "give_ready"
 
+#define TRAIT_NO_WIZARD_CLOTHES "no_wizard_clothes"
+
 /// Mob has fov applied to it
 #define TRAIT_FOV_APPLIED "fov_applied"
 
 /// Used for managing KEEP_TOGETHER in [/atom/var/appearance_flags]
 #define TRAIT_KEEP_TOGETHER "keep-together"
+
+/// Object has been frozen solid by cryogenic effects. See /datum/element/frozen.
+#define TRAIT_FROZEN "frozen"
+
+// --- Heretic antagonist traits (ported from tg via Paradise-selfharm) ---
+// Heretic-internal traits (the heretic code both sets and checks these):
+#define TRAIT_ALLOW_HERETIC_CASTING "allow_heretic_casting"
+#define TRAIT_HERETIC_HOLY_LOCKED "heretic_holy_locked"
+#define TRAIT_HERETIC_SUMMON "heretic_summon"
+/// Blocks limb dismemberment (Blade "Stance of the Torn Champion" / duel_stance).
+#define TRAIT_NODISMEMBER "nodismember"
+#define TRAIT_MANSUS_TOUCHED "mansus_touched"
+/// Suppresses the visible eldritch aura a grown heretic radiates (e.g. while disguised). tg parity.
+#define TRAIT_HERETIC_AURA_HIDDEN "heretic_aura_hidden"
+/// Lock path final passive: the mansus grasp no longer goes on cooldown when used to open a lock.
+#define TRAIT_LOCK_GRASP_UPGRADED "lock_grasp_upgraded"
+#define TRAIT_LIVING_HEART "living_heart"
+#define TRAIT_RUSTY "rust_trait"
+#define TRAIT_BEING_BLADE_SHIELDED "being_blade_shielded"
+#define TRAIT_ELDRITCH_ARENA_PARTICIPANT "eldritch_arena_participant"
+#define TRAIT_ELDRITCH_PAINTING_EXAMINE "eldritch_painting_examine"
+#define TRAIT_FLESH_DESIRE "flesh_desire"
+// Generic traits used by heretic content. NOTE: master220 may enforce these concepts via other
+// mechanisms; behavior wiring for the immunity traits is verified in the runtime phase.
+#define TRAIT_SUBTREE_REQUIRED_OPERATIONAL_DATUM "element-required"
+#define TRAIT_HYPOTHERMIC "body_hypothermic"
+#define TRAIT_DEATH_HUD "deathhud"
+#define TRAIT_EXAMINE_SKIP "examine_skip"
+#define TRAIT_BOMBIMMUNE "bomb_immunity"
+#define TRAIT_NOCRITDAMAGE "no_crit"
+#define TRAIT_NO_STRIP "no_strip"
+#define TRAIT_NO_WORN_ICON "no_worn_icon"
+#define TRAIT_RELAYING_ATTACKER "relaying_attacker"
+#define TRAIT_SOFTSPOKEN "softspoken"
+#define TRAIT_STUNIMMUNE "stun_immunity"
+#define TRAIT_UNKNOWN "unknown"
+/// Hides this mob's identity when seen/examined (face/floating name show as "Unknown"). Heretic shadow cloak.
+#define TRAIT_UNKNOWN_APPEARANCE "unknown_appearance"
+/// Hides this mob's identity when speaking (chat shows the speaker as "Unknown"). Heretic shadow cloak.
+#define TRAIT_UNKNOWN_VOICE "unknown_voice"
+/// Leaves no footprints in snow. Paradise has no snow-footprint mechanic yet, so this is currently inert (TG parity).
+#define TRAIT_NO_SNOWPRINTS "no_snowprints"
 
 ///Trait given to a mob with a ckey currently in a temporary body, allowing people to know someone will re-enter the round later.
 #define TRAIT_MIND_TEMPORARILY_GONE "temporarily_gone"
@@ -635,7 +783,22 @@
 /// Trait given to objects with the wallmounted component
 #define TRAIT_WALLMOUNTED "wallmounted"
 
-/// Makes an item active, this is generally used by energy based weapons or toggle based items.
-#define TRAIT_ITEM_ACTIVE "item_active"
+#define TRAIT_MECHA_DIAGNOSTIC_CREATED "trait_mecha_diagnostic_created"
 
-#define TRAIT_HAS_ANTAG_SKILLS "has_antag_skills"
+#define TRAIT_ATTACK_ON_THROW_IMPACT "attack_on_throw_impact"
+
+#define TRAIT_NECROMANT_CURSED "necromant_cursed"
+
+#define TRAIT_LANGUAGE_LOCKED "language_locked" // cant add/remove languages until removed (excludes babel because fuck everything i guess)
+/// The mob is holy and resistance to cult magic
+#define TRAIT_HOLY "holy"
+/// This allows a person who has antimagic to cast spells without getting blocked
+#define TRAIT_ANTIMAGIC_NO_SELFBLOCK "anti_magic_no_selfblock"
+/// This mob recently blocked magic with some form of antimagic
+#define TRAIT_RECENTLY_BLOCKED_MAGIC "recently_blocked_magic"
+
+/// Trait that allows an item to perform holy rites akin to a nullrod
+#define TRAIT_NULLROD_ITEM "nullrod_item"
+
+#define TRAIT_MEPHEDRONE_ADAPTED "mephedrone_adapted" // Trait that changes the ending effects of twitch leaving your system
+#define TRAIT_NOKNOCKDOWNSLOWDOWN "noknockdownslowdown" //If this person has this trait, they are not slowed via knockdown, but they can be hit by bullets like a self knockdown

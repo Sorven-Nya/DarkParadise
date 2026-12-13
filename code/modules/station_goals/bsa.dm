@@ -523,12 +523,12 @@ GLOBAL_LIST_EMPTY(BSA_modes_list)
 /obj/machinery/computer/bsa_control/admin
 	area_aim = TRUE
 	target_all_areas = TRUE
-	emagged = TRUE // Unlock power burst mode for admin
 
 /obj/machinery/computer/bsa_control/admin/Initialize(mapload)
 	. = ..()
 	if(!cannon)
 		cannon = deploy()
+	obj_flags |= EMAGGED // Unlock power burst mode for admin
 
 /obj/machinery/computer/bsa_control/Destroy()
 	if(cannon && cannon.controller == src)
@@ -643,7 +643,7 @@ GLOBAL_LIST_EMPTY(BSA_modes_list)
 	var/list/modes = list()
 	for(var/mode_id in GLOB.BSA_modes_list)
 		var/datum/bluespace_cannon_fire_mode/mode = GLOB.BSA_modes_list[mode_id]
-		if(mode.need_emag && !emagged)
+		if(mode.need_emag && !(obj_flags & EMAGGED))
 			continue
 		modes += mode.name
 	return modes
@@ -674,11 +674,13 @@ GLOBAL_LIST_EMPTY(BSA_modes_list)
 	if(!cannon)
 		return
 	var/list/gps_locators = list()
-	for(var/obj/item/gps/G in GLOB.GPS_list) //nulls on the list somehow
-		gps_locators[G.gpstag] = G
+	for(var/obj/item/gps/gps in GLOB.GPS_list) //nulls on the list somehow
+		if(!gps.tracking || istype(gps, /obj/item/gps/internal/megafauna))
+			continue
+		gps_locators[gps.gpstag] = gps
 	var/list/options = gps_locators
 	if(area_aim)
-		options += target_all_areas ? SSmapping.ghostteleportlocs : SSmapping.teleportlocs
+		options += target_all_areas ? SSmapping.ghostteleportlocs : GLOB.teleportlocs
 	var/choose = tgui_input_list(user, "Выберите цель", "Наведение", options)
 	if(!choose)
 		return
@@ -700,10 +702,11 @@ GLOBAL_LIST_EMPTY(BSA_modes_list)
 		return
 	cannon.mode = new_mode
 
-/obj/machinery/computer/bsa_control/emag_act(mob/user)
-	if(emagged)
+/obj/machinery/computer/bsa_control/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
 		return FALSE
-	emagged = TRUE
+	obj_flags |= EMAGGED
 	if(user)
 		to_chat(user, span_warning("Вы взламываете [declent_ru(ACCUSATIVE)], протоколы безопасности отключены!"))
 	return TRUE
@@ -726,7 +729,9 @@ GLOBAL_LIST_EMPTY(BSA_modes_list)
 		if(center)
 			return locate(center.x, center.y, center.z)
 	else if(istype(target,/obj/item/gps))
-		return get_turf(target)
+		var/obj/item/gps/gps = target
+		if(gps.tracking)
+			return get_turf(target)
 
 /obj/machinery/computer/bsa_control/proc/get_impact_turf()
 	return aim_turf

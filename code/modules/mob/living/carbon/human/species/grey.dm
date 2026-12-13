@@ -4,9 +4,19 @@
 /datum/species/grey
 	name = SPECIES_GREY
 	name_plural = "Greys"
+	ru_genitive = "серого"
+	blurb = "Серые — невысокие гуманоиды с огромным черепом и псионическими способностями. Они рождаются телепатами, \
+	говорят через имплант-переводчик, вдвое быстрее работают с инструментами и не боятся кислот, но хрупки, быстро \
+	выдыхаются, а вода обжигает их кожу.<br/><br/>Прошлое серых теряется за пределами Млечного Пути: их предки \
+	веками скитались по космосу в поисках нового дома, и именно долгая жизнь на изолированных кораблях \
+	сформировала современный вид. В конце концов серые осели на планете Мауна-Б в системе Омикрон \
+	Цетуса.<br/><br/>Серыми правит Технократия — научный совет, определяющий развитие их цивилизации. Их \
+	технологии в области блюспейса и искусственного интеллекта — самые передовые в галактике, поэтому корпорации \
+	охотно нанимают серых в научные отделы, а те в обмен изучают культуру других видов.<br/><br/>Мировоззрение \
+	серых целиком строится на науке: религии у них нет, а понятие семьи им незнакомо. Между собой они общаются \
+	телепатически — устного языка у серых нет вовсе."
 	icobase = 'icons/mob/human_races/r_grey.dmi'
 	deform = 'icons/mob/human_races/r_def_grey.dmi'
-	language = LANGUAGE_GREY
 	eyes = "grey_eyes_s"
 	butt_sprite = "grey"
 
@@ -60,17 +70,6 @@
 		JOB_MIN_AGE_COMMAND = 13,
 	)
 
-	max_select_skills = list(
-		/datum/skill/general/carrying = 0,
-		/datum/skill/general/mech_drive = 3,
-		/datum/skill/service/drink_mixing = 1,
-		/datum/skill/service/cleaning = 1,
-		/datum/skill/combat/melee = 1,
-		/datum/skill/combat/fists = 1,
-		/datum/skill/medical/surgery = 3,
-		/datum/skill/medical/heal = 3,
-		/datum/skill/research/robotics = 3,
-	)
 
 /datum/species/grey/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
@@ -123,14 +122,14 @@
 	var/obj/item/organ/internal/cyberimp/mouth/translator/grey_retraslator/retranslator = new
 	retranslator.insert(H)
 
-	var/translator_pref = H.client.prefs.speciesprefs
+	var/translator_pref = H.client.prefs.read_preference(/datum/preference/toggle/species_preference)
 
 	if(!HAS_TRAIT(H, TRAIT_WINGDINGS))
 		return handle_loadout_chip(H, retranslator)
 
 	var/command_roles = FALSE
 
-	if(ismindshielded(H) || J.is_command)
+	if(ismindshielded(H) || (J.departments_bitflags & DEPARTMENT_BITFLAG_COMMAND))
 		command_roles = TRUE
 
 	if(!translator_pref && !command_roles) // Not command and didn't want wingdings chip, so..
@@ -147,7 +146,7 @@
 	retranslator.install_chip(H, chip, ignore_lid = TRUE)
 
 /datum/species/grey/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "water")
+	if(R.type == /datum/reagent/water)
 		H.adjustFireLoss(1)
 		return TRUE
 

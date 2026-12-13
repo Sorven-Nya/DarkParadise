@@ -1,5 +1,6 @@
 /mob/living/silicon/pai
 	name = "pAI"
+	initial_language_holder = /datum/language_holder/synthetic/pai
 	desc = "Вам бы хотелось его погладить."
 	icon = 'icons/mob/pai.dmi'
 	icon_state = "repairbot"
@@ -126,17 +127,8 @@
 
 	radio_name = name
 
-	//Default languages without universal translator software
-	add_language(LANGUAGE_GALACTIC_COMMON, 1)
-	add_language(LANGUAGE_SOL_COMMON, 1)
-	add_language(LANGUAGE_TRADER, 1)
-	add_language(LANGUAGE_GUTTER, 1)
-	add_language(LANGUAGE_TRINARY, 1)
-
 	//Verbs for pAI mobile form, chassis and Say flavor text
-	add_verb(src, /mob/living/silicon/pai/proc/choose_chassis)
-	add_verb(src, /mob/living/silicon/pai/proc/choose_verbs)
-	add_verb(src, /mob/living/silicon/pai/proc/pai_change_voice)
+	ASSIGN_GAME_VERB(src, /mob/living/silicon/pai, choose_verbs)
 
 	var/datum/action/innate/pai_soft/pai_soft = new
 	var/datum/action/innate/pai_soft/pai_choose_chassis/pai_choose_chassis_action = new
@@ -170,6 +162,17 @@
 	integrated_records.req_access = list()
 
 	reset_software()
+
+/mob/living/silicon/pai/Destroy()
+	QDEL_LIST_ASSOC_VAL(installed_software)
+	QDEL_NULL(active_software)
+	QDEL_NULL(pda)
+	QDEL_NULL(sradio)
+	QDEL_NULL(integrated_console)
+	QDEL_NULL(integrated_records)
+	card = null
+	radio = null
+	return ..()
 
 /mob/living/silicon/pai/proc/reset_software()
 	QDEL_LIST_ASSOC_VAL(installed_software)
@@ -239,6 +242,7 @@
 	if(QDELETED(src) || stat == DEAD)
 		return
 
+	. = ..()
 	silence_time = world.timeofday + 120 * 10		// Silence for 2 minutes
 	to_chat(src, span_danger("Системы связи перегружены! Инициирована перезагрузка повреждённых систем. Все модули коммуникации недоступны на время перезагрузки."))
 	if(prob(20))
@@ -298,10 +302,7 @@
 // Procs/code after this point is used to convert the stationary pai item into a
 // mobile pai mob. This also includes handling some of the general shit that can occur
 // to it. Really this deserves its own file, but for the moment it can sit here. ~ Z
-
-/mob/living/silicon/pai/verb/fold_out()
-	set category = VERB_CATEGORY_PAICOMMANDS
-	set name = "В мобильную форму"
+/mob/living/silicon/pai/proc/fold_out()
 
 	if(stat || HAS_TRAIT(src, TRAIT_INCAPACITATED))
 		return
@@ -334,10 +335,7 @@
 	card.forceMove(src)
 	card.screen_loc = null
 
-/mob/living/silicon/pai/verb/fold_up()
-	set category = VERB_CATEGORY_PAICOMMANDS
-	set name = "Из мобильной формы"
-
+/mob/living/silicon/pai/proc/fold_up()
 	if(stat || HAS_TRAIT(src, TRAIT_INCAPACITATED))
 		return
 
@@ -352,9 +350,6 @@
 	close_up()
 
 /mob/living/silicon/pai/proc/choose_chassis()
-	set category = VERB_CATEGORY_PAICOMMANDS
-	set name = "Мобильные формы"
-
 	var/list/my_choices = list()
 
 	//check for custom_sprite
@@ -398,25 +393,18 @@
 
 	chassis = my_choices[choice]
 
-/mob/living/silicon/pai/proc/choose_verbs()
-	set category = VERB_CATEGORY_PAICOMMANDS
-	set name = "Модуляция речи"
+GAME_VERB_PROC(/mob/living/silicon/pai, choose_verbs, "Модуляция речи", VERB_CATEGORY_PAICOMMANDS)
 
 	var/choice = tgui_input_list(usr, "Какой тип модуляции речи вы бы хотели использовать? Этот выбор можно сделать лишь единожды.", "Модуляция речи", possible_say_verbs)
-	if(!choice) return
+	if(!choice)
+		return
 
 	var/list/sayverbs = possible_say_verbs[choice]
 	speak_statement = sayverbs[1]
 	speak_exclamation = sayverbs[(length(sayverbs)>1 ? 2 : length(sayverbs))]
 	speak_query = sayverbs[(length(sayverbs)>2 ? 3 : length(sayverbs))]
 
-	remove_verb(src, /mob/living/silicon/pai/proc/choose_verbs)
-
-/mob/living/silicon/pai/proc/pai_change_voice()
-	set name = "Сменить голос"
-	set desc = "Express yourself!"
-	set category = VERB_CATEGORY_PAICOMMANDS
-	change_voice()
+	UNASSIGN_GAME_VERB(src, /mob/living/silicon/pai, choose_verbs)
 
 /mob/living/silicon/pai/post_lying_on_rest()
 	if(stat == DEAD)
@@ -429,11 +417,7 @@
 	REMOVE_TRAIT(src, TRAIT_IMMOBILIZED, RESTING_TRAIT)
 	update_icons()
 
-/mob/living/silicon/pai/verb/pAI_suicide()
-	set category = VERB_CATEGORY_PAICOMMANDS
-	set name = "Выгрузить личность"
-	set desc = "Kill yourself and become a ghost (You will receive a confirmation prompt.)"
-
+/mob/living/silicon/pai/proc/pAI_suicide()
 	if(tgui_alert(src, "ДЕЙСТВИТЕЛЬНО хотите убить себя? Это действие нельзя отменить.", "Выгрузка личности", list("Выгрузиться", "Нет")) == "Выгрузиться")
 		do_suicide()
 	else
@@ -450,7 +434,7 @@
 	set_invis_see(initial(see_invisible))
 	nightvision = initial(nightvision)
 	set_sight(initial(sight))
-	lighting_alpha = initial(lighting_alpha)
+	lighting_cutoff = initial(lighting_cutoff)
 
 	if(client.eye != src)
 		var/atom/A = client.eye
@@ -459,15 +443,15 @@
 
 	if(sight_mode & SILICONMESON)
 		add_sight(SEE_TURFS)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+		lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 
 	if(sight_mode & SILICONTHERM)
 		add_sight(SEE_MOBS)
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+		lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 
 	if(sight_mode & SILICONNIGHTVISION)
 		nightvision = 8
-		lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		lighting_cutoff = LIGHTING_CUTOFF_HIGH
 
 	..()
 
@@ -705,7 +689,7 @@
 
 /datum/action/innate/pai_soft/pai_change_voice/Activate()
 	var/mob/living/silicon/pai/pai = owner
-	pai.pai_change_voice()
+	pai.change_voice()
 
 /datum/action/innate/pai_soft/pai_suicide
 	name = "Самоуничтожение"

@@ -14,10 +14,6 @@ SUBSYSTEM_DEF(http)
 	var/list/current_run
 	var/current_index
 
-/datum/controller/subsystem/http/PreInit()
-	. = ..()
-	rustg_create_async_http_client() // Open the door
-
 /datum/controller/subsystem/http/get_stat_details()
 	return "P: [length(active_async_requests)] | T: [total_requests]"
 
@@ -42,7 +38,7 @@ SUBSYSTEM_DEF(http)
 				req.cb.InvokeAsync(res)
 
 			// And log the result
-			if(logging_enabled)
+			if(logging_enabled && !req.sensitive)
 				if(logging_errors_only && (!res.errored || res.status_code != 200))
 					index++
 					continue
@@ -62,7 +58,11 @@ SUBSYSTEM_DEF(http)
 					log_data += "\tResponse body: [res.body]"
 					log_data += "\tResponse headers: [json_encode(res.headers)]"
 				log_data += "END ASYNC RESPONSE (ID: [req.id])"
-				WRITE_LOG(GLOB.http_log, replacetext_char(log_data.Join("\n[GLOB.log_end]"), CONFIG_GET(string/tts_token_silero), "TOKEN"))
+				var/log_text = log_data.Join("\n[GLOB.log_end]")
+				var/tts_token = CONFIG_GET(string/tts_token_ntts)
+				if(tts_token)
+					log_text = replacetext_char(log_text, tts_token, "TOKEN")
+				WRITE_LOG(GLOB.http_log, log_text)
 		index++
 		if(MC_TICK_CHECK)
 			current_index = index
@@ -74,9 +74,10 @@ SUBSYSTEM_DEF(http)
  * Generates an async request, and adds it to the subsystem's processing list
  * These should be used as they do not lock the entire DD process up as they execute inside their own thread pool inside RUSTG
  */
-/datum/controller/subsystem/http/proc/create_async_request(method, url, body = "", list/headers, datum/callback/proc_callback)
+/datum/controller/subsystem/http/proc/create_async_request(method, url, body = "", list/headers, datum/callback/proc_callback, output_file, sensitive = FALSE)
 	var/datum/http_request/req = new()
-	req.prepare(method, url, body, headers)
+	req.sensitive = sensitive
+	req.prepare(method, url, body, headers, output_file)
 	if(proc_callback)
 		req.cb = proc_callback
 
@@ -84,18 +85,6 @@ SUBSYSTEM_DEF(http)
 	req.begin_async()
 	active_async_requests += req
 	total_requests++
-
-	//if(logging_enabled)
-	//	// Create a log holder
-	//	var/list/log_data = list()
-	//	log_data += "BEGIN ASYNC REQUEST (ID: [req.id])"
-	//	log_data += "\t[uppertext(req.method)] [req.url]"
-	//	log_data += "\tRequest body: [req.body]"
-	//	log_data += "\tRequest headers: [req.headers]"
-	//	log_data += "END ASYNC REQUEST (ID: [req.id])"
-	//	log_data = replacetext_char(log_data, CONFIG_GET(string/tts_token_silero), "TOKEN")
-	//	// Write the log data
-	//	WRITE_LOG(GLOB.http_log, log_data.Join("\n[GLOB.log_end]"))
 
 /**
  * Blocking request creator
@@ -105,43 +94,3 @@ SUBSYSTEM_DEF(http)
  */
 /datum/controller/subsystem/http/proc/make_blocking_request(method, url, body = "", list/headers)
 	CRASH("Attempted use of a blocking HTTP request")
-	/*
-	var/datum/http_request/req = new()
-	req.prepare(method, url, body, headers)
-	req.execute_blocking()
-	var/datum/http_response/res = req.into_response()
-
-	// Now generate a logfile
-	var/list/log_data = list()
-	log_data += "NEW BLOCKING REQUEST"
-	log_data += "\t[uppertext(req.method)] [req.url]"
-	log_data += "\tRequest body: [req.body]"
-	log_data += "\tRequest headers: [req.headers]"
-	if(res.errored)
-		log_data += "\t ----- RESPONSE ERRROR -----"
-		log_data += "\t [res.error]"
-	else
-		log_data += "\tResponse status code: [res.status_code]"
-		log_data += "\tResponse body: [res.body]"
-		log_data += "\tResponse headers: [json_encode(res.headers)]"
-	log_data += "END BLOCKING REQUEST"
-
-	// Write the log data
-	WRITE_LOG(GLOB.http_log, log_data.Join("\n[GLOB.log_end]"))
-
-	return res
-	*/
-
-/*
-
-	Example of how to use callbacks properly
-
-/client/verb/testing()
-	set name = "Testing"
-
-	var/datum/callback/cb = CALLBACK(src, TYPE_PROC_REF(/client, response), usr)
-	SShttp.create_async_request(RUSTG_HTTP_METHOD_GET, "http://site.domain/page.html", proc_callback=cb)
-
-/client/proc/response(mob/user, datum/http_response/response)
-	to_chat(user, "<span class='notice'>Code: [response.status_code] | Content: [response.body]")
-*/

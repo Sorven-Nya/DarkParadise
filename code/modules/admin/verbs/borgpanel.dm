@@ -1,4 +1,5 @@
-ADMIN_VERB(borg_panel, R_ADMIN, "Show Borg Panel", ADMIN_VERB_NO_DESCRIPTION, ADMIN_CATEGORY_HIDDEN, mob/living/silicon/robot/borgo in GLOB.silicon_mob_list)
+ADMIN_VERB(borg_panel, R_ADMIN, "Show Borg Panel", ADMIN_VERB_NO_DESCRIPTION, ADMIN_CATEGORY_HIDDEN)
+	VERB_ARG_TYPED(borgo, VERB_ARG_TYPE_MOB, VERB_ARG_SOURCE_WORLD, /mob/living/silicon/robot)
 	var/datum/borgpanel/borgpanel = new(user.mob, borgo)
 	borgpanel.ui_interact(user.mob)
 
@@ -86,7 +87,7 @@ ADMIN_VERB(borg_panel_in_list, R_ADMIN, "Show Borg Panel in List", "Open Borg Pa
 		if("remove_cell")
 			var/datum/robot_component/cell/C = borg.components["power cell"]
 			if(!borg.cell)
-				to_chat(usr, "There is no power cell installed!")
+				to_chat(usr, "There is no power cell installed!", confidential = TRUE)
 				return
 			borg.cell = null
 			C.wrapped = null
@@ -152,7 +153,7 @@ ADMIN_VERB(borg_panel_in_list, R_ADMIN, "Show Borg Panel in List", "Open Borg Pa
 				message_admins("[key_name_admin(user)] disabled scrambled codes on [ADMIN_LOOKUPFLW(borg)].")
 				log_admin("[key_name(user)] disabled scrambled codes on [key_name(borg)].")
 		if("rename")
-			var/new_name = sanitize(tgui_input_text(user, "What would you like to name this cyborg?", "Cyborg Reclassification", borg.real_name, encode = FALSE))
+			var/new_name = sanitize(tgui_input_text(user, "What would you like to name this cyborg?", "Cyborg Reclassification", borg.real_name))
 			if(!new_name)
 				return
 			message_admins("[key_name_admin(user)] renamed [ADMIN_LOOKUPFLW(borg)] to [new_name].")
@@ -167,9 +168,9 @@ ADMIN_VERB(borg_panel_in_list, R_ADMIN, "Show Borg Panel in List", "Open Borg Pa
 				qdel(installedupgrade) // see [mob/living/silicon/robot/on_upgrade_deleted()].
 			else
 				var/obj/item/borg/upgrade/upgrade = new upgradepath(borg)
-				if(!upgrade.action(borg))
+				if(!borg.install_upgrade(upgrade, user))
+					qdel(upgrade)
 					return
-				borg.install_upgrade(upgrade)
 				message_admins("[key_name_admin(user)] added the [upgrade] borg upgrade to [ADMIN_LOOKUPFLW(borg)].")
 				log_admin("[key_name(user)] added the [upgrade] borg upgrade to [key_name(borg)].")
 		if("toggle_radio")
@@ -201,10 +202,11 @@ ADMIN_VERB(borg_panel_in_list, R_ADMIN, "Show Borg Panel in List", "Open Borg Pa
 			log_admin("[key_name(user)] changed the model of [key_name(borg)] to [new_module].")
 		if("reset_module")
 			var/obj/item/borg/upgrade/reset/reset = new(borg)
-			if(reset.action(borg))
-				borg.install_upgrade(reset)
-				message_admins("[key_name_admin(user)] resets module of [ADMIN_LOOKUPFLW(borg)].")
-				log_admin("[key_name(user)] resets module of [key_name(borg)].")
+			if(!borg.install_upgrade(reset, user))
+				qdel(reset)
+				return
+			message_admins("[key_name_admin(user)] resets module of [ADMIN_LOOKUPFLW(borg)].")
+			log_admin("[key_name(user)] resets module of [key_name(borg)].")
 		if("slavetoai")
 			var/mob/living/silicon/ai/newai
 			for(var/mob/living/silicon/ai/ai in GLOB.ai_list)

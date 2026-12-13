@@ -24,7 +24,7 @@ CREATE TABLE `characters` (
   `ckey` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `slot` int(2) NOT NULL,
   `OOC_Notes` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `real_name` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `real_name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `name_is_always_random` tinyint(1) NOT NULL,
   `gender` varchar(11) COLLATE utf8mb4_unicode_ci NOT NULL,
   `age` smallint(4) NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE `characters` (
   `gear` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
   `autohiss` tinyint(1) NOT NULL,
   `uplink_pref` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `tts_seed` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tts_seed` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `hair_gradient` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `hair_gradient_offset` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0,0',
   `hair_gradient_colour` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#000000',
@@ -87,6 +87,7 @@ CREATE TABLE `characters` (
   `custom_emotes` longtext COLLATE 'utf8mb4_unicode_ci' DEFAULT NULL,
   `can_be_antagonist` tinyint(1) NOT NULL DEFAULT '1',
   `exoframe_type` VARCHAR(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'EXO_REINFORCED',
+  `preferences` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ckey` (`ckey`)
 ) ENGINE=InnoDB AUTO_INCREMENT=125467 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -191,7 +192,7 @@ CREATE TABLE `admin_log` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
   `adminckey` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `adminip` varchar(18) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `adminip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `log` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
   PRIMARY KEY (`id`),
   KEY `adminckey` (`adminckey`)
@@ -208,7 +209,7 @@ DROP TABLE IF EXISTS `ban`;
 CREATE TABLE `ban` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `bantime` datetime NOT NULL,
-  `serverip` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `serverip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `server_id` VARCHAR(50) NULL DEFAULT NULL COLLATE utf8mb4_unicode_ci,
   `bantype` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `reason` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -218,10 +219,10 @@ CREATE TABLE `ban` (
   `expiration_time` datetime NOT NULL,
   `ckey` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `computerid` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ip` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `a_ckey` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `a_computerid` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `a_ip` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `a_ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `who` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
   `adminwho` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
   `edits` mediumtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -229,7 +230,7 @@ CREATE TABLE `ban` (
   `unbanned_datetime` datetime DEFAULT NULL,
   `unbanned_ckey` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `unbanned_computerid` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `unbanned_ip` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `unbanned_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ckey` (`ckey`),
   KEY `computerid` (`computerid`),
@@ -268,7 +269,7 @@ CREATE TABLE `player` (
   `ckey` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `firstseen` datetime NOT NULL,
   `lastseen` datetime NOT NULL,
-  `ip` varchar(18) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `computerid` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `lastadminrank` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Player',
   `ooccolor` varchar(7) COLLATE utf8mb4_unicode_ci DEFAULT '#b82e00',
@@ -292,12 +293,15 @@ CREATE TABLE `player` (
   `discord_id` varchar(32) NULL DEFAULT NULL,
   `discord_name` varchar(32) NULL DEFAULT NULL,
   `keybindings` longtext COLLATE 'utf8mb4_unicode_ci' DEFAULT NULL,
-  `viewrange` VARCHAR(5) NOT NULL DEFAULT '17x15' COLLATE 'utf8mb4_general_ci',
+  `viewrange` VARCHAR(5) NOT NULL DEFAULT '19x15' COLLATE 'utf8mb4_general_ci',
   `ghost_darkness_level` tinyint(1) UNSIGNED NOT NULL DEFAULT '255',
   `toggles_3` int(11) DEFAULT NULL,
   `screentip_mode` tinyint(1) DEFAULT '8',
   `screentip_color` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '#deefff',
   `achivements_sound` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Success Ping',
+  `zoom` float NOT NULL DEFAULT '0',
+  `zoom_mode` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'distort',
+  `preferences` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ckey` (`ckey`),
   KEY `lastseen` (`lastseen`),
@@ -550,7 +554,7 @@ CREATE TABLE `connection_log` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
   `ckey` varchar(32) NOT NULL,
-  `ip` varchar(32) NOT NULL,
+  `ip` varchar(45) NOT NULL,
   `computerid` varchar(32) NOT NULL,
   `server_id` VARCHAR(50) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -578,7 +582,7 @@ CREATE TABLE `changelog` (
 --
 DROP TABLE IF EXISTS `ip2group`;
 CREATE TABLE `ip2group` (
-  `ip` varchar (18) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
   `date` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
   `groupstr` varchar (32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   PRIMARY KEY (`ip`),
@@ -664,6 +668,26 @@ CREATE TABLE `budget`
 	PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `referral`
+--
+DROP TABLE IF EXISTS `referral`;
+CREATE TABLE `referral`
+(
+	`referred_ckey` VARCHAR(32) NOT NULL,
+	`referrer_ckey` VARCHAR(32) NOT NULL,
+	`date` DATETIME DEFAULT now() NOT NULL,
+	`referred_ip` VARCHAR(45) NULL DEFAULT NULL,
+	`referred_computerid` VARCHAR(32) NULL DEFAULT NULL,
+	`referred_discord_id` VARCHAR(32) NULL DEFAULT NULL,
+	`rewarded` BOOLEAN DEFAULT false NOT NULL,
+	`reward_date` DATETIME NULL DEFAULT NULL,
+	`revoked` BOOLEAN DEFAULT false NOT NULL,
+	PRIMARY KEY (`referred_ckey`),
+	UNIQUE KEY `referred_discord_id` (`referred_discord_id`),
+	KEY `referrer_ckey` (`referrer_ckey`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 --	Table structure for table `poll_question`
@@ -793,4 +817,33 @@ CREATE TABLE `achievement_metadata` (
 	`achievement_name` VARCHAR(64) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
 	`achievement_description` VARCHAR(512) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
 	PRIMARY KEY (`achievement_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Table structure for table `launcher_link`
+--
+DROP TABLE IF EXISTS `launcher_link`;
+CREATE TABLE `launcher_link` (
+	`steamid64` BIGINT UNSIGNED NOT NULL,
+	`ckey` VARCHAR(32) NOT NULL,
+	`nickname` VARCHAR(32) NULL DEFAULT NULL,
+	`first_seen` DATETIME DEFAULT now() NOT NULL,
+	`last_seen` DATETIME DEFAULT now() NOT NULL,
+	PRIMARY KEY (`steamid64`),
+	KEY `ckey` (`ckey`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Table structure for table `launcher_link_request`
+--
+
+DROP TABLE IF EXISTS `launcher_link_request`;
+CREATE TABLE `launcher_link_request` (
+	`launcher_ckey` VARCHAR(32) NOT NULL,
+	`ckey` VARCHAR(32) NOT NULL,
+	`requested` DATETIME DEFAULT now() NOT NULL,
+	`resolved` DATETIME NULL DEFAULT NULL,
+	`approved` TINYINT(1) NULL DEFAULT NULL,
+	PRIMARY KEY (`launcher_ckey`, `ckey`),
+	KEY `ckey` (`ckey`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

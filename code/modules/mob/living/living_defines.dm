@@ -102,6 +102,7 @@
 
 	/// How much blood the mob has
 	var/blood_volume = 0
+	var/max_blood = BLOOD_VOLUME_NORMAL // For stuff in the vessel
 	hud_possible = list(HEALTH_HUD,STATUS_HUD,SPECIALROLE_HUD,THOUGHT_HUD)
 
 	/// A list of all status effects the mob has
@@ -176,6 +177,8 @@
 	/// Famous last words -- if succumbing, what the user's last words were
 	var/last_words
 
+	var/list/imaginary_group
+
 	/// List of alpha changelog from various sources
 	var/list/alphas = list(ALPHA_SOURCE_DEFAULT = 1)
 
@@ -188,8 +191,6 @@
 	/// Was this mob spawned by xenobiology magic? Used for mobcapping.
 	var/xenobiology_spawned = FALSE
 
-	var/datum/language/default_language
-
 	var/last_taste_time
 	var/last_taste_text
 
@@ -200,9 +201,6 @@
 
 	var/holder_type = null
 
-	var/image/halimage
-	var/image/halbody
-	var/obj/halitem
 	var/hal_screwyhud = SCREWYHUD_NONE
 
 	/// Cooldown for projectile miss sound (5 deciseconds)
@@ -215,3 +213,11 @@
 	/// Modify this via add_offsets and remove_offsets,
 	/// NOT directly (and definitely avoid modifying offsets directly)
 	VAR_PRIVATE/list/offsets
+
+	/// Are we currently pathfinding for the navigate verb?
+	var/navigating = FALSE
+	/// Cooldown of the navigate() verb.
+	COOLDOWN_DECLARE(navigate_cooldown)
+
+	/// Reduces the effects of EMPs, does NOT negate them even at very high numbers
+	var/emp_protection = EMP_PROTECTION_NONE

@@ -17,7 +17,7 @@
 	check_flags = AB_CHECK_CONSCIOUS|AB_TRANSFER_MIND
 
 /datum/action/innate/cult/comm/Activate()
-	var/input = tgui_input_text(usr, "Please choose a message to tell to the other acolytes.", "Voice of Blood", encode = FALSE)
+	var/input = tgui_input_text(usr, "Please choose a message to tell to the other acolytes.", "Voice of Blood")
 	if(!input || !IsAvailable())
 		return
 	cultist_commune(usr, input)
@@ -30,7 +30,7 @@
 		to_chat(user, span_warning("You can't speak!"))
 		return
 
-	if(HAS_TRAIT(user, TRAIT_MUTE) || user.mind.miming) //Under vow of silence/mute?
+	if(HAS_TRAIT(user, TRAIT_MUTE) ||HAS_MIND_TRAIT(user, TRAIT_MIMING)) //Under vow of silence/mute?
 		user.visible_message(
 			span_notice("[user] appears to whisper to themselves."),
 			span_notice("You begin to whisper to yourself.")
@@ -94,8 +94,9 @@
 /datum/action/innate/cult/check_progress/Activate()
 	if(!IsAvailable())
 		return
-	if(SSticker?.mode)
-		SSticker.mode.cult_objs.study(usr, TRUE)
+	var/datum/team/blood_cult/cult_team = get_blood_cult_team()
+	if(cult_team)
+		cult_team.cult_objs.study(usr, TRUE)
 	else
 		to_chat(usr, span_cultitalic("You fail to study the Veil. (This should never happen, adminhelp and/or yell at a coder)"))
 

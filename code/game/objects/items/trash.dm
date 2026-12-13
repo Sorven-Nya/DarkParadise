@@ -120,6 +120,7 @@
 	name = "bullet casing"
 	desc = "A spent bullet casing. Smells like cordite."
 	icon_state = "buckshotshell"
+	scatter_distance = 10
 
 /obj/item/trash/tapetrash
 	name = "old duct tape"
@@ -163,6 +164,22 @@
 		PREPOSITIONAL = "банке бобов",
 	)
 
+/obj/item/trash/canned_meat
+	name = "empty B&D can"
+	desc = "Пустая банка из-под тушёнки \"Bomboclat&Dimempers\"."
+	icon_state = "canned_meat"
+	gender = FEMALE
+
+/obj/item/trash/canned_meat/get_ru_names()
+	return alist(
+		NOMINATIVE = "пустая банка \"B&D\"",
+		GENITIVE = "пустой банки \"B&D\"",
+		DATIVE = "пустой банке \"B&D\"",
+		ACCUSATIVE = "пустую банку \"B&D\"",
+		INSTRUMENTAL = "пустой банкой \"B&D\"",
+		PREPOSITIONAL = "пустой банке \"B&D\"",
+	)
+
 /obj/item/spentcasing
 	icon = 'icons/obj/weapons/ammo.dmi'
 	icon_state = "buckshotshell"
@@ -174,11 +191,11 @@
 	throwforce = 1
 	w_class = WEIGHT_CLASS_TINY
 	materials = list(MAT_METAL = 100)
+	scatter_distance = 10
 
 /obj/item/spentcasing/Initialize(mapload)
 	. = ..()
-	pixel_x = base_pixel_x + rand(-5, 5)
-	pixel_y = base_pixel_y + rand(-5, 5)
+	scatter_atom()
 	dir = pick(GLOB.alldirs)
 
 /obj/effect/spawner/lootdrop/spentcasing

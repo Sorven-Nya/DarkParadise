@@ -4,6 +4,7 @@
 	has_unlimited_silicon_privilege = TRUE
 	weather_immunities = list(TRAIT_WEATHER_IMMUNE)
 	abstract_type = /mob/living/silicon
+	initial_language_holder = /datum/language_holder/atom_basic
 	looting_icon_mode = LOOT_ICON_FLAT_ICON_TYPE_CACHABLE
 	examine_cursor_icon = null
 	var/syndicate = 0
@@ -16,8 +17,6 @@
 	var/list/alarm_types_show = list("Motion" = 0, "Fire" = 0, "Atmosphere" = 0, "Power" = 0, "Camera" = 0)
 	var/list/alarm_types_clear = list("Motion" = 0, "Fire" = 0, "Atmosphere" = 0, "Power" = 0, "Camera" = 0)
 	var/list/alarms_listend_for = list("Motion", "Fire", "Atmosphere", "Power", "Camera")
-	//var/list/hud_list[10]
-	var/list/speech_synthesizer_langs = list()	//which languages can be vocalized by the speech synthesizer
 	var/designation = ""
 	var/obj/item/camera/siliconcam/aiCamera = null //photography
 //Used in say.dm, allows for pAIs to have different say flavor text, as well as silicons, although the latter is not implemented.
@@ -43,8 +42,8 @@
 	var/obj/item/areaeditor/blueprints/cyborg/blueprints
 
 	var/list/silicon_subsystems = list(
-		/mob/living/silicon/proc/subsystem_open_gps,
-		/mob/living/silicon/proc/subsystem_law_manager
+		VERB_META(/mob/living/silicon, subsystem_open_gps),
+		VERB_META(/mob/living/silicon, subsystem_law_manager),
 	)
 
 	var/obj/item/inventory_head
@@ -86,8 +85,6 @@
 /mob/living/silicon/Initialize(mapload)
 	. = ..()
 	GLOB.silicon_mob_list |= src
-
-	add_language(LANGUAGE_GALACTIC_COMMON)
 
 	init_subsystems()
 
@@ -157,6 +154,9 @@
 	else if(length(alarms_to_show))
 
 		var/list/msg = list("--- ")
+
+		if(alarm_types_show["Tracking"])
+			msg += "СЛЕЖЕНИЕ: обнаружено тревог — [alarm_types_show["Tracking"]]. - "
 
 		if(alarm_types_show["Burglar"])
 			msg += "BURGLAR: [alarm_types_show["Burglar"]] alarms detected. - "
@@ -293,40 +293,6 @@
 	. = status_tab_data
 	status_tab_data[++status_tab_data.len] = show_system_integrity()
 
-//Silicon mob language procs
-
-/mob/living/silicon/can_speak_language(datum/language/speaking)
-	return universal_speak || (speaking in speech_synthesizer_langs)	//need speech synthesizer support to vocalize a language
-
-/mob/living/silicon/add_language(language, can_speak = TRUE)
-	if(..(language) && can_speak)
-		speech_synthesizer_langs.Add(GLOB.all_languages[language])
-		return TRUE
-
-/mob/living/silicon/remove_language(language_name)
-	..(language_name)
-
-	for(var/datum/language/language in speech_synthesizer_langs)
-		if(language.name == language_name)
-			speech_synthesizer_langs -= language
-
-/mob/living/silicon/check_lang_data()
-	. = ""
-
-	if(default_language)
-		. += "Current default language: [default_language] - <a href='byond://?src=[UID()];default_lang=reset'>reset</a><br><br>"
-
-	for(var/datum/language/language in languages)
-		if(!(language.flags & NONGLOBAL))
-			var/default_str
-			if(language == default_language)
-				default_str = " - default - <a href='byond://?src=[UID()];default_lang=reset'>reset</a>"
-			else
-				default_str = " - <a href=\"byond://?src=[UID()];default_lang=[language]\">set default</a>"
-
-			var/synth = (language in speech_synthesizer_langs)
-			. += "<b>[language.name] (:[language.key])</b>[synth ? default_str : null]<br>Speech Synthesizer: <i>[synth ? "YES" : "NOT SUPPORTED"]</i><br>[language.desc]<br><br>"
-
 // this function displays the stations manifest in a separate window
 /mob/living/silicon/proc/show_station_manifest()
 	GLOB.generic_crew_manifest.ui_interact(usr)
@@ -334,18 +300,10 @@
 /mob/living/silicon/assess_threat() //Secbots won't hunt silicon units
 	return -10
 
-/mob/living/silicon/verb/pose()
-	set name = "Задать позу"
-	set desc = "Sets a description which will be shown when someone examines you."
-	set category = VERB_CATEGORY_IC
+GAME_VERB_DESC(/mob/living/silicon, pose, "Задать позу", "Устанавливает короткое описание отображаемое при омотре вас.", VERB_CATEGORY_IC)
+	pose = tgui_input_text(usr, "Это [declent_ru(NOMINATIVE)]. [capitalize(GEND_HE_SHE(src))]...", "Выбор позы", pose)
 
-	pose =  tgui_input_text(usr, "This is [src]. It is...", "Pose", null, max_length = MAX_MESSAGE_LEN)
-
-/mob/living/silicon/verb/set_flavor()
-	set name = "Описание внешности"
-	set desc = "Sets an extended description of your character's features."
-	set category = VERB_CATEGORY_IC
-
+GAME_VERB_DESC(/mob/living/silicon, set_flavor, "Описание внешности", "Устанавливает подробное описание внешности вашего персонажа.", VERB_CATEGORY_IC)
 	update_flavor_text()
 
 /mob/living/silicon/binarycheck()

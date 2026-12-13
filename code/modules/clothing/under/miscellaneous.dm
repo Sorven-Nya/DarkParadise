@@ -1433,6 +1433,106 @@
 		PREPOSITIONAL = "сарафане",
 	)
 
+/obj/item/clothing/under/kimono
+	name = "sakura kimono"
+	desc = "Сливовое шёлковое кимоно с цветами сакуры и коралловым поясом оби."
+	gender = NEUTER
+	icon_state = "kimono_sakura"
+	item_state = "p_suit"
+	can_adjust = FALSE
+
+/obj/item/clothing/under/kimono/get_ru_names()
+	return alist(
+		NOMINATIVE = "кимоно с сакурой",
+		GENITIVE = "кимоно с сакурой",
+		DATIVE = "кимоно с сакурой",
+		ACCUSATIVE = "кимоно с сакурой",
+		INSTRUMENTAL = "кимоно с сакурой",
+		PREPOSITIONAL = "кимоно с сакурой",
+	)
+
+/obj/item/clothing/under/kimono/crane
+	name = "crane kimono"
+	desc = "Тёмно-синее шёлковое кимоно с журавлями на подоле и золотистым поясом оби."
+	icon_state = "kimono_crane"
+	item_state = "b_suit"
+
+/obj/item/clothing/under/kimono/crane/get_ru_names()
+	return alist(
+		NOMINATIVE = "кимоно с журавлями",
+		GENITIVE = "кимоно с журавлями",
+		DATIVE = "кимоно с журавлями",
+		ACCUSATIVE = "кимоно с журавлями",
+		INSTRUMENTAL = "кимоно с журавлями",
+		PREPOSITIONAL = "кимоно с журавлями",
+	)
+
+/obj/item/clothing/under/kimono/chrysanthemum
+	name = "chrysanthemum kimono"
+	desc = "Красное шёлковое кимоно с золотистыми хризантемами и чёрным поясом оби."
+	icon_state = "kimono_chrysanthemum"
+	item_state = "r_suit"
+
+/obj/item/clothing/under/kimono/chrysanthemum/get_ru_names()
+	return alist(
+		NOMINATIVE = "кимоно с хризантемами",
+		GENITIVE = "кимоно с хризантемами",
+		DATIVE = "кимоно с хризантемами",
+		ACCUSATIVE = "кимоно с хризантемами",
+		INSTRUMENTAL = "кимоно с хризантемами",
+		PREPOSITIONAL = "кимоно с хризантемами",
+	)
+
+/obj/item/clothing/under/yukata
+	name = "wave yukata"
+	desc = "Лёгкая хлопковая юката с узором из волн и светлым поясом оби."
+	gender = FEMALE
+	icon_state = "yukata_wave"
+	item_state = "b_suit"
+	can_adjust = FALSE
+
+/obj/item/clothing/under/yukata/get_ru_names()
+	return alist(
+		NOMINATIVE = "юката с волнами",
+		GENITIVE = "юкаты с волнами",
+		DATIVE = "юкате с волнами",
+		ACCUSATIVE = "юкату с волнами",
+		INSTRUMENTAL = "юкатой с волнами",
+		PREPOSITIONAL = "юкате с волнами",
+	)
+
+/obj/item/clothing/under/yukata/bamboo
+	name = "bamboo yukata"
+	desc = "Светлая хлопковая юката с листьями бамбука и зелёным поясом оби."
+	icon_state = "yukata_leaf"
+	item_state = "scratch"
+
+/obj/item/clothing/under/yukata/bamboo/get_ru_names()
+	return alist(
+		NOMINATIVE = "юката с бамбуком",
+		GENITIVE = "юкаты с бамбуком",
+		DATIVE = "юкате с бамбуком",
+		ACCUSATIVE = "юкату с бамбуком",
+		INSTRUMENTAL = "юкатой с бамбуком",
+		PREPOSITIONAL = "юкате с бамбуком",
+	)
+
+/obj/item/clothing/under/yukata/dragonfly
+	name = "dragonfly yukata"
+	desc = "Сиреневая хлопковая юката со стрекозами и коралловым поясом оби."
+	icon_state = "yukata_dragonfly"
+	item_state = "p_suit"
+
+/obj/item/clothing/under/yukata/dragonfly/get_ru_names()
+	return alist(
+		NOMINATIVE = "юката со стрекозами",
+		GENITIVE = "юкаты со стрекозами",
+		DATIVE = "юкате со стрекозами",
+		ACCUSATIVE = "юкату со стрекозами",
+		INSTRUMENTAL = "юкатой со стрекозами",
+		PREPOSITIONAL = "юкате со стрекозами",
+	)
+
 /obj/item/clothing/under/captainparade
 	name = "captain's parade uniform"
 	desc = "Капитанская роскошная одежда, для особых случаев."
@@ -2599,7 +2699,7 @@
 	can_adjust = FALSE
 	icon_state = "masterli"
 	item_state = "masterli"
-	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION, SPECIES_SWINE)
 
 /obj/item/clothing/under/martialsuit/masterli/get_ru_names()
 	return alist(
@@ -2618,7 +2718,7 @@
 	can_adjust = FALSE
 	icon_state = "masterdragon"
 	item_state = "masterdragon"
-	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION, SPECIES_SWINE)
 
 /obj/item/clothing/under/martialsuit/masterdragon/get_ru_names()
 	return alist(
@@ -2637,7 +2737,7 @@
 	can_adjust = FALSE
 	icon_state = "redkunoichi"
 	item_state = "redkunoichi"
-	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION, SPECIES_SWINE)
 
 /obj/item/clothing/under/martialsuit/redkunoichi/get_ru_names()
 	return alist(
@@ -2656,7 +2756,7 @@
 	can_adjust = FALSE
 	icon_state = "bluekunoichi"
 	item_state = "bluekunoichi"
-	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_MACHINEPERSON, SPECIES_SKRELL, SPECIES_SLIMEPERSON, SPECIES_TAJARAN, SPECIES_NUCLEATION, SPECIES_SWINE)
 
 /obj/item/clothing/under/martialsuit/bluekunoichi/get_ru_names()
 	return alist(
@@ -2689,7 +2789,7 @@
 	qdel(src)
 
 /obj/item/clothing/under/tchaikowsky
-	species_restricted = list(SPECIES_HUMAN)
+	species_restricted = list(SPECIES_HUMAN, SPECIES_SWINE)
 
 /obj/item/clothing/under/tchaikowsky/sechighwaist
 	name = "security high waist female uniform"
@@ -2817,4 +2917,126 @@
 		ACCUSATIVE = "коричневую бейсбольную униформу",
 		INSTRUMENTAL = "коричневой бейсбольной униформой",
 		PREPOSITIONAL = "коричневой бейсбольной униформе",
+	)
+
+/obj/item/clothing/under/chad
+	name = "Chad suit"
+	desc = "Должно быть абсолютно очевидным — перед вами настоящая легенда."
+	over_shoes = TRUE
+	can_adjust = FALSE
+	icon_state = "chadsuit"
+	item_state = "chadsuit"
+	species_restricted = list(SPECIES_HUMAN, SPECIES_SWINE)
+
+/obj/item/clothing/under/chad/get_ru_names()
+	return alist(
+		NOMINATIVE = "костюм Гигачада",
+		GENITIVE = "костюма Гигачада",
+		DATIVE = "костюму Гигачада",
+		ACCUSATIVE = "костюм Гигачада",
+		INSTRUMENTAL = "костюмом Гигачада",
+		PREPOSITIONAL = "костюме Гигачада",
+	)
+
+/obj/item/clothing/under/bandit
+	name = "bandit suit"
+	desc = "Грубая полосатая ткань и потёртые брюки. Наряд человека, который не боится показать своё прошлое."
+	icon_state = "bandit"
+	item_state = "bandit"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/bandit/get_ru_names()
+	return alist(
+		NOMINATIVE = "бандитский костюм",
+		GENITIVE = "бандитского костюма",
+		DATIVE = "бандитскому костюму",
+		ACCUSATIVE = "бандитский костюм",
+		INSTRUMENTAL = "бандитским костюмом",
+		PREPOSITIONAL = "бандитском костюме",
+	)
+
+/obj/item/clothing/under/goon
+	name = "goon suit"
+	desc = "Минималистичный тёмный наряд. Одежда для тех, кто предпочитает решать вопросы кулаками, а не словами."
+	icon_state = "goon"
+	item_state = "goon"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/goon/get_ru_names()
+	return alist(
+		NOMINATIVE = "костюм громилы",
+		GENITIVE = "костюма громилы",
+		DATIVE = "костюму громилы",
+		ACCUSATIVE = "костюм громилы",
+		INSTRUMENTAL = "костюмом громилы",
+		PREPOSITIONAL = "костюме громилы",
+	)
+
+
+/obj/item/clothing/under/gopnik
+	name = "gopnik suit"
+	desc = "Легкая куртка с объёмным меховым воротником. Одежда, которая одновременно согревает и запугивает."
+	icon_state = "gopnik"
+	item_state = "gopnik"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/gopnik/get_ru_names()
+	return alist(
+		NOMINATIVE = "костюм гопника",
+		GENITIVE = "костюма гопника",
+		DATIVE = "костюму гопника",
+		ACCUSATIVE = "костюм гопника",
+		INSTRUMENTAL = "костюмом гопника",
+		PREPOSITIONAL = "костюме гопника",
+	)
+
+/obj/item/clothing/under/chainsmoker
+	name = "chainsmoker suit"
+	desc = "Простая выцветшая футболка и штаны. Наряд человека, которому плевать на мнение окружающих — главное, чтобы было комфортно."
+	icon_state = "chainsmoker"
+	item_state = "chainsmoker"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/chainsmoker/get_ru_names()
+	return alist(
+		NOMINATIVE = "костюм курильщика",
+		GENITIVE = "костюма курильщика",
+		DATIVE = "костюму курильщика",
+		ACCUSATIVE = "костюм курильщика",
+		INSTRUMENTAL = "костюмом курильщика",
+		PREPOSITIONAL = "костюме курильщика",
+	)
+
+/obj/item/clothing/under/maleclub
+	name = "male club suit"
+	desc = "Потёртый синий клубный костюм с жёлтой рубашкой и тёмным галстуком. Пахнет джазом, сигаретным дымом и плохими решениями."
+	icon_state = "male_club_outfit"
+	item_state = "male_club_outfit"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/maleclub/get_ru_names()
+	return alist(
+		NOMINATIVE = "мужской клубный костюм",
+		GENITIVE = "мужского клубного костюма",
+		DATIVE = "мужскому клубному костюму",
+		ACCUSATIVE = "мужской клубный костюм",
+		INSTRUMENTAL = "мужским клубным костюмом",
+		PREPOSITIONAL = "мужском клубном костюме",
+	)
+
+/obj/item/clothing/under/girlclub
+	name = "girl club suit"
+	desc = "Жёлтый топ и короткие шорты."
+	icon_state = "girl_club_outfit"
+	item_state = "girl_club_outfit"
+	species_restricted = list("exclude", SPECIES_ASHWALKER_BASIC, SPECIES_ASHWALKER_SHAMAN, SPECIES_UNATHI, SPECIES_VOX, SPECIES_VOX_ARMALIS, "lesser form")
+
+/obj/item/clothing/under/girlclub/get_ru_names()
+	return alist(
+		NOMINATIVE = "женский клубный костюм",
+		GENITIVE = "женского клубного костюма",
+		DATIVE = "женскому клубному костюму",
+		ACCUSATIVE = "женский клубный костюм",
+		INSTRUMENTAL = "женским клубным костюмом",
+		PREPOSITIONAL = "женском клубном костюме",
 	)

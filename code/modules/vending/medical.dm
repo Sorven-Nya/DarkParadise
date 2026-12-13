@@ -1,4 +1,5 @@
 /obj/machinery/vending/medical
+	payment_department = STATION_DEPARTMENT_MEDICAL
 	name = "NanoMed Plus"
 	desc = "Медицинский раздатчик веществ."
 	icon_state = "med_off"
@@ -68,16 +69,16 @@
 			"name" = "Бутылки",
 			"icon" = "flask",
 			"products" = list(
-				/obj/item/reagent_containers/glass/bottle/oculine = 5,
-				/obj/item/reagent_containers/glass/bottle/epinephrine = 5,
-				/obj/item/reagent_containers/glass/bottle/saline = 5,
-				/obj/item/reagent_containers/glass/bottle/charcoal = 5,
-				/obj/item/reagent_containers/glass/bottle/salicylic = 5,
-				/obj/item/reagent_containers/glass/bottle/morphine = 5,
-				/obj/item/reagent_containers/glass/bottle/ether = 5,
-				/obj/item/reagent_containers/glass/bottle/potassium_iodide = 5,
-				/obj/item/reagent_containers/glass/bottle/atropine = 5,
-				/obj/item/reagent_containers/glass/bottle/diphenhydramine = 5,
+				/obj/item/reagent_containers/cup/bottle/oculine = 5,
+				/obj/item/reagent_containers/cup/bottle/epinephrine = 5,
+				/obj/item/reagent_containers/cup/bottle/saline = 5,
+				/obj/item/reagent_containers/cup/bottle/charcoal = 5,
+				/obj/item/reagent_containers/cup/bottle/salicylic = 5,
+				/obj/item/reagent_containers/cup/bottle/morphine = 5,
+				/obj/item/reagent_containers/cup/bottle/ether = 5,
+				/obj/item/reagent_containers/cup/bottle/potassium_iodide = 5,
+				/obj/item/reagent_containers/cup/bottle/atropine = 5,
+				/obj/item/reagent_containers/cup/bottle/diphenhydramine = 5,
 			),
 		),
 		list(
@@ -96,7 +97,7 @@
 			"icon" = "ellipsis",
 			"products" = list(
 				/obj/item/reagent_containers/dropper = 5,
-				/obj/item/reagent_containers/glass/beaker = 8,
+				/obj/item/reagent_containers/cup/beaker = 8,
 				/obj/item/reagent_containers/iv_bag/slime = 2,
 			),
 		),
@@ -110,8 +111,8 @@
 		/obj/item/stack/medical/bruise_pack/military = 5,
 	)
 	contraband = list(
-		/obj/item/reagent_containers/glass/bottle/sulfonal = 3,
-		/obj/item/reagent_containers/glass/bottle/pancuronium = 3,
+		/obj/item/reagent_containers/cup/bottle/sulfonal = 3,
+		/obj/item/reagent_containers/cup/bottle/pancuronium = 3,
 	)
 	armor = list(MELEE = 50, BULLET = 20, LASER = 20, ENERGY = 20, BOMB = 0, BIO = 0, FIRE = 100, ACID = 70)
 	resistance_flags = FIRE_PROOF

@@ -78,8 +78,8 @@
 /mob/living/simple_animal/bot/secbot/beepsky/explode()
 	var/turf/Tsec = get_turf(src)
 	new /obj/item/stock_parts/cell/potato(Tsec)
-	var/obj/item/reagent_containers/food/drinks/drinkingglass/S = new(Tsec)
-	S.reagents.add_reagent("whiskey", 15)
+	var/obj/item/reagent_containers/cup/glass/drinkingglass/S = new(Tsec)
+	S.reagents.add_reagent(/datum/reagent/consumable/ethanol/whiskey, 15)
 	S.on_reagent_change()
 	..()
 
@@ -176,7 +176,7 @@
 	access_card.access += J.get_access()
 	prev_access = access_card.access
 
-	AddSpell(new /obj/effect/proc_holder/spell/bot_speed)
+	AddSpell(new /datum/action/cooldown/spell/bot_speed)
 
 	var/static/list/loc_connections = list(
 		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
@@ -289,15 +289,17 @@
 		return .
 	retaliate(user)
 
-/mob/living/simple_animal/bot/secbot/emag_act(mob/user)
-	..()
-	if(emagged == 2)
-		if(user)
-			to_chat(user, span_danger("Вы замыкаете микросхемы системы целеуказания [declent_ru(GENITIVE)]."))
-			oldtarget_name = user.name
-		audible_message(span_danger("[DECLENT_RU_CAP(src, NOMINATIVE)] странно жужжит!"))
-		declare_arrests = FALSE
-		icon_state = "[base_icon][on]"
+/mob/living/simple_animal/bot/secbot/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(!. || emagged != 2)
+		return .
+	audible_message(span_danger("[DECLENT_RU_CAP(src, NOMINATIVE)] странно жужжит!"))
+	declare_arrests = FALSE
+	icon_state = "[base_icon][on]"
+	if(user)
+		to_chat(user, span_danger("Вы замыкаете микросхемы системы целеуказания [declent_ru(GENITIVE)]."))
+		oldtarget_name = user.name
+	return TRUE
 
 /mob/living/simple_animal/bot/secbot/bullet_act(obj/projectile/Proj)
 	if(istype(Proj ,/obj/projectile/beam) || istype(Proj,/obj/projectile/bullet))
@@ -387,11 +389,8 @@
 
 	prev_flashing_lights = flashing_lights
 
-/mob/living/simple_animal/bot/secbot/verb/toggle_flashing_lights()
-	set name = "Вкл/выкл фонарик"
-	set category = VERB_CATEGORY_OBJECT
-	set src = usr
 
+GAME_VERB(/mob/living/simple_animal/bot/secbot, toggle_flashing_lights, "Вкл/выкл фонарик", VERB_CATEGORY_IC)
 	flashing_lights = !flashing_lights
 
 /mob/living/simple_animal/bot/secbot/handle_automated_action()

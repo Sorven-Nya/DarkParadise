@@ -154,7 +154,7 @@
 		user.RemoveElement(/datum/element/waddling)
 
 /obj/item/clothing/shoes/magboots/clown/CtrlClick(mob/living/user)
-	if(!isliving(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!isliving(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(user.get_active_hand() != src)
 		balloon_alert(user, "нужно держать в руках!")
@@ -177,12 +177,13 @@
 	light_system = OVERLAY_LIGHT
 	light_on = FALSE
 	light_range = 2
+	clothing_flags = CASTING_CLOTHES
 
 /obj/item/clothing/shoes/magboots/wizard/toggle_magpulse(mob/user, silent = FALSE)
 	if(!user || !user.mind)
 		return
 
-	if(user.mind in SSticker.mode.wizards)
+	if(iswizard(user))
 		if(magpulse) //faint blue light when shoes are turned on gives a reason to turn them off when not needed in maint
 			set_light_on(FALSE)
 		else

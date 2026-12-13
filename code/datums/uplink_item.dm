@@ -12,10 +12,15 @@
 	var/list/sales_items = generate_discounts ? list() : null
 
 	for(var/datum/uplink_item/uplink_item as anything in GLOB.uplink_items)
-		if(length(uplink_item.uplinktypes) && !(target_uplink.uplink_type in uplink_item.uplinktypes) && target_uplink.uplink_type != UPLINK_TYPE_ADMIN)
+		var/checked_uplink_type = target_uplink.uplink_type
+		if(checked_uplink_type == UPLINK_TYPE_CLOWN_OPS && !istype(uplink_item, /datum/uplink_item/clownops))
+			if(!(uplink_item.type in GLOB.clownops_shared_stock))
+				continue
+			checked_uplink_type = UPLINK_TYPE_NUCLEAR
+		if(length(uplink_item.uplinktypes) && !(checked_uplink_type in uplink_item.uplinktypes) && checked_uplink_type != UPLINK_TYPE_ADMIN)
 			continue
 
-		if(length(uplink_item.excludefrom) && (target_uplink.uplink_type in uplink_item.excludefrom) && target_uplink.uplink_type != UPLINK_TYPE_ADMIN)
+		if(length(uplink_item.excludefrom) && (checked_uplink_type in uplink_item.excludefrom) && checked_uplink_type != UPLINK_TYPE_ADMIN)
 			continue
 
 		if(uplink_item.limited_stock != -1 || (uplink_item.can_discount && uplink_item.refundable))
@@ -330,7 +335,7 @@
 	name = "Элитарный соус шефа"
 	desc = "Фирменный соус, приготовленный из мухоморов. Токсический эффект будет зависеть от того, как долго он остаётся в организме, \
 			чем больше доза, тем больше времени потребуется для её усвоения."
-	item = /obj/item/reagent_containers/food/condiment/syndisauce
+	item = /obj/item/reagent_containers/condiment/syndisauce
 	cost = 1
 	job = list(JOB_TITLE_CHEF)
 
@@ -481,7 +486,7 @@
 /datum/uplink_item/jobspecific/gbs
 	name = "Бутылка с вирусом ГБС"
 	desc = "Содержит чрезвычайно смертельный вирус ГБС, в начальной фазе имитирующий симптомы гриппа, но со временем разрывает тело носителя."
-	item = /obj/item/reagent_containers/glass/bottle/gbs
+	item = /obj/item/reagent_containers/cup/bottle/gbs
 	cost = 60
 	job = list(JOB_TITLE_VIROLOGIST)
 	surplus = 0
@@ -534,7 +539,7 @@
 
 /datum/uplink_item/jobspecific/gatfruit
 	name = "Семена Гатфрукта"
-	desc = "Пачка семян Гатфрукта, съев плоды которого можно получить револьвер .36 калибра! \
+	desc = "Пачка семян Гатфрукта, съев плоды которого можно получить горохострел! \
 			Кроме того, растение содержит химические элементы: 10% серы, 10% углерода, 7% азота и 5% калия."
 	item = /obj/item/seeds/gatfruit
 	cost = 22
@@ -575,6 +580,7 @@
 	job = list(JOB_TITLE_ENGINEER, JOB_TITLE_CHIEF_ENGINEER, JOB_TITLE_ENGINEER_TRAINEE, JOB_TITLE_ATMOSTECH)
 	hijack_only = TRUE
 	excludefrom = list(UPLINK_TYPE_NUCLEAR)
+	surplus = 0
 
 //SCI
 
@@ -672,7 +678,7 @@
 /datum/uplink_item/jobspecific/poisonbottle
 	name = "Бутылка с ядом"
 	desc = "Синдикат отправит вам флакон с 40 единицами случайно выбранного яда. Этот яд может быть как совершенно неэффективным, так и крайне смертельным."
-	item = /obj/item/reagent_containers/glass/bottle/traitor
+	item = /obj/item/reagent_containers/cup/bottle/traitor
 	cost = 10
 	job = list(JOB_TITLE_RD, JOB_TITLE_CMO, JOB_TITLE_DOCTOR, JOB_TITLE_MINING_MEDIC, JOB_TITLE_MEDICAL_INTERN, JOB_TITLE_PSYCHIATRIST, \
 			JOB_TITLE_CHEMIST, JOB_TITLE_PARAMEDIC, JOB_TITLE_VIROLOGIST, JOB_TITLE_BARTENDER, JOB_TITLE_CHEF)
@@ -839,7 +845,7 @@
 
 /datum/uplink_item/dangerous/kedr
 	name = "Пистолет-пулемёт K-45"
-	desc = "Комплект с компактным пистолет-пулемётом K-45 калибра 9 мм, четыре дополнительных магазина к нему и универсальный глушитель."
+	desc = "Комплект с компактным пистолетом-пулемётом K-45 калибра 9 мм, четыре дополнительных магазина к нему и универсальный глушитель."
 	item = /obj/item/storage/box/syndie_kit/kedr_kit
 	cost = 35
 	excludefrom = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
@@ -902,12 +908,11 @@
 
 /datum/uplink_item/dangerous/flamethrower
 	name = "Огнемёт"
-	desc = "Оснащён канистрой плазмы, украденной с одной из станций Nanotrasen. \
-			Идеальное для борьбы с живой силой в узких пространствах. Используйте с осторожностью!"
-	item = /obj/item/flamethrower/full/tank
-	cost = 20
+	desc = "Химический огнемёт, работающий на нестабильной смеси топлива и напалма. Поставляется с предварительно заполненным баллоном. Не использовать с осторожностью."
+	item = /obj/item/chemical_flamethrower/extended/nuclear
+	cost = 40
 	uplinktypes = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
-	surplus = 40
+	surplus = 50
 
 /datum/uplink_item/dangerous/rapid
 	name = "Перчатки \"Полярная Звезда\""
@@ -994,6 +999,14 @@
 	cost = 12
 	surplus = 0
 	uplinktypes = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+
+/datum/uplink_item/dangerous/hunting_spear
+	name = "Охотничье копье"
+	desc = "Крайне незаконная модификация стандартных прото-кинетических копий. Бросок копья по цели или же промах приведет к телепортации копья обратно \
+	в руку пользователя. Если копье сможет проткнуть живое существо, то наконечник отсоединится и останется в вашей жертве, принося ужасающие страдания. \
+	В отличие от базовой версии, данное копье способно работать в условиях стандартного давления. Самое главное — не допустите, чтобы ваш враг успел перехватить копье до его возвращения в вашу руку."
+	item = /obj/item/twohanded/mining_spear/syndie
+	cost = 30
 
 /**
  * MARK: Support & Mechas
@@ -1096,7 +1109,7 @@
 
 /datum/uplink_item/ammo/kedr_ammo
 	name = "Пистолет-пулемет K-45 — 4 магазина 9 мм"
-	desc = "Четыре магазина на 20 стандартных патронов калибра 9 мм. Подходят к пистолет-пулемету K-45."
+	desc = "Четыре магазина на 20 стандартных патронов калибра 9 мм. Подходят к пистолету-пулемёту K-45."
 	item = /obj/item/storage/box/syndie_kit/kedr_ammo
 	cost = 4
 
@@ -1315,6 +1328,13 @@
 	cost = 4
 	uplinktypes = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST, UPLINK_TYPE_TRAITOR)
 
+/datum/uplink_item/ammo/chemical_canister
+	name = "Коробка с баллонами для химического огнемёта"
+	desc = "Коробка с 2 баллонами огнемётного топлива — как раз достаточно, чтобы заправить огнемёт!"
+	item = /obj/item/storage/box/syndie_kit/chemical_canister
+	cost = 30
+	uplinktypes = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+
 /**
  * MARK: Stealthy Weapons
  */
@@ -1465,6 +1485,13 @@
 	item = /obj/item/toy/plushie/carp/dehy_carp
 	cost = 7
 
+/datum/uplink_item/stealthy_weapons/assassin_pen
+	name = "Ручка ассасина"
+	desc = "Небольшое одноразовое устройство в корпусе ручки, способное тихо выстрелить встроенным десяти миллиметровым экспансивным патроном при ударе в ближнем бою. \
+			Особо эффективно против незащищённых целей. Перед выстрелом необходимо взвести щёлкнув кнопкой ручки."
+	item = /obj/item/pen/assassin
+	cost = 5
+
 /**
  * MARK: Grenades & Explosives
  */
@@ -1609,6 +1636,14 @@
 	item = /obj/item/storage/belt/grenade/frag
 	cost = 10
 
+/datum/uplink_item/explosives/contact_frag_grenade
+	name = "Пояс боевых контактных осколочных гранат"
+	desc = "Пояс, содержащий 4 мощные боевые контактные осколочные гранаты."
+	item = /obj/item/storage/belt/grenade/frag/contact
+	cost = 20
+	hijack_only = TRUE
+	surplus = FALSE
+
 /datum/uplink_item/explosives/grenadier
 	name = "Пояс гренадера"
 	desc = "Пояс, наполненный 26 разнообразными гранатами, включает в себя: 4 дымовых шашки, 2 ЭМИ гранаты, 4 глюонные гранаты, 1 кислотную гранату, \
@@ -1666,6 +1701,13 @@
 	cost = 2
 	surplus = 35
 	item = /obj/item/storage/box/syndie_kit/counterfeiter_bundle
+
+/datum/uplink_item/stealthy_tools/codespeak_manual
+	name = "Учебник кодового языка"
+	desc = "Агентов Синдиката можно обучить набору кодовых слов, передающих сложную информацию. Для остальных это звучит как случайные понятия и названия напитков. \
+			Этот учебник научит вас кодовому языку. Ударив им другого человека, вы обучите и его. Подарочное издание, количество использований не ограничено."
+	item = /obj/item/language_manual/codespeak_manual/unlimited
+	cost = 3
 
 /datum/uplink_item/stealthy_tools/chameleonflag
 	name = "Флаг \"Хамелеон\""
@@ -1795,6 +1837,14 @@
 			Однако, они не отличаются стабильностью, и маскировка отключается примерно через 30 минут."
 	item = /obj/item/storage/box/syndie_kit/chameleon_counter
 	cost = 6
+
+/datum/uplink_item/stealthy_tools/midichlorian_injector
+	name = "Инъектор мидихлориан"
+	desc = "Всего одна инъекция наделит любой организм связью с Силой, а также дарует мастерство владения энергетическим мечом. \
+			Энергетический меч в комплекте."
+	item = /obj/item/storage/box/syndie_kit/midichlorian
+	cost = 60
+	excludefrom = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
 
 /**
  * MARK: Devices & Tools
@@ -2352,18 +2402,6 @@
 	item = /obj/item/implanter/fake_mindshield
 	cost = 5
 
-/datum/uplink_item/implants/neurotrainer
-	name = "Нейротренер небоевых навыков"
-	desc = "Нейротренер который позволяет улучший любой небоевой навык на ваш выбор."
-	item = /obj/item/neurotrainer/all_without_combat
-	cost = 8
-
-/datum/uplink_item/implants/combat_neurotrainer
-	name = "Нейротренер боевых навыков"
-	desc = "Нейротренер который позволяет улучший любой боевой навык на ваш выбор."
-	item = /obj/item/neurotrainer/combat
-	cost = 15
-
 /**
  * MARK: Cybernetic Implants
  */
@@ -2403,6 +2441,47 @@
 			Устойчив к ЭМИ. Поставляется в комплекте с автоимплантером."
 	item = /obj/item/storage/box/cyber_implants/reviver_hardened
 	cost = 40
+
+/datum/uplink_item/cyber_implants/razorwire
+	name = "Автоимплантер ручного импланта с моноструной"
+	desc = "Длинный отрезок мономолекулярной нити, встроенный в тыльную сторону вашей руки. \
+		Невероятно тонкая и безупречно острая, она без труда прорежет органические материалы; \
+		даже с нескольких шагов. Однако результат против чего-либо более прочного будет сильно различаться."
+	item = /obj/item/autoimplanter/oneuse/razorwire
+	cost = 20
+	uplinktypes = list(UPLINK_TYPE_TRAITOR, UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+	excludefrom = list()
+
+/datum/uplink_item/cyber_implants/scope_eyes
+	name = "Автоимплантер с укреплёнными глазными имплантами \"Калейдо Оптикс\""
+	desc = "Эти кибернетические глазные импланты позволят вам приближать далёкие объекты. \
+	Многие пользователи находят это дезориентирующим и им трудно взаимодействовать с предметами вблизи, когда имплант активен. \
+	Эта пара была усилена для персонала специальных операций."
+	item = /obj/item/autoimplanter/oneuse/scope_eyes
+	cost = 10
+	uplinktypes = list(UPLINK_TYPE_TRAITOR, UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+	excludefrom = list()
+
+/datum/uplink_item/cyber_implants/hackerman_deck
+	name = "Автоимплантер беспроводной системы взлома \"Бинят\""
+	desc = "Этот имплант позволит вам удалённо применять ЕМАГ на расстоянии. Однако при использовании он будет слегка обжигать вас \
+	и будет довольно заметен в момент применения ЕМАГа на объекте. \
+	Не отображается на неулучшенных сканерах тела. Несовместим с сенсорным компьютером \"Кани-Лаака\"."
+	item = /obj/item/autoimplanter/oneuse/hackerman_deck
+	uplinktypes = list(UPLINK_TYPE_TRAITOR, UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+	cost = 30 // Probably slightly less useful than an emag with heat / cooldown, but I am not going to make it cheaper or everyone picks it over emag
+
+/datum/uplink_item/cyber_implants/sensory_enhancer
+	name = "Автоимплантер сенсорного компьютера \"Кани-Лаака\""
+	desc = "Предупреждение об эпилепсии: наркотик имеет яркие визуальные эффекты! \
+	Этот спинной имплант будет вводить в ваш организм мефедрон — мощный стимулятор, наносящий лёгкий урон сердцу.\
+	Этот стимулятор обеспечит более высокую скорость передвижения, лёгкую устойчивость к боли, иммунитет к замедлению от ползания и более быстрые атаки, но не защитит от оглушения.\
+	Передозировка нанесёт огромный урон сердцу, но позволит пользователю уклоняться от пуль в течение минуты и атаковать ещё быстрее.\
+	Две минуты нормальной работы, пять минут перезарядки, неограниченное использование. Несовместим с беспроводной системой взлома \"Бинят\"."
+	item = /obj/item/autoimplanter/oneuse/sensory_enhancer
+	cost = 40
+	uplinktypes = list(UPLINK_TYPE_TRAITOR)
+	excludefrom = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST) //No, nukies do not get to dodge bullets.
 
 /datum/uplink_item/cyber_implants/mantisblade
 	name = "Клинки богомола"
@@ -2461,6 +2540,12 @@
 	desc = "Со вкусом \"Двойное яблочко\"."
 	item = /obj/item/ecig/syndi
 	cost = 3
+
+/datum/uplink_item/badass/stickers
+	name = "Набор наклеек \"Синдиката\""
+	desc = "Содержит 8 случайных наклеек, искусно сделанных под подозрительные предметы. Возможно, ими удастся одурачить экипаж."
+	item = /obj/item/storage/box/stickers/syndie_kit
+	cost = 1
 
 /datum/uplink_item/badass/syndiecards
 	name = "Игральные карты \"Синдиката\""
@@ -2553,6 +2638,14 @@
 	item = /obj/item/storage/briefcase/sniperbundle
 	cost = 110 // normally 135
 	uplinktypes = list(UPLINK_TYPE_NUCLEAR, UPLINK_TYPE_SST)
+
+/datum/uplink_item/bundles_TC/portal_gun
+	name = "Набор — Портальная пушка"
+	desc = "Коробка, в которой находятся: портальная пушка и два картриджа с квантовым транспортным раствором. \
+			Пушка пробивает пару связанных между собой порталов или проход в выбранную на карте локацию. \
+			Раствор расходуется с каждым выстрелом, но его можно синтезировать в химической лаборатории."
+	item = /obj/item/storage/box/syndie_kit/portal_gun
+	cost = 80
 
 /datum/uplink_item/bundles_TC/gun_mods
 	name = "Набор модулей для оружия"

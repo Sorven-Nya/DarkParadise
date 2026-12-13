@@ -13,8 +13,6 @@ SUBSYSTEM_DEF(mapping)
 	var/datum/map/next_map
 	/// Waht map to fallback
 	var/datum/map/fallback_map = new /datum/map/delta
-	/// List of all areas that can be accessed via IC means
-	var/list/teleportlocs
 	/// List of all areas that can be accessed via IC and OOC means
 	var/list/ghostteleportlocs
 	///What do we have as the lavaland theme today?
@@ -81,6 +79,12 @@ SUBSYSTEM_DEF(mapping)
 // This has to be here because world/New() uses [station_name()], which looks this datum up
 /datum/controller/subsystem/mapping/PreInit()
 	. = ..()
+	#ifdef FORCE_MAP
+	map_datum = text2path(FORCE_MAP)
+	if(map_datum)
+		map_datum = new map_datum
+	#endif
+
 	if(map_datum) // Dont do this again if we are recovering
 		return
 	if(fexists("data/next_map.txt"))
@@ -157,17 +161,24 @@ SUBSYSTEM_DEF(mapping)
 	preloadTemplates()
 	// Load the station
 	loadStation()
-
+	#ifndef SKIP_LAVALAND
 	if(!CONFIG_GET(flag/disable_lavaland) && !(map_datum.disables & DISABLE_LAVALAND))
 		loadLavaland()
+	#endif
+	#ifndef SKIP_TAIPAN
 	if(!CONFIG_GET(flag/disable_taipan) && !(map_datum.disables & DISABLE_TAIPAN))
 		loadTaipan()
+	#endif
+	#ifndef SKIP_AWAY_MISSION
 	// Pick a random away mission.
 	if(!CONFIG_GET(flag/disable_away_missions) && !(map_datum.disables & DISABLE_AWAY_MISSIONS))
 		loadAwayLevel()
+	#endif
+	#ifndef SKIP_SPACE_LEVELS
 	// Seed space ruins
 	if(!CONFIG_GET(flag/disable_space_ruins) && !(map_datum.disables & DISABLE_SPACE_RUINS))
 		handleRuins()
+	#endif
 
 	var/empty_z_traits = list(REACHABLE)
 #ifdef UNIT_TESTS
@@ -180,7 +191,7 @@ SUBSYSTEM_DEF(mapping)
 
 	// Setup the Z-level linkage
 	GLOB.space_manager.do_transition_setup()
-
+	#ifndef SKIP_LAVALAND
 	if(!CONFIG_GET(flag/disable_lavaland) && !(map_datum.disables & DISABLE_LAVALAND))
 		// Spawn Lavaland ruins and rivers.
 		log_startup_progress("Populating lavaland...")
@@ -200,6 +211,7 @@ SUBSYSTEM_DEF(mapping)
 			WARNING("!!!ERROR!!! Lavaland took FAR too long to generate at [time_spent] seconds. Notify maintainers immediately! !!!ERROR!!!")
 	else
 		log_startup_progress("Skipping lavaland ruins...")
+	#endif
 
 	// Create transit/reserve area for shuttle to fly in and out
 	var/base_transit_z = add_reservation_zlevel()
@@ -211,18 +223,7 @@ SUBSYSTEM_DEF(mapping)
 	generate_z_level_linkages(GLOB.space_manager.z_list)
 
 	// Now we make a list of areas for teleport locs
-	teleportlocs = list()
-	for(var/area/AR as anything in get_sorted_areas())
-		if(AR.no_teleportlocs)
-			continue
-		if(teleportlocs[AR.name])
-			continue
-		if(!AR.has_contained_turfs())
-			continue
-		if(is_station_level(AR.z))
-			teleportlocs[AR.name] = AR
-
-	teleportlocs = sortAssoc(teleportlocs)
+	process_teleport_locs()
 
 	ghostteleportlocs = list()
 	for(var/area/AR as anything in get_sorted_areas())
@@ -395,15 +396,15 @@ SUBSYSTEM_DEF(mapping)
 	log_startup_progress("Loading [map_datum.english_station_name]...")
 	var/map_z_level
 	if(map_datum.traits && length(map_datum.traits) && islist(map_datum.traits[1])) // we work with list of lists
-		map_z_level = GLOB.space_manager.add_new_zlevel(MAIN_STATION, linkage = map_datum.linkage, traits = map_datum.traits[1])
+		map_z_level = GLOB.space_manager.add_new_zlevel(MAIN_STATION, linkage = map_datum.linkage, traits = map_datum.traits[1], contain_turfs = FALSE)
 		if(length(map_datum.traits) > MULTIZ_WARN)
 			message_admins("Loading station with over [MULTIZ_WARN] levels(It has [length(map_datum.traits)]!!). May cause some issues with space levels and/or perfomance on server.")
 		for(var/i in 2 to length(map_datum.traits))
-			GLOB.space_manager.add_new_zlevel(MAIN_STATION + "([i])", linkage = map_datum.linkage, traits = map_datum.traits[i])
+			GLOB.space_manager.add_new_zlevel(MAIN_STATION + "([i])", linkage = map_datum.linkage, traits = map_datum.traits[i], contain_turfs = FALSE)
 	else
 		var/s_traits = map_datum.traits ? map_datum.traits : DEFAULT_STATION_TRATS
-		map_z_level = GLOB.space_manager.add_new_zlevel(MAIN_STATION, linkage = map_datum.linkage, traits = s_traits)
-	GLOB.maploader.load_map(WRAP_FILE(map_datum.map_path), z_offset = map_z_level)
+		map_z_level = GLOB.space_manager.add_new_zlevel(MAIN_STATION, linkage = map_datum.linkage, traits = s_traits, contain_turfs = FALSE)
+	load_new_z_map(WRAP_FILE(map_datum.map_path), map_z_level)
 
 	if(map_datum?.forced_mode)
 		GLOB.master_mode = map_datum.forced_mode.name
@@ -424,16 +425,23 @@ SUBSYSTEM_DEF(mapping)
 	var/watch = start_watch()
 	log_startup_progress("Loading Lavaland...")
 	var/trait_list = list(ORE_LEVEL, REACHABLE, STATION_CONTACT, ZTRAIT_ASHSTORM, AI_OK, ZTRAIT_BASETURF = /turf/simulated/floor/lava/mapping_lava)
-	var/lavaland_z_level = GLOB.space_manager.add_new_zlevel(MINING, linkage = UNAFFECTED, traits = trait_list)
-	GLOB.maploader.load_map(file(map_datum.lavaland_path), z_offset = lavaland_z_level)
+	var/lavaland_z_level = GLOB.space_manager.add_new_zlevel(MINING, linkage = UNAFFECTED, traits = trait_list, contain_turfs = FALSE)
+	load_new_z_map(file(map_datum.lavaland_path), lavaland_z_level)
 	log_startup_progress("Loaded Lavaland in [stop_watch(watch)]s")
 
 /datum/controller/subsystem/mapping/proc/loadTaipan()
 	var/watch = start_watch()
 	log_startup_progress("Loading Taipan...")
-	var/taipan_z_level = GLOB.space_manager.add_new_zlevel(RAMSS_TAIPAN, linkage = CROSSLINKED, traits = list(REACHABLE, TAIPAN))
-	GLOB.maploader.load_map(file("_maps/map_files/generic/syndicatebase.dmm"), z_offset = taipan_z_level)
+	var/taipan_z_level = GLOB.space_manager.add_new_zlevel(RAMSS_TAIPAN, linkage = CROSSLINKED, traits = list(REACHABLE, TAIPAN), contain_turfs = FALSE)
+	load_new_z_map(file("_maps/map_files/generic/syndicatebase.dmm"), taipan_z_level)
 	log_startup_progress("Loaded Taipan in [stop_watch(watch)]s")
+
+/datum/controller/subsystem/mapping/proc/load_new_z_map(map_file, z_level)
+	var/datum/parsed_map/parsed = new(map_file)
+	if(!parsed.bounds)
+		CRASH("Failed to parse map [map_file] for z-level [z_level]")
+	parsed.load(1, 1, z_level, no_changeturf = (SSatoms.initialized == INITIALIZATION_INSSATOMS), new_z = TRUE)
+	return parsed
 
 // move it to code/datums/ruins.dm and make global proc plz thx k
 /datum/controller/subsystem/mapping/proc/seedRuins(list/z_levels = null, budget = 0, whitelist = /area/space, list/potentialRuins)

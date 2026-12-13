@@ -57,6 +57,9 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	dog_fashion = /datum/dog_fashion/back
 	suffix = "\[3\]"
 	interaction_flags_atom = parent_type::interaction_flags_atom | INTERACT_ATOM_ALLOW_USER_LOCATION | INTERACT_ATOM_IGNORE_MOBILITY
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	var/last_transmission
 	/// tune to frequency to unlock traitor supplies
 	var/traitor_frequency = 0
@@ -123,6 +126,7 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 
 	var/requires_tcomms = FALSE // Does this device require tcomms to work.If TRUE it wont function at all without tcomms. If FALSE, it will work without tcomms, just slowly
 	var/instant = FALSE // Should this device instantly communicate if there isnt tcomms
+	var/cross_zlevel = FALSE
 
 /obj/item/radio/get_ru_names()
 	return alist(
@@ -151,16 +155,19 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	QDEL_NULL(wires)
 	lose_hearing_sensitivity(ROUNDSTART_TRAIT)
 	set_on(FALSE)
-	SSradio?.remove_object_all(src)
-	LAZYCLEARLIST(secure_radio_connections)
-	radio_connection = null
+	unsubscribe()
 	GLOB.global_radios -= src
 	return ..()
 
 /obj/item/radio/dummy/Initialize(mapload)
 	. = ..()
 	// this is just dummy. We minimalize memmory usage for this object
-	Destroy()
+	return INITIALIZE_HINT_QDEL
+
+/obj/item/radio/dummy/Destroy(force)
+	if(GLOB.global_announcer == src)
+		GLOB.global_announcer = null
+	return ..()
 
 //simple getters only because i NEED to enforce complex setter use for these vars for caching purposes but VAR_PROTECTED requires getter usage as well.
 //if another decorator is made that doesnt require getters feel free to nuke these and change these vars over to that
@@ -191,21 +198,18 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
  */
 /obj/item/radio/proc/set_listening(new_listening, actual_setting = TRUE)
 	if(!on)
-		return
-	var/old_listening = listening
+		return FALSE
+	new_listening = !!new_listening
+	if(listening == new_listening)
+		return FALSE
 	listening = new_listening
-
-	if(old_listening == listening)
-		return
-
 	if(actual_setting)
 		should_be_listening = listening
-
 	if(listening)
 		recalculate_channels()
-		return
-
-	reset_channels()
+	else
+		reset_channels()
+	return TRUE
 
 /**
  * setter for broadcasting that makes us not hearing sensitive if not broadcasting and hearing sensitive if broadcasting
@@ -216,32 +220,33 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
  */
 /obj/item/radio/proc/set_broadcasting(new_broadcasting, actual_setting = TRUE)
 	if(!on)
-		return
-
+		return FALSE
+	new_broadcasting = !!new_broadcasting
+	if(broadcasting == new_broadcasting)
+		return FALSE
 	broadcasting = new_broadcasting
 	if(actual_setting)
 		should_be_broadcasting = broadcasting
-
-	if(broadcasting) //we dont need hearing sensitivity if we arent broadcasting, because talk_into doesnt care about hearing
+	if(broadcasting)
 		become_hearing_sensitive(INNATE_TRAIT)
-		return
-	lose_hearing_sensitivity(INNATE_TRAIT)
+	else
+		lose_hearing_sensitivity(INNATE_TRAIT)
+	return TRUE
 
 /obj/item/radio/proc/get_internal_channels()
 	return GLOB.default_internal_channels
 
 ///setter for the on var that sets both broadcasting and listening to off or whatever they were supposed to be
 /obj/item/radio/proc/set_on(new_on)
-
-	on = new_on
-
-	if(on)
-		set_broadcasting(should_be_broadcasting)//set them to whatever theyre supposed to be
-		set_listening(should_be_listening)
+	if(!new_on)
+		set_broadcasting(FALSE, actual_setting = FALSE)//fake set them to off
+		set_listening(FALSE, actual_setting = FALSE)
+		on = FALSE
 		return
 
-	set_broadcasting(FALSE, actual_setting = FALSE)//fake set them to off
-	set_listening(FALSE, actual_setting = FALSE)
+	on = TRUE
+	set_broadcasting(should_be_broadcasting)//set them to whatever theyre supposed to be
+	set_listening(should_be_listening)
 
 /obj/item/radio/proc/set_frequency(new_frequency)
 	SEND_SIGNAL(src, COMSIG_RADIO_NEW_FREQUENCY, args)
@@ -253,7 +258,8 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	if(listening && on)
 		radio_connection = SSradio.add_object(src, frequency, RADIO_CHAT)
 
-/obj/item/radio/emag_act(mob/user)
+/obj/item/radio/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
 	if(!user.mind.special_role && !is_admin(user) || !hidden_uplink)
 		var/turf/T = get_turf(loc)
 
@@ -267,6 +273,7 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 		qdel(src)
 	else
 		hidden_uplink.trigger(user)
+	return TRUE
 
 /obj/item/radio/attack_ghost(mob/user)
 	return interact(user)
@@ -447,7 +454,7 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	)
 
 // Interprets the message mode when talking into a radio, possibly returning a connection datum
-/obj/item/radio/proc/handle_message_mode(mob/living/M, list/message_pieces, message_mode)
+/obj/item/radio/proc/handle_message_mode(atom/movable/talking_movable, message, message_mode)
 	// Otherwise, if a channel is specified, look for it.
 	// If a channel isn't specified, send to common.
 	if(!message_mode || message_mode == HEADSET_MODE)
@@ -463,34 +470,33 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	// If we were to send to a channel we don't have, drop it.
 	return RADIO_CONNECTION_FAIL
 
-/obj/item/radio/talk_into(mob/living/M, list/message_pieces, channel, verbage = "говор%(ит,ят)%")
+/obj/item/radio/talk_into(atom/movable/talking_movable, message, channel, list/spans, datum/language/language, list/message_mods)
 	if(!on)
 		return FALSE // the device has to be on
-	//  Fix for permacell radios, but kinda eh about actually fixing them.
-	if(!M || !message_pieces)
+	if(!talking_movable || !message)
 		return FALSE
 
-	//  Uncommenting this. To the above comment:
-	//	The permacell radios aren't suppose to be able to transmit, this isn't a bug and this "fix" is just making radio wires useless. -Giacom
 	if(wires.is_cut(WIRE_RADIO_TRANSMIT)) // The device has to have all its wires and shit intact
 		return FALSE
 
-	if(!M.IsVocal()  || M.cannot_speak_loudly())
-		return FALSE
-
-	if(M.is_muzzled())
-		var/obj/item/organ/internal/cyberimp/mouth/translator/translator = M.get_organ_slot(INTERNAL_ORGAN_SPEECH_TRANSLATOR)
-		if(translator) // you can't speak in radio with translator and gag
+	if(isliving(talking_movable))
+		var/mob/living/talking_mob = talking_movable
+		if(!talking_mob.IsVocal() || talking_mob.cannot_speak_loudly())
 			return FALSE
 
-		var/obj/item/clothing/mask/muzzle/muzzle = M.wear_mask
-		if(muzzle.radio_mute)
-			return FALSE
+		if(talking_mob.is_muzzled())
+			var/obj/item/organ/internal/cyberimp/mouth/translator/translator = talking_mob.get_organ_slot(INTERNAL_ORGAN_SPEECH_TRANSLATOR)
+			if(translator) // you can't speak in radio with translator and gag
+				return FALSE
+
+			var/obj/item/clothing/mask/muzzle/muzzle = talking_mob.wear_mask
+			if(muzzle.radio_mute)
+				return FALSE
 
 	var/turf/position = get_turf(src)
 	var/jammed = is_within_radio_jammer_range(src)
 
-	var/message_mode = handle_message_mode(M, message_pieces, channel)
+	var/message_mode = handle_message_mode(talking_movable, message, channel)
 	switch(message_mode) //special cases
 		// This is if the connection fails
 		if(RADIO_CONNECTION_FAIL)
@@ -503,57 +509,40 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 		return
 
 	var/datum/radio_frequency/connection = message_mode
+	if(message_mods)
+		if(connection.frequency in message_mods[RADIO_TRANSMITTED_FREQS])
+			return TRUE
+		LAZYADD(message_mods[RADIO_TRANSMITTED_FREQS], connection.frequency)
 
 	// ||-- The mob's name identity --||
-	var/displayname = M.name	// grab the display name (name you get when you hover over someone's icon)
-	var/voicemask = 0 // the speaker is wearing a voice mask
+	var/displayname = talking_movable.GetVoice()
+	var/voicemask = FALSE
 	var/jobname // the mob's "job"
 	var/rankname // the formatting to be used for the mob's job
 
 	if(jammed)
-		Gibberish_all(message_pieces, 100)
+		message = Gibberish(message, 100)
 
-	// --- Human: use their actual job ---
-	if(ishuman(M))
-		var/mob/living/carbon/human/H = M
-		jobname = H.get_assignment()
-		rankname = H.get_authentification_rank()
-
-	// --- Carbon Nonhuman ---
-	else if(iscarbon(M)) // Nonhuman carbon mob
+	if(ishuman(talking_movable))
+		var/mob/living/carbon/human/human_speaker = talking_movable
+		jobname = human_speaker.get_assignment()
+		rankname = human_speaker.get_authentification_rank()
+		displayname = human_speaker.voice
+		if(human_speaker.voice != human_speaker.real_name)
+			voicemask = TRUE
+	else if(iscarbon(talking_movable))
 		jobname = "Без ID"
-
-	// --- AI ---
-	else if(isAI(M))
+	else if(isAI(talking_movable))
 		jobname = JOB_TITLE_AI
-
-	// --- Cyborg ---
-	else if(isrobot(M))
-		var/mob/living/silicon/robot/R = M
-		jobname = R.mind.role_alt_title ? R.mind.role_alt_title : get_job_title_ru(JOB_TITLE_CYBORG)
-
-	// --- Personal AI (pAI) ---
-	else if(ispAI(M))
-		var/mob/living/silicon/pai/pai = M
-		displayname = pai.radio_name
-		jobname = pai.radio_rank
-
-	// --- Cogscarab ---
-	else if(iscogscarab(M))
-		jobname = UNKNOWN_STATUS_RUS
-
-	// --- Unidentifiable mob ---
+	else if(isrobot(talking_movable))
+		var/mob/living/silicon/robot/robot_speaker = talking_movable
+		jobname = robot_speaker.mind?.role_alt_title || get_job_title_ru(JOB_TITLE_CYBORG)
+	else if(ispAI(talking_movable))
+		var/mob/living/silicon/pai/pai_speaker = talking_movable
+		displayname = pai_speaker.radio_name
+		jobname = pai_speaker.radio_rank
 	else
 		jobname = UNKNOWN_STATUS_RUS
-
-	// --- Modifications to the mob's identity ---
-
-	// The mob is disguising their identity:
-	if(ishuman(M))
-		var/mob/living/carbon/human/H = M
-		displayname = H.voice
-		if(H.voice != M.real_name)
-			voicemask = TRUE
 
 	if(syndiekey?.change_voice && connection.frequency == SYND_FREQ)
 		displayname = syndiekey.fake_name
@@ -561,25 +550,20 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 		rankname = UNKNOWN_STATUS_RUS
 		voicemask = TRUE
 
-	// Copy the message pieces so we can safely edit comms line without affecting the actual line
-	var/list/message_pieces_copy = list()
-	for(var/datum/multilingual_say_piece/S in message_pieces)
-		message_pieces_copy += new /datum/multilingual_say_piece(S.speaking, S.message)
-
-	// Make us a message datum!
 	var/datum/tcomms_message/tcm = new
 	tcm.sender_name = displayname
 	tcm.sender_job = jobname
 	tcm.sender_rank = rankname
-	tcm.message_pieces = message_pieces_copy
+	tcm.message = message
+	tcm.language = language || talking_movable.get_selected_language()
+	tcm.spans = spans ? spans.Copy() : list()
+	tcm.message_mods = list(SAY_MOD_VERB = message_mods?[SAY_MOD_VERB])
 	tcm.source_level = position.z
 	tcm.freq = connection.frequency
 	tcm.vmask = voicemask
 	tcm.needs_tcomms = requires_tcomms
 	tcm.connection = connection
-	tcm.vname = M.voice_name
-	tcm.sender = M
-	tcm.verbage = verbage
+	tcm.sender = talking_movable
 	// Now put that through the stuff
 	var/handled = FALSE
 	if(connection)
@@ -593,7 +577,7 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	if(!requires_tcomms && !handled)
 		// If they dont need tcomms for their signal, set the type to intercoms
 		tcm.data = SIGNALTYPE_INTERCOM_SBR
-		tcm.zlevels = list(position.z)
+		tcm.zlevels = cross_zlevel ? list(0) : list(position.z)
 		if(!instant)
 			// Simulate two seconds of lag
 			addtimer(CALLBACK(src, PROC_REF(broadcast_callback), tcm), 2 SECONDS)
@@ -607,15 +591,18 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	qdel(tcm) // Delete the message datum
 	return FALSE
 
-/obj/item/radio/hear_talk(mob/M as mob, list/message_pieces, verb = "говор%(ит,ят)%")
+/obj/item/radio/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range)
 	. = ..()
-	if(!broadcasting)
+	if(radio_freq || !broadcasting || speaker == src)
 		return
 
-	if(get_dist(src, M) > canhear_range)
+	if(get_dist(src, speaker) > canhear_range)
 		return
 
-	talk_into(M, message_pieces, null, genderize_decode(M, verb))
+	if((message_mods[RADIO_EXTENSION] || message_mods[MODE_HEADSET]) && get(loc, /mob) == speaker)
+		return
+
+	talk_into(speaker, raw_message, null, spans, message_language, message_mods)
 
 // To the person who asks "Why is this in a callback?"
 // You see, if you use QDEL_IN on the tcm and on broadcast_message()
@@ -625,42 +612,29 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 	broadcast_message(tcm)
 	qdel(tcm) // Delete the message datum
 
-/obj/item/radio/proc/receive_range(freq, level)
-	// check if this radio can receive on the given frequency, and if so,
-	// what the range is in which mobs will hear the radio
-	// returns: -1 if can't receive, range otherwise
-
+/obj/item/radio/proc/can_receive(freq, level)
 	if(!is_listening())
-		return -1
-	if(!(0 in level))
+		return FALSE
+	if(!cross_zlevel && !(0 in level))
 		var/turf/position = get_turf(src)
 		if(!position || !(position.z in level))
-			return -1
+			return FALSE
 	if(freq in SSradio.ANTAG_FREQS)
-		if(!(syndiekey))//Checks to see if it's allowed on that frequency, based on the encryption keys
-			return -1
-
-	if(!freq) //received on main frequency
+		if(!syndiekey)
+			return FALSE
+	if(!freq)
 		if(!listening)
-			return -1
-	else if(syndiekey && !(freq in SSradio.syndicate_blacklist))
-		return canhear_range
-	else
-		var/accept = (freq == frequency && listening)
-		if(!accept)
-			for(var/ch_name in channels)
-				var/datum/radio_frequency/RF = LAZYACCESS(secure_radio_connections, ch_name)
-				if(RF.frequency==freq && (channels[ch_name]&FREQ_LISTENING))
-					accept = 1
-					break
-		if(!accept)
-			return -1
-	return canhear_range
-
-/obj/item/radio/proc/send_hear(freq, level)
-	var/range = receive_range(freq, level)
-	if(range > -1)
-		return get_hearers_in_view(canhear_range, src)
+			return FALSE
+		return TRUE
+	if(syndiekey && !(freq in SSradio.syndicate_blacklist))
+		return TRUE
+	if(freq == frequency && listening)
+		return TRUE
+	for(var/ch_name in channels)
+		var/datum/radio_frequency/RF = LAZYACCESS(secure_radio_connections, ch_name)
+		if(RF && RF.frequency == freq && (channels[ch_name] & FREQ_LISTENING))
+			return TRUE
+	return FALSE
 
 /obj/item/radio/proc/is_listening()
 	var/is_listening = TRUE
@@ -678,6 +652,10 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 		return get_hearers_in_view(canhear_range, src)
 
 	return null
+
+
+/obj/item/radio/proc/deliver()
+	return get_hearers_in_LOS(canhear_range, src)
 
 /obj/item/radio/examine(mob/user)
 	. = ..()
@@ -698,7 +676,7 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 		return
 	if(!iscarbon(usr) && !isrobot(usr))
 		return
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		balloon_alert(user, "невозможно!")
 		return
 	set_listening(!listening)
@@ -785,9 +763,12 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 
 /obj/item/radio/proc/reset_channels()
 	channels = list()
-	secure_radio_connections = null
-	radio_connection = null
+	unsubscribe()
+
+/obj/item/radio/proc/unsubscribe()
 	SSradio.remove_object_all(src)
+	radio_connection = null
+	secure_radio_connections = null
 
 ///////////////////////////////
 //////////Borg Radios//////////
@@ -911,7 +892,9 @@ GLOBAL_LIST_INIT(default_pirate_channels, list(
 
 /obj/item/radio/borg/get_base_channels()
 	var/mob/living/silicon/robot/robot = loc
-	return robot?.module?.channels | keyslot?.channels
+	if(!istype(robot))
+		return
+	return robot.module?.channels | keyslot?.channels
 
 /obj/item/radio/borg/make_broken()
 	name = "broken radio"

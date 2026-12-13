@@ -16,10 +16,10 @@
 	item_state = "mender"
 	belt_icon = "mender"
 	volume = 200
-	possible_transfer_amounts = null
+	has_variable_transfer_amount = FALSE
 	visible_transfer_rate = FALSE
 	resistance_flags = ACID_PROOF
-	container_type = REFILLABLE | AMOUNT_VISIBLE
+	container_type = REFILLABLE | AMOUNT_VISIBLE | NO_SPLASH
 	temperature_min = 270
 	temperature_max = 350
 	pass_open_check = TRUE
@@ -43,20 +43,22 @@
 		PREPOSITIONAL = "авто-мендере",
 	)
 
-/obj/item/reagent_containers/applicator/emag_act(mob/user)
-	if(!emagged)
-		add_attack_logs(user, src, "emagged")
-		emagged = TRUE
-		ignore_flags = TRUE
-		if(user)
-			balloon_alert(user, "протоколы безопасности взломаны")
+/obj/item/reagent_containers/applicator/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	ignore_flags = TRUE
+	if(user)
+		balloon_alert(user, "протоколы безопасности взломаны")
+	return TRUE
 
 /obj/item/reagent_containers/applicator/on_reagent_change()
-	if(!emagged)
+	if(!(obj_flags & EMAGGED))
 		var/found_forbidden_reagent = FALSE
 		for(var/datum/reagent/chem in reagents.reagent_list)
-			if(!GLOB.safe_chem_applicator_list.Find(chem.id))
-				reagents.del_reagent(chem.id)
+			if(!GLOB.safe_chem_applicator_list.Find(chem.type))
+				reagents.del_reagent(chem.type)
 				found_forbidden_reagent = TRUE
 		if(found_forbidden_reagent)
 			if(ismob(loc))
@@ -106,7 +108,7 @@
 
 	var/protection = 0
 	if(!ignore_flags)
-		if(!target.can_inject(user, FALSE))
+		if(!target.can_inject(user, TRUE))
 			return .
 
 		if(ishuman(target))
@@ -136,12 +138,11 @@
 	applying = TRUE
 	update_appearance(UPDATE_OVERLAYS)
 	apply_to(target, user, APPLICATOR_PRE_LOOP_RATIO * reacting_to_applied_ratio, TRUE, def_zone) // We apply a very weak application up front, then loop.
-	add_attack_logs(user, target, "Started mending with [src] containing ([reagents.log_list()])", (emagged && !(reagents.harmless_helper())) ? null : ATKLOG_ALMOSTALL)
+	add_attack_logs(user, target, "Started mending with [src] containing ([reagents.log_list()])", ((obj_flags & EMAGGED) && !(reagents.harmless_helper())) ? null : ATKLOG_ALMOSTALL)
 	var/cycle_count = 0
 
 	var/measured_health = 0
-	CALCULATE_SKILL_MOD(user, HEAL_DURATION_MOD, skill_duration_mod)
-	var/cycle_delay = (2 - reacting_to_applied_ratio) * (1 SECONDS) * skill_duration_mod
+	var/cycle_delay = (2 - reacting_to_applied_ratio) * (1 SECONDS)
 	while(do_after(user, cycle_delay, target))
 		measured_health = target.health
 		apply_to(target, user, 1, FALSE, def_zone)
@@ -153,7 +154,7 @@
 			break
 		cycle_count++
 
-	add_attack_logs(user, target, "Stopped mending after [cycle_count] cycles with [src] containing ([reagents.log_list()])", (emagged && !(reagents.harmless_helper())) ? null : ATKLOG_ALMOSTALL)
+	add_attack_logs(user, target, "Stopped mending after [cycle_count] cycles with [src] containing ([reagents.log_list()])", ((obj_flags & EMAGGED) && !(reagents.harmless_helper())) ? null : ATKLOG_ALMOSTALL)
 	applying = FALSE
 	update_appearance(UPDATE_OVERLAYS)
 
@@ -174,7 +175,7 @@
 	desc = "Небольшое электронное устройство, предназначенное для местного применения лекарственных препаратов. Эта версия — для заживления механических повреждений."
 	icon_state = "/obj/item/reagent_containers/applicator/brute"
 	greyscale_colors = COLOR_MENDER_BRUTE
-	list_reagents = list("styptic_powder" = 200)
+	list_reagents = list(/datum/reagent/medicine/styptic_powder = 200)
 
 /obj/item/reagent_containers/applicator/brute/get_ru_names()
 	return alist(
@@ -191,7 +192,7 @@
 	desc = "Небольшое электронное устройство, предназначенное для местного применения лекарственных препаратов. Эта версия — для заживления термических повреждений."
 	greyscale_colors = COLOR_MENDER_BURN
 	icon_state = "/obj/item/reagent_containers/applicator/burn"
-	list_reagents = list("silver_sulfadiazine" = 200)
+	list_reagents = list(/datum/reagent/medicine/silver_sulfadiazine = 200)
 
 /obj/item/reagent_containers/applicator/burn/get_ru_names()
 	return alist(
@@ -208,7 +209,7 @@
 	desc = "Небольшое электронное устройство, предназначенное для местного применения лекарственных препаратов. Эта версия — для заживления как механических, так и термических повреждений."
 	greyscale_colors = COLOR_MENDER_DUAL
 	icon_state = "/obj/item/reagent_containers/applicator/dual"
-	list_reagents = list("synthflesh" = 200)
+	list_reagents = list(/datum/reagent/medicine/synthflesh = 200)
 
 /obj/item/reagent_containers/applicator/dual/get_ru_names()
 	return alist(

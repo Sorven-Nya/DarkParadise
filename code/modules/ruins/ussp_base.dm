@@ -20,7 +20,6 @@
 	description = "Вы — командующий станцией СССП! Руководите оставшимся членами экипажа, и по возможности восстановите станцию. Защищайте имущество СССП и научные наработки, возможно ЦК СССП ещё вспомнит про вас. Соблюдайте субординацию."
 	flavour_text = "Вы являетесь единственным выжившим командующим на повреждённой станции СССП. В вашей памяти мелькают спутанные воспоминания того, что случилось до того как Вы уснули... Отдавайте приказы выжившему персоналу и не дайте ему умереть. Вашей первостепенной задачей будет попытка восстановить целостность станции и завершить научные эксперементы, после — можете попытаться связаться с ЦК СССП и доложить о произошедшем."
 	outfit = /datum/outfit/ussp_general
-	skills_ref_job = JOB_TITLE_HOS
 
 /obj/item/card/id/ussp_general
 	name = "USSP general ID card"
@@ -59,8 +58,8 @@
 		return
 
 	H.rename_character(null, "[pick("Полковник", "Генерал майор", "Генерал лейтенант", "Генерал полковник")] [H.real_name]")
-	H.add_language(LANGUAGE_NEO_RUSSIAN)
-	H.set_default_language(GLOB.all_languages[LANGUAGE_NEO_RUSSIAN])
+	H.grant_language(/datum/language/com_srus)
+	H.set_active_language(/datum/language/com_srus)
 	var/obj/item/card/id/I = H.wear_id
 	if(istype(I))
 		H.sec_hud_set_ID()
@@ -73,7 +72,6 @@
 	description = "Вы — инженер на станции СССП! Постарайтесь удержать станцию на плаву!"
 	flavour_text = "Вы один из немногих выживших на повреждённой станции СССП. Вы лишь отрывками вспоминаете, что пошло не так перед тем как Вы уснули. Вашей задачей будет исполнение приказов командующего и поддержание работоспособности станции. Соблюдайте субординацию."
 	outfit = /datum/outfit/ussp_engineer
-	skills_ref_job = JOB_TITLE_ENGINEER
 
 /obj/item/card/id/ussp_engineer
 	name = "USSP engineer ID card"
@@ -110,9 +108,9 @@
 		return
 
 	H.rename_character(null, "[pick("Старший сержант", "Старшина", "Прапорщик", "Старший прапорщик")] [H.real_name]")
-	H.add_language(LANGUAGE_NEO_RUSSIAN)
-	H.remove_language(LANGUAGE_GALACTIC_COMMON)
-	H.set_default_language(GLOB.all_languages[LANGUAGE_NEO_RUSSIAN])
+	H.grant_language(/datum/language/com_srus)
+	H.remove_language(/datum/language/common)
+	H.set_active_language(/datum/language/com_srus)
 	var/obj/item/card/id/I = H.wear_id
 	if(istype(I))
 		H.sec_hud_set_ID()
@@ -125,7 +123,6 @@
 	description = "Вы — сотрудник безопасности на станции СССП! Ваша работа, помимо поддержания порядка на станции, выполнение поручений старших по званию. Готовьте пищу, собирайте разбросанные ресурсы, а главное соблюдайте субординацию."
 	flavour_text = "Ранее вы следили за порядком на этой станции... Ранее. Вы смутно припоминаете, как вместе с товарищем напились до отключки и упали в криосон. Выполняйте приказы и не дайте станции окончательно развалиться."
 	outfit = /datum/outfit/ussp_security
-	skills_ref_job = JOB_TITLE_OFFICER
 
 /obj/item/card/id/ussp_security
 	name = "USSP security ID card"
@@ -153,7 +150,7 @@
 	gloves = /obj/item/clothing/gloves/combat
 	r_ear = /obj/item/radio/headset/alt/soviet // See del_types above
 	back = /obj/item/storage/backpack
-	r_pocket = /obj/item/gun/projectile/automatic/pistol
+	r_pocket = /obj/item/gun/projectile/automatic/pistol/aps
 	l_pocket = /obj/item/melee/baton/telescopic
 	id = /obj/item/card/id/ussp_security
 
@@ -163,9 +160,9 @@
 		return
 
 	H.rename_character(null, "[pick("Сержант", "Старший сержант", "Младший лейтенант")] [H.real_name]")
-	H.add_language(LANGUAGE_NEO_RUSSIAN)
-	H.remove_language(LANGUAGE_GALACTIC_COMMON)
-	H.set_default_language(GLOB.all_languages[LANGUAGE_NEO_RUSSIAN])
+	H.grant_language(/datum/language/com_srus)
+	H.remove_language(/datum/language/common)
+	H.set_active_language(/datum/language/com_srus)
 	var/obj/item/card/id/I = H.wear_id
 	if(istype(I))
 		H.sec_hud_set_ID()
@@ -178,7 +175,6 @@
 	description = "Вы — Учёный на станции СССП! Постарайтесь выжить! А также попытайтесь восстановить потерянные научные данные и проследите, чтобы остатки экипажа не умерли. Соблюдайте субординацию."
 	flavour_text = "Вы смутно что то припоминаете. Ваша задача попытаться выжить и не дать умереть остальным."
 	outfit = /datum/outfit/ussp_scientist
-	skills_ref_job = JOB_TITLE_SCIENTIST
 
 /datum/outfit/ussp_scientist/pre_equip(mob/living/carbon/human/H)
 	if(H.dna.species)
@@ -203,9 +199,9 @@
 		return
 
 	H.rename_character(null, "[pick("Прапорщик", "Старший прапорщик", "Младший лейтенант", "Лейтенант")] [H.real_name]")
-	H.add_language(LANGUAGE_NEO_RUSSIAN)
-	H.remove_language(LANGUAGE_GALACTIC_COMMON)
-	H.set_default_language(GLOB.all_languages[LANGUAGE_NEO_RUSSIAN])
+	H.grant_language(/datum/language/com_srus)
+	H.remove_language(/datum/language/common)
+	H.set_active_language(/datum/language/com_srus)
 	var/obj/item/card/id/I = H.wear_id
 	if(istype(I))
 		H.sec_hud_set_ID()

@@ -151,8 +151,8 @@
 
 /datum/smite/cold/apply_effect(mob/living/target, reason)
 	to_chat(target, span_userdanger("Вы чувствуете как холод пронизывает ваше тело! Боги наказали вас за [reason]!"))
-	target.reagents.add_reagent("frostoil", 40)
-	target.reagents.add_reagent("ice", 40)
+	target.reagents.add_reagent(/datum/reagent/consumable/frostoil, 40)
+	target.reagents.add_reagent(/datum/reagent/consumable/drink/cold/ice, 40)
 
 // MARK: Hunger
 /datum/smite/hunger
@@ -192,16 +192,16 @@
 	var/obj/item/reagent_containers/food/snacks/cookie/empty/evilcookie = new()
 	var/datum/reagent/reagent = tgui_input_list(usr, "Выберите реагент который будет находиться в печенье.", "Выбор вещества", GLOB.typecache_reagent)
 	var/amount = tgui_input_number(usr, "Выберите количество вещества в печенье.", "Выбор количества", 10, 10000, 0)
-	var/id = reagent::id ? reagent::id : "mutagen"
+	var/reagent_type = reagent || /datum/reagent/mutagen
 	evilcookie.volume = max(100, amount)
-	evilcookie.reagents.add_reagent(id, amount)
+	evilcookie.reagents.add_reagent(reagent_type, amount)
 	evilcookie.bitesize = evilcookie.volume
 	evilcookie.item_flags |= DROPDEL
 	ADD_TRAIT(evilcookie, TRAIT_NODROP, ADMIN_TRAIT)
 	target.drop_l_hand()
 	target.equip_to_slot_or_del(evilcookie, ITEM_SLOT_HAND_LEFT)
 	to_chat(target, span_userdanger("В ваших руках появляется печенье. По воле божьей, вы должны его съесть. Это наказание за [reason]!"))
-	logmsg = "an antidrop cookie with [reagent] units of [id]."
+	logmsg = "an antidrop cookie with [amount] units of [reagent_type]."
 
 // MARK: Hunter
 /datum/smite/hunter
@@ -335,36 +335,49 @@
 	to_chat(target, span_userdanger("[DECLENT_RU_CAP(mob, NOMINATIVE)] появляется из воздуха! Боги наказали вас за [reason]!"))
 	logmsg = "summon angry [mob]."
 
-// MARK: HRP (off)
+// MARK: HRP
 /datum/smite/hrp
 	name = SMITE_HRP
-	desc = "Подсадите в грешника опухоль ХРП."
+	desc = "Усиливает физический урон, повышает риск переломов и заставляет дышать вручную. Повторное применение снимает эффект."
 	category = SMITE_CATEGORY_CONTROL
 
-/datum/smite/hrp/apply_effect(mob/living/carbon/human/target, reason) // silent
+/datum/smite/hrp/apply_effect(mob/living/carbon/human/target, reason)
+	if(!ishuman(target))
+		return
 	var/obj/item/organ/internal/high_rp_tumor/hrp_tumor = target.get_int_organ(/obj/item/organ/internal/high_rp_tumor)
 	if(hrp_tumor)
 		hrp_tumor.remove(target)
 		qdel(hrp_tumor)
-		LAZYREMOVE(target.mind.curses, "high_rp")
+		if(target.mind)
+			LAZYREMOVE(target.mind.curses, "high_rp")
 		logmsg = "high rp(cure)"
 		return
 
 	var/list/effect_variants = list("15 - 50", "30 - 45", "30 - 75",
-	"30 - 100", "60 - 100", "60 - 150", "60 - 200", "custom")
-	var/effect_strength = tgui_input_list(src, "Какую силу эффекта вы хотите? (задержка в секундах — урон гипоксией)", effect_variants)
+		"30 - 100", "60 - 100", "60 - 150", "60 - 200", "custom")
+	var/effect_strength = tgui_input_list(usr, "Выберите задержку в секундах и урон гипоксией.", name, effect_variants, "30 - 45")
+	if(isnull(effect_strength))
+		return
+
 	var/pdelay
 	var/oxy_dmg
 	if(effect_strength == "custom")
-		pdelay = tgui_input_number(src, "Выберите задержку между качанием крови.")
-		oxy_dmg = tgui_input_number(src, "Выберите урон гипоксией.")
+		pdelay = tgui_input_number(usr, "Выберите задержку между вдохами.", name, 30, min_value = 1)
+		if(isnull(pdelay))
+			return
+		oxy_dmg = tgui_input_number(usr, "Выберите урон гипоксией.", name, 45)
+		if(isnull(oxy_dmg))
+			return
 	else
 		var/list/strength = text2numlist(effect_strength, " - ")
 		pdelay = strength[1]
 		oxy_dmg = strength[2]
 
-	target.curse_high_rp(pdelay * 10, oxy_dmg)
-	LAZYADD(target.mind.curses, "high_rp")
+	if(QDELETED(target) || target.get_int_organ(/obj/item/organ/internal/high_rp_tumor))
+		return
+	target.curse_high_rp(pdelay SECONDS, oxy_dmg)
+	if(target.mind)
+		LAZYOR(target.mind.curses, "high_rp")
 	logmsg = "high rp([pdelay] - [oxy_dmg])"
 
 // MARK: Demote
@@ -422,7 +435,7 @@
 
 /datum/smite/pod/activate(mob/living/target, reason)
 	var/datum/centcom_podlauncher/launcher = new(usr, reason)
-	launcher.specificTarget = target
+	launcher.set_target(target)
 	launcher.ui_interact(usr)
 
 // MARK: Global hunting
@@ -434,7 +447,7 @@
 /datum/smite/global_hunting/activate(mob/living/target, reason)
 	var/bounty = tgui_input_number(usr, "Выберите денежное вознаграждение поделённое между исполнителями приговора.", "Выбор вознаграждения", 5000, INFINITY, 0)
 	GLOB.major_announcement.announce(
-		message = "[target.real_name] настоящим приказом был лишён защиты Космического Закона и приговорён к смертной казни. Всему экипажу разрешено и рекомендуется исполнить приговор. Между членами экипажа принявшими участие в процессе казни будет автоматически распределено денежное вознаграждение в размере [bounty] кредит[DECL_CREDIT(bounty)].",
+		message = "[target.real_name] настоящим приказом был лишён защиты Космического Закона и приговорён к смертной казни. Всему экипажу разрешено и рекомендуется исполнить приговор. Между членами экипажа принявшими участие в процессе казни будет автоматически распределено денежное вознаграждение в размере [bounty] кредит[DECL_0_A_OV(bounty)].",
 		new_title = ANNOUNCE_CCKILL_RU,
 		new_sound = SSstation.announcer.get_rand_report_sound(),
 	)
@@ -461,7 +474,7 @@
 /datum/smite/brainrot_braingamage/activate(mob/living/target, reason)
 	var/datum/component = target.GetComponent(/datum/component/brainrot_braingamage)
 	if(component)
-		to_chat(usr, span_warning("Старые ограничения сняты с грешника."))
+		to_chat(usr, span_warning("Старые ограничения сняты с грешника."), confidential = TRUE)
 		to_chat(target, span_notice("Ваш мозг расслабляется. Вы снова можете нести бред без вреда для себя."))
 		qdel(component)
 		logmsg = "brainrot braindamage cure."
@@ -578,7 +591,7 @@
 
 /datum/smite/headhit/apply_effect(mob/living/target, reason)
 	if(HAS_TRAIT_FROM(target, TRAIT_AIRLOCK_HIT, ADMIN_TRAIT))
-		to_chat(usr, span_notice("Старая кара снята."))
+		to_chat(usr, span_notice("Старая кара снята."), confidential = TRUE)
 		REMOVE_TRAIT(target, TRAIT_AIRLOCK_HIT, ADMIN_TRAIT)
 		return
 
@@ -598,7 +611,8 @@
 	to_chat(target, span_userdanger("Вы чувствуете, что в вашей руке появилась долька арбуза. Но что она значит?"))
 
 // MARK: Admin smite proc
-ADMIN_VERB_ONLY_CONTEXT_MENU(admin_smite, R_ADMIN|R_EVENT, "Smite", mob/living/target in GLOB.mob_list)
+ADMIN_VERB_ONLY_CONTEXT_MENU(admin_smite, R_ADMIN|R_EVENT, "Smite", /mob/living)
+	VERB_ARG_TYPED(target, VERB_ARG_TYPE_MOB, VERB_ARG_SOURCE_WORLD, /mob/living)
 	if(!istype(target))
 		to_chat(user, span_warning("Покарать можно только существ с типом начинающимся на /mob/living"), confidential = TRUE)
 		return

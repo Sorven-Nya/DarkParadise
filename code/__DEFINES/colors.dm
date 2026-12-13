@@ -130,6 +130,7 @@
 #define COLOR_BLUE_VERY_LIGHT "#ccecff"
 #define COLOR_NAVY "#000080"
 #define COLOR_BLUE_GRAY "#75a2bb"
+#define COLOR_AI_HOLOGRAM_BLUE "#7db4e1"
 #define COLOR_MEDIUM_TURQUOISE "#48d1cc"
 
 // MARK: Pink
@@ -543,18 +544,6 @@ GLOBAL_LIST_INIT(cable_colors, list(
 	CABLE_COLOR_BROWN = CABLE_HEX_COLOR_BROWN
 ))
 
-GLOBAL_LIST_INIT(heretic_path_to_color, list(
-		PATH_START = COLOR_LIME,
-		PATH_RUST = COLOR_CARGO_BROWN,
-		PATH_FLESH = COLOR_SOFT_RED,
-		PATH_ASH = COLOR_VIVID_RED,
-		PATH_VOID = COLOR_CYAN,
-		PATH_BLADE = COLOR_SILVER,
-		PATH_COSMIC = COLOR_PURPLE,
-		PATH_LOCK = COLOR_YELLOW,
-		PATH_MOON = COLOR_BLUE_LIGHT,
-	))
-
 #define HUSK_COLOR_TONE rgb(96, 88, 80)
 
 // Tweak these defines to change the available color ranges.
@@ -590,6 +579,7 @@ GLOBAL_LIST_INIT(heretic_path_to_color, list(
 #define CLIENT_COLOR_OVERRIDE_PRIORITY 7
 
 // Color matrix utilities.
+#define COLORTONE_DEAD_EXT_ORGAN "#0A3200"
 #define COLOR_MATRIX_ADD(C) list(COLOR_RED, COLOR_VIBRANT_LIME, COLOR_BLUE, C) // why vibrant lime? cuz green #00ff00 and not #008000
 #define COLOR_MATRIX_OVERLAY(C) list(COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, C)
 
@@ -643,3 +633,4 @@ GLOBAL_LIST_INIT(heretic_path_to_color, list(
 #define COLOR_COLD_ANCIENT_ROCK "#575764"
 
 #define COLOR_DMI_MASK "#a0a0a000"
+

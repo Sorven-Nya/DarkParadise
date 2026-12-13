@@ -3,6 +3,7 @@
 // AI (i.e. game AI, not the AI player) controlled bots
 /mob/living/simple_animal/bot
 	abstract_type = /mob/living/simple_animal/bot
+	initial_language_holder = /datum/language_holder/synthetic
 	icon = 'icons/obj/aibots.dmi'
 	layer = MOB_LAYER - 0.1
 	light_range = 3
@@ -241,30 +242,8 @@
 	access_card.access += ACCESS_ROBOTICS	// This access is so bots can be immediately set to patrol and leave Robotics, instead of having to be let out first.
 	set_custom_texts()
 	Radio = new/obj/item/radio/headset/bot(src)
-	//same, as AI
-	add_language(LANGUAGE_GALACTIC_COMMON, TRUE)
-	add_language(LANGUAGE_SOL_COMMON, TRUE)
-	add_language(LANGUAGE_TRADER, TRUE)
-	add_language(LANGUAGE_NEO_RUSSIAN, TRUE)
-	add_language(LANGUAGE_GUTTER, TRUE)
-	add_language(LANGUAGE_UNATHI, TRUE)
-	add_language(LANGUAGE_TAJARAN, TRUE)
-	add_language(LANGUAGE_VULPKANIN, TRUE)
-	add_language(LANGUAGE_SKRELL, TRUE)
-	add_language(LANGUAGE_VOX, TRUE)
-	add_language(LANGUAGE_DRASK, TRUE)
-	add_language(LANGUAGE_DIONA, TRUE)
-	add_language(LANGUAGE_TRINARY, TRUE)
-	add_language(LANGUAGE_KIDAN, TRUE)
-	add_language(LANGUAGE_SLIME, TRUE)
-	add_language(LANGUAGE_CLOWN, TRUE)
-	add_language(LANGUAGE_MOTH, TRUE)
-
-	if(!HAS_TRAIT(SSstation, STATION_TRAIT_BOTS_GLITCHED))
-		default_language = GLOB.all_languages[LANGUAGE_GALACTIC_COMMON]
-	else
-		var/datum/language/bot_speak = pick(languages)
-		set_default_language(bot_speak)
+	if(HAS_TRAIT(SSstation, STATION_TRAIT_BOTS_GLITCHED))
+		set_active_language(get_random_spoken_language())
 
 	bot_core = new bot_core_type(src)
 	addtimer(CALLBACK(src, PROC_REF(add_bot_filter)), 3 SECONDS)
@@ -308,17 +287,19 @@
 /mob/living/simple_animal/bot/proc/explode()
 	qdel(src)
 
-/mob/living/simple_animal/bot/emag_act(mob/user)
+/mob/living/simple_animal/bot/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	return bot_emagged(user, emag_card)
+
+/mob/living/simple_animal/bot/proc/bot_emagged(mob/user, obj/item/card/emag/emag_card)
 	if(locked) //First emag application unlocks the bot's interface. Apply a screwdriver to use the emag again.
 		locked = FALSE
 		emagged = 1
 		if(user)
 			to_chat(user, span_notice("Вы взламываете систему управления [declent_ru(GENITIVE)]."))
-		return
+		return TRUE
 
 	if(!locked && open) //Bot panel is unlocked by ID or emag, and the panel is screwed open. Ready for emagging.
-		if(user)
-			add_attack_logs(user, src, "emagged")
 		emagged = 2
 		remote_disabled = TRUE //Manually emagging the bot locks out the AI built in panel.
 		locked = TRUE //Access denied forever!
@@ -326,10 +307,11 @@
 		turn_on() //The bot automatically turns on when emagged, unless recently hit with EMP.
 		to_chat(src, span_userdanger("ПЕРЕГРУЗКА ВНУТРЕННИХ СИСТЕМ"))
 		show_laws()
-		return
+		return TRUE
 
 	if(user) //Bot is unlocked, but the maint panel has not been opened with a screwdriver yet.
 		balloon_alert(user, "техпанель закрыта!")
+	return FALSE
 
 /mob/living/simple_animal/bot/examine(mob/user)
 	. = ..()
@@ -528,6 +510,9 @@
 	return ..()
 
 /mob/living/simple_animal/bot/emp_act(severity)
+	. = ..()
+	if(. & EMP_PROTECT_SELF)
+		return
 	var/was_on = on
 	stat |= EMPED
 	var/obj/effect/overlay/pulse2 = new/obj/effect/overlay(loc)
@@ -1115,7 +1100,7 @@ Pass the desired type path itself, declaring a temporary var beforehand is not r
 /mob/living/simple_animal/bot/proc/topic_denied(mob/user)
 	if(user.can_admin_interact())
 		return FALSE
-	if(user.incapacitated() || !(issilicon(user) || in_range(src, user)))
+	if(user.incapacitated || !(issilicon(user) || in_range(src, user)))
 		return TRUE
 	if(emagged == 2) //An emagged bot cannot be controlled by humans, silicons can if one hacked it.
 		if(!hacked) //Manually emagged by a human - access denied to all.
@@ -1211,9 +1196,7 @@ Pass the desired type path itself, declaring a temporary var beforehand is not r
 /mob/living/simple_animal/bot/sentience_act()
 	faction -= "silicon"
 
-/mob/living/simple_animal/bot/verb/show_laws()
-	set name = "Набор законов"
-	set category = VERB_CATEGORY_IC
+GAME_VERB(/mob/living/simple_animal/bot, show_laws, "Набор законов", VERB_CATEGORY_IC)
 
 	to_chat(src, "<b>Набор законов:</b>")
 	if(paicard?.pai && paicard.pai.master && paicard.pai.pai_law0)
@@ -1241,19 +1224,16 @@ Pass the desired type path itself, declaring a temporary var beforehand is not r
 /mob/living/simple_animal/bot/proc/door_opened(obj/machinery/door/D)
 	frustration = 0
 
-/mob/living/simple_animal/bot/handle_message_mode(message_mode, message, verb, speaking, used_radios)
-	switch(message_mode)
-		if(INTERCOM_MODE)
-			for(var/obj/item/radio/intercom/I in view(1, src))
-				I.talk_into(src, message, null, verb, speaking)
-				used_radios += I
-		if(HEADSET_MODE)
-			Radio.talk_into(src, message, null, verb, speaking)
-			used_radios += Radio
-		else
-			if(message_mode)
-				Radio.talk_into(src, message, message_mode, verb, speaking)
-				used_radios += Radio
+/mob/living/simple_animal/bot/radio(message, list/message_mods = list(), list/spans, language)
+	. = ..()
+	var/channel = message_mods[RADIO_EXTENSION]
+	if(channel == INTERCOM_MODE)
+		for(var/obj/item/radio/intercom/intercom in view(MODE_RANGE_INTERCOM, src))
+			intercom.talk_into(src, message, null, spans, language, message_mods)
+		return . | ITALICS | REDUCE_RANGE
+	if(message_mods[MODE_HEADSET] || channel)
+		Radio.talk_into(src, message, channel, spans, language, message_mods)
+		return . | ITALICS | REDUCE_RANGE
 
 /mob/living/simple_animal/bot/is_mechanical()
 	return TRUE
@@ -1269,7 +1249,7 @@ Pass the desired type path itself, declaring a temporary var beforehand is not r
 		hud.remove_atom_from_hud(src)
 
 	var/list/path_images = active_hud_list[DIAG_PATH_HUD]
-	QDEL_LIST(path_images)
+	LAZYCLEARLIST(path_images)
 	if(newpath)
 		for(var/i in 1 to length(newpath))
 			var/turf/T = newpath[i]
@@ -1320,22 +1300,22 @@ Pass the desired type path itself, declaring a temporary var beforehand is not r
 /mob/living/simple_animal/bot/proc/drop_part(obj/item/drop_item, dropzone)
 	new drop_item(dropzone)
 
-/obj/effect/proc_holder/spell/bot_speed
+/datum/action/cooldown/spell/bot_speed
 	name = "Speed Charge"
 	desc = "На некоторое время ускоряет работу внутренних систем робота."
-	action_icon_state = "adrenal-bot"
-	base_cooldown = 300 SECONDS
-	clothes_req = FALSE
-	human_req = FALSE
+	button_icon_state = "adrenal-bot"
+	cooldown_time = 300 SECONDS
+	spell_requirements = NONE
 
-/obj/effect/proc_holder/spell/bot_speed/create_new_targeting()
-	return new /datum/spell_targeting/self
+/datum/action/cooldown/spell/bot_speed/can_cast_spell(feedback)
+	return ..() && isbot(owner)
 
-/obj/effect/proc_holder/spell/bot_speed/cast(list/targets, mob/user = usr)
-	for(var/mob/living/simple_animal/bot/bot in targets)
-		bot.set_varspeed(0.1)
-		balloon_alert(src, "вы ускоряетесь")
-		addtimer(CALLBACK(bot, TYPE_PROC_REF(/mob/living/simple_animal/bot, reset_speed)), 45 SECONDS)
+/datum/action/cooldown/spell/bot_speed/cast(atom/cast_on)
+	. = ..()
+	var/mob/living/simple_animal/bot/bot = cast_on
+	bot.set_varspeed(0.1)
+	bot.balloon_alert(bot, "вы ускоряетесь")
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/mob/living/simple_animal/bot, reset_speed)), 45 SECONDS)
 
 /mob/living/simple_animal/bot/proc/reset_speed()
 	if(QDELETED(src))

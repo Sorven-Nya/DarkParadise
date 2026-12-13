@@ -92,8 +92,7 @@
 /obj/machinery/constructable_frame/machine_frame/wrench_act(mob/living/user, obj/item/I)
 	. = TRUE
 	add_fingerprint(user)
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 3 SECONDS * construction_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, 3 SECONDS, volume = I.tool_volume))
 		return .
 
 	if(state == STATE_EMPTY)
@@ -119,8 +118,7 @@
 	if(state != STATE_WIRED)
 		return .
 
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 3 SECONDS * construction_mod, volume = I.tool_volume) || state != STATE_WIRED)
+	if(!I.use_tool(src, user, 3 SECONDS, volume = I.tool_volume) || state != STATE_WIRED)
 		return .
 
 	state = STATE_EMPTY
@@ -134,8 +132,7 @@
 	if(state != STATE_COMPONENTS)
 		return .
 
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 3 SECONDS * construction_mod, volume = I.tool_volume) || state != STATE_COMPONENTS)
+	if(!I.use_tool(src, user, 3 SECONDS, volume = I.tool_volume) || state != STATE_COMPONENTS)
 		return .
 
 	state = STATE_WIRED
@@ -171,8 +168,7 @@
 		to_chat(user, span_warning("Machine frame requires more components!"))
 		return .
 
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 5 SECONDS * construction_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, 5 SECONDS, volume = I.tool_volume))
 		return .
 
 	to_chat(user, span_notice("You finish the construction."))
@@ -208,8 +204,7 @@
 
 			playsound(loc, coil.usesound, 50, TRUE)
 			to_chat(user, span_notice("You start to add cables to the frame..."))
-			CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-			if(!do_after(user, 2 SECONDS * coil.toolspeed * construction_mod, src, category = DA_CAT_TOOL) || state != STATE_EMPTY || QDELETED(coil))
+			if(!do_after(user, 2 SECONDS * coil.toolspeed, src, category = DA_CAT_TOOL) || state != STATE_EMPTY || QDELETED(coil))
 				return .
 
 			if(!coil.use(5))
@@ -315,12 +310,8 @@
 		req_components[path]--
 		components += part
 		to_chat(user, span_notice("[part.declent_ru(NOMINATIVE)] вставлен[GEND_A_O_Y(part)]."))
-		GET_SKILL_LEVEL(user, /datum/skill/engineering/construction, construction_level)
-		// automatic next part only if skill great than basic (professional, expert, legend)
-		if(construction_level > SKILL_LEVEL_BASIC)
-			return apply_parts_from_construction_bag(bag, user, count + 1)
 		break
-	balloon_alert(user, "вставлен[declension_ru(count, "а", "о", "о")] [count] детал[declension_ru(count, "ь", "и", "ей")]")
+	balloon_alert(user, "вставлен[DECL_A_O_O(count)] [count] детал[DECL_0_I_YEJ(count)]")
 	return TRUE
 
 #undef STATE_EMPTY
@@ -566,6 +557,20 @@ to destroy them and players will be able to make replacements.
 	req_components = list(
 		/obj/item/stock_parts/matter_bin = 1,
 		/obj/item/stock_parts/micro_laser = 1,
+	)
+
+/obj/item/circuitboard/bioprinter
+	board_name = "Organ Bioprinter"
+	build_path = /obj/machinery/bioprinter
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_MEDICAL
+	origin_tech = "programming=3;biotech=3;materials=3"
+	req_components = list(
+		/obj/item/stock_parts/matter_bin = 1,
+		/obj/item/stock_parts/manipulator = 1,
+		/obj/item/stock_parts/scanning_module = 1,
+		/obj/item/stack/cable_coil = 2,
+		/obj/item/stack/sheet/glass = 1,
 	)
 
 /obj/item/circuitboard/biogenerator
@@ -814,6 +819,19 @@ to destroy them and players will be able to make replacements.
 	req_components = list(
 		/obj/item/stock_parts/capacitor = 1,
 	)
+	var/secure = FALSE
+
+/obj/item/circuitboard/holopad/multitool_act(mob/living/user, obj/item/tool)
+	. = TRUE
+	secure = !secure
+	build_path = secure ? /obj/machinery/hologram/holopad/secure : /obj/machinery/hologram/holopad
+	to_chat(user, span_notice("Вы [secure ? "включаете" : "отключаете"] защищённый режим на [declent_ru(PREPOSITIONAL)]."))
+
+/obj/item/circuitboard/holopad/examine(mob/user)
+	. = ..()
+	. += span_notice("На плате есть порт, который можно <b>импульсом</b> переключить в защищённый режим.")
+	if(secure)
+		. += span_notice("Рядом со словом \"secure\" мигает красный огонёк.")
 
 /obj/item/circuitboard/chem_dispenser
 	board_name = "Chem Dispenser"
@@ -842,7 +860,7 @@ to destroy them and players will be able to make replacements.
 	greyscale_colors = CIRCUIT_COLOR_MEDICAL
 	origin_tech = "materials=3;programming=2;biotech=3"
 	req_components = list(
-		/obj/item/reagent_containers/glass/beaker = 2,
+		/obj/item/reagent_containers/cup/beaker = 2,
 		/obj/item/stock_parts/manipulator = 1,
 		/obj/item/stack/sheet/glass = 1,
 	)
@@ -934,7 +952,7 @@ to destroy them and players will be able to make replacements.
 	req_components = list(
 		/obj/item/stock_parts/matter_bin = 2,
 		/obj/item/stock_parts/manipulator = 2,
-		/obj/item/reagent_containers/glass/beaker = 2,
+		/obj/item/reagent_containers/cup/beaker = 2,
 	)
 
 /obj/item/circuitboard/chem_dispenser/soda
@@ -956,7 +974,7 @@ to destroy them and players will be able to make replacements.
 	req_components = list(
 		/obj/item/stock_parts/matter_bin = 1,
 		/obj/item/stock_parts/manipulator = 1,
-		/obj/item/reagent_containers/glass/beaker = 2,
+		/obj/item/reagent_containers/cup/beaker = 2,
 	)
 
 /obj/item/circuitboard/pacman
@@ -991,6 +1009,53 @@ to destroy them and players will be able to make replacements.
 	req_components = list(
 		/obj/item/stack/cable_coil = 2,
 		/obj/item/stock_parts/scanning_module = 1,
+	)
+
+/obj/item/circuitboard/processing_node
+	board_name = "Processing Node"
+	build_path = /obj/machinery/ai_node/processing_node
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_SCIENCE
+	origin_tech = "programming=4"
+	req_components = list(
+		/obj/item/stock_parts/capacitor = 2,
+		/obj/item/stack/sheet/mineral/gold = 1,
+		/obj/item/stack/sheet/mineral/silver = 1,
+		/obj/item/stack/sheet/mineral/diamond = 1,
+		/obj/item/stack/cable_coil = 5,
+	)
+
+/obj/item/circuitboard/processing_node/get_ru_names()
+	return alist(
+		NOMINATIVE = "плата вычислительного узла",
+		GENITIVE = "платы вычислительного узла",
+		DATIVE = "плате вычислительного узла",
+		ACCUSATIVE = "плату вычислительного узла",
+		INSTRUMENTAL = "платой вычислительного узла",
+		PREPOSITIONAL = "плате вычислительного узла",
+	)
+
+/obj/item/circuitboard/network_node
+	board_name = "Network Node"
+	build_path = /obj/machinery/ai_node/network_node
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_SCIENCE
+	origin_tech = "programming=4"
+	req_components = list(
+		/obj/item/stock_parts/capacitor = 2,
+		/obj/item/stack/sheet/mineral/gold = 1,
+		/obj/item/stack/sheet/mineral/silver = 1,
+		/obj/item/stack/cable_coil = 5,
+	)
+
+/obj/item/circuitboard/network_node/get_ru_names()
+	return alist(
+		NOMINATIVE = "плата сетевого узла",
+		GENITIVE = "платы сетевого узла",
+		DATIVE = "плате сетевого узла",
+		ACCUSATIVE = "плату сетевого узла",
+		INSTRUMENTAL = "платой сетевого узла",
+		PREPOSITIONAL = "плате сетевого узла",
 	)
 
 /obj/item/circuitboard/mechfab
@@ -1134,6 +1199,18 @@ to destroy them and players will be able to make replacements.
 		/obj/item/stack/sheet/glass = 1,
 	)
 
+/obj/item/circuitboard/civilian_bounty_pad
+	board_name = "Civilian Bounty Pad"
+	build_path = /obj/machinery/civilian_bounty_pad
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_SUPPLY
+	origin_tech = "programming=2;bluespace=2"
+	req_components = list(
+		/obj/item/stack/ore/bluespace_crystal = 1,
+		/obj/item/stock_parts/scanning_module = 1,
+		/obj/item/stock_parts/micro_laser = 1,
+	)
+
 /obj/item/circuitboard/quantumpad
 	board_name = "Quantum Pad"
 	build_path = /obj/machinery/quantumpad
@@ -1148,22 +1225,23 @@ to destroy them and players will be able to make replacements.
 	)
 
 // syndie pads can be created by emagging normal quantumpads
-/obj/item/circuitboard/quantumpad/emag_act(mob/user)
-	if(!emagged)
-		if(user)
-			user.visible_message(span_warning("Sparks fly out of the [src]!"), span_notice("You emag the [src], rewriting it's protocols for redspace usage."))
-			playsound(src.loc, 'sound/effects/sparks4.ogg', 50, TRUE)
-		emagged = TRUE
-		name = "circuit board (Syndicate Quantum Pad)"
-		build_path = /obj/machinery/syndiepad
-		board_type = "machine"
-		req_components = list(
-			/obj/item/stack/telecrystal = 5,
-			/obj/item/stock_parts/capacitor = 1,
-			/obj/item/stock_parts/manipulator = 1,
-			/obj/item/stack/cable_coil = 1,
-		)
-	return
+/obj/item/circuitboard/quantumpad/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	user.visible_message(span_warning("Sparks fly out of the [src]!"), span_notice("You emag the [src], rewriting it's protocols for redspace usage."))
+	playsound(loc, SFX_SPARKS, 50, TRUE)
+	obj_flags |= EMAGGED
+	name = "circuit board (Syndicate Quantum Pad)"
+	build_path = /obj/machinery/syndiepad
+	board_type = "machine"
+	req_components = list(
+		/obj/item/stack/telecrystal = 5,
+		/obj/item/stock_parts/capacitor = 1,
+		/obj/item/stock_parts/manipulator = 1,
+		/obj/item/stack/cable_coil = 1,
+	)
+	return TRUE
 // syndie pads by Furukai
 
 /obj/item/circuitboard/quantumpad/syndiepad
@@ -1176,7 +1254,7 @@ to destroy them and players will be able to make replacements.
 		/obj/item/stock_parts/manipulator = 1,
 		/obj/item/stack/cable_coil = 1,
 	)
-	emagged = TRUE
+	obj_flags = parent_type::obj_flags|EMAGGED
 
 /obj/item/circuitboard/roboquest_pad
 
@@ -1205,6 +1283,18 @@ to destroy them and players will be able to make replacements.
 		/obj/item/stack/cable_coil = 15,
 	)
 
+/obj/item/circuitboard/radiation_scrubber
+	board_name = "Radiation Scrubber"
+	build_path = /obj/machinery/radiation_scrubber
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_MEDICAL
+	origin_tech = "programming=3;biotech=3;engineering=3"
+	req_components = list(
+		/obj/item/stock_parts/manipulator = 2,
+		/obj/item/stock_parts/capacitor = 1,
+		/obj/item/stack/cable_coil = 1,
+	)
+
 /obj/item/circuitboard/sleeper
 	board_name = "Sleeper"
 	build_path = /obj/machinery/sleeper
@@ -1225,6 +1315,22 @@ to destroy them and players will be able to make replacements.
 /obj/item/circuitboard/sleeper/survival
 	board_name = "Sleeper - Survival Pod"
 	build_path = /obj/machinery/sleeper/survival_pod
+
+/obj/item/circuitboard/autodoc
+	board_name = "AutoDOCtor 3000"
+	build_path = /obj/machinery/autodoc
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_MEDICAL
+	origin_tech = "programming=6;biotech=6;engineering=6"
+	req_components = list(
+		/obj/item/stock_parts/matter_bin = 2,
+		/obj/item/stock_parts/manipulator = 2,
+		/obj/item/stock_parts/micro_laser = 1,
+		/obj/item/stock_parts/scanning_module = 1,
+		/obj/item/stack/sheet/glass = 2,
+		/obj/item/stack/sheet/plasteel = 2,
+		/obj/item/stack/cable_coil = 2,
+	)
 
 /obj/item/circuitboard/bodyscanner
 	board_name = "Body Scanner"
@@ -1444,4 +1550,39 @@ to destroy them and players will be able to make replacements.
 		/obj/item/stock_parts/matter_bin = 1,
 		/obj/item/stock_parts/capacitor/adv = 1,
 		/obj/item/stock_parts/micro_laser/high = 2,
+	)
+
+/obj/item/circuitboard/machine/quantum_server
+	board_name = "Quantum Server"
+	build_path = /obj/machinery/quantum_server
+	greyscale_colors = CIRCUIT_COLOR_SUPPLY
+	origin_tech = "programming=5;engineering=4;bluespace=3"
+	req_components = list(
+		/obj/item/stock_parts/capacitor = 1,
+		/obj/item/stock_parts/scanning_module = 1,
+		/obj/item/stock_parts/manipulator = 1,
+		/obj/item/stack/cable_coil = 2,
+	)
+
+/obj/item/circuitboard/machine/netpod
+	board_name = "Netpod"
+	build_path = /obj/machinery/netpod
+	greyscale_colors = CIRCUIT_COLOR_SUPPLY
+	origin_tech = "programming=4;biotech=3;engineering=3"
+	req_components = list(
+		/obj/item/stock_parts/scanning_module = 1,
+		/obj/item/stock_parts/manipulator = 1,
+		/obj/item/stack/cable_coil = 2,
+		/obj/item/stack/sheet/glass = 1,
+	)
+
+/obj/item/circuitboard/machine/byteforge
+	board_name = "Byteforge"
+	build_path = /obj/machinery/byteforge
+	greyscale_colors = CIRCUIT_COLOR_SUPPLY
+	origin_tech = "programming=4;engineering=4;materials=3"
+	req_components = list(
+		/obj/item/stock_parts/manipulator = 1,
+		/obj/item/stock_parts/matter_bin = 1,
+		/obj/item/stack/cable_coil = 2,
 	)

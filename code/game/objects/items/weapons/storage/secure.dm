@@ -7,6 +7,9 @@
  *		Wall Safe
  */
 
+#define SECURE_CODE_LENGTH 5
+#define SECURE_CODE_ERROR "ERROR"
+
 // -----------------------------
 //         Generic Item
 // -----------------------------
@@ -31,7 +34,7 @@
 
 /obj/item/storage/secure/update_overlays()
 	. = ..()
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		. += icon_locking
 	else if(!locked)
 		. += icon_opened
@@ -42,8 +45,7 @@
 
 /obj/item/storage/secure/screwdriver_act(mob/living/user, obj/item/I)
 	. = TRUE
-	CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-	if(!I.use_tool(src, user, 2 SECONDS * lockpick_mod, volume = I.tool_volume))
+	if(!I.use_tool(src, user, 2 SECONDS, volume = I.tool_volume))
 		return .
 	open = !open
 	to_chat(user, span_notice("You [open ? "open" : "close"] the service panel."))
@@ -57,8 +59,7 @@
 		return .
 	to_chat(user, span_notice("Now attempting to reset internal memory, please hold..."))
 	l_hacking = TRUE
-	CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-	if(!I.use_tool(src, user, 10 SECONDS * lockpick_mod, volume = I.tool_volume) || !open)
+	if(!I.use_tool(src, user, 10 SECONDS, volume = I.tool_volume) || !open)
 		l_hacking = FALSE
 		return .
 	l_hacking = FALSE
@@ -78,9 +79,9 @@
 			return ATTACK_CHAIN_PROCEED
 		return ..()
 
-	if(istype(I, /obj/item/melee/energy/blade) && !emagged)
+	if(istype(I, /obj/item/melee/energy/blade) && !(obj_flags & EMAGGED))
 		add_fingerprint(user)
-		emag_act(user, I)
+		esword_hack(user, I)
 		return ATTACK_CHAIN_PROCEED_SUCCESS
 
 	if(locked)
@@ -90,37 +91,37 @@
 
 	return ..()
 
-/obj/item/storage/secure/emag_act(mob/user, obj/weapon)
-	if(emagged)
-		return
+/obj/item/storage/secure/proc/esword_hack(mob/user, obj/item/melee/energy/blade)
+	do_sparks(5, FALSE, loc)
+	playsound(loc, 'sound/weapons/blade1.ogg', 50, TRUE)
+	playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	if(user)
+		to_chat(user, "You slice through the lock on [src].")
 
-	add_attack_logs(user, src, "emagged")
-	emagged = TRUE
+/obj/item/storage/secure/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
 	locked = FALSE
 	playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	flick_overlay_view(mutable_appearance(icon, icon_sparking), 1 SECONDS)
 	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_icon)), 1 SECONDS)
-
-	if(istype(weapon, /obj/item/melee/energy/blade))
-		do_sparks(5, FALSE, loc)
-		playsound(loc, 'sound/weapons/blade1.ogg', 50, TRUE)
-		playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
-		if(user)
-			to_chat(user, "You slice through the lock on [src].")
-	else if(user)
+	if(user)
 		to_chat(user, "You short out the lock on [src].")
+	return TRUE
 
 /obj/item/storage/secure/click_alt(mob/living/user)
 	if(!try_to_open(user))
 		return CLICK_ACTION_BLOCKING
 	return ..()
 
-/obj/item/storage/secure/mouse_drop_dragged(atom/over_object, mob/user, src_location, over_location, params)
+/obj/item/storage/secure/on_mouse_drop_dragged(atom/source, atom/over_object, mob/user)
 	if(!try_to_open(user))
 		return
 
 /obj/item/storage/secure/proc/try_to_open(mob/living/user)
-	if(!istype(user) || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || !Adjacent(user))
+	if(!istype(user) || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || !Adjacent(user))
 		return TRUE
 	if(locked)
 		add_fingerprint(usr)
@@ -138,53 +139,69 @@
 /obj/item/storage/secure/ui_interact(mob/user, datum/tgui/ui = null)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "SecureStorage", name)
+		ui = new(user, src, "LockedSafe", DECLENT_RU_CAP(src, NOMINATIVE))
 		ui.open()
 
 /obj/item/storage/secure/ui_data(mob/user)
 	var/list/data = list()
+	data["input_code"] = code
+	data["code_length"] = SECURE_CODE_LENGTH
 
-	data["emagged"] = emagged
+	data["emagged"] = obj_flags & EMAGGED
 	data["locked"] = locked
-	data["l_set"] = l_set
-	data["l_setshort"] = l_setshort
-	data["current_code"] = (code) ? (isnum(text2num(code))) ? code : "ERROR" : FALSE
+	data["lock_set"] = l_set
+	data["emagged"] = (obj_flags & EMAGGED)
+	data["resetting"] = l_setshort
 	return data
 
 /obj/item/storage/secure/ui_act(action, params)
 	if(..())
 		return
 
+	if(action != "keypad" || (obj_flags & EMAGGED) || l_setshort)
+		return
+
 	if(!usr.IsAdvancedToolUser() && !isobserver(usr))
-		to_chat(usr, span_warning("You are not able to operate [src]."))
+		to_chat(usr, span_warning("Вы не можете управлять [declent_ru(INSTRUMENTAL)]."))
 		return
 
 	. = TRUE
-	switch(action)
-		if("close")
+	playsound(src, SFX_TERMINAL_TYPE, 50, FALSE)
+	var/digit = params["digit"]
+	switch(digit)
+		if("C")
+			code = ""
+			if(locked || !l_set)
+				return
 			locked = TRUE
-			code = null
 			update_icon(UPDATE_OVERLAYS)
 			close(usr)
-		if("setnumber")
-			switch(params["buttonValue"])
-				if("E")
-					if(!l_set && (length(code) == 5) && (code != "ERROR"))
-						l_code = code
-						l_set = TRUE
-						to_chat(usr, "<span class = 'notice'>The code was set successfully.</span>")
-					else if((code == l_code) && l_set)
-						locked = FALSE
-						code = null
-						update_icon(UPDATE_OVERLAYS)
-					else
-						code = "ERROR"
-				if("R")
-					code = null
-				else
-					code += text("[]", params["buttonValue"])
-					if(length(code) > 5)
-						code = "ERROR"
+		if("B")
+			code = (code == SECURE_CODE_ERROR) ? "" : copytext(code, 1, -1)
+		if("E")
+			if(!l_set)
+				if(length(code) != SECURE_CODE_LENGTH)
+					code = SECURE_CODE_ERROR
+					return
+				l_code = code
+				l_set = TRUE
+				code = ""
+				balloon_alert(usr, "код установлен")
+				to_chat(usr, span_notice("Код [declent_ru(GENITIVE)] установлен: [l_code]. Запомните его."))
+				return
+			if(code != l_code)
+				code = SECURE_CODE_ERROR
+				playsound(src, 'sound/machines/deniedbeep.ogg', 40, FALSE)
+				return
+			locked = FALSE
+			code = ""
+			update_icon(UPDATE_OVERLAYS)
+		if("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
+			if(code == SECURE_CODE_ERROR)
+				code = ""
+			if(length(code) >= SECURE_CODE_LENGTH)
+				return
+			code += digit
 
 /obj/item/storage/secure/can_be_inserted(obj/item/W, stop_messages = 0)
 	if(!locked)
@@ -192,12 +209,6 @@
 	if(!stop_messages)
 		to_chat(usr, span_notice("[src] is locked!"))
 	return FALSE
-
-/obj/item/storage/secure/hear_talk(mob/living/M, list/message_pieces)
-	if(locked)
-		return
-
-	..()
 
 /obj/item/storage/secure/hear_message(mob/living/M, msg)
 	return
@@ -219,6 +230,16 @@
 	max_w_class = WEIGHT_CLASS_NORMAL
 	max_combined_w_class = 21
 	attack_verb = list("ударил", "огрел")
+
+/obj/item/storage/secure/briefcase/get_ru_names()
+	return alist(
+		NOMINATIVE = "защищённый кейс",
+		GENITIVE = "защищённого кейса",
+		DATIVE = "защищённому кейсу",
+		ACCUSATIVE = "защищённый кейс",
+		INSTRUMENTAL = "защищённым кейсом",
+		PREPOSITIONAL = "защищённом кейсе",
+	)
 
 /obj/item/storage/secure/briefcase/attack_hand(mob/user)
 	if((loc == user) && locked)
@@ -265,11 +286,24 @@
 	anchored = TRUE
 	cant_hold = list(/obj/item/storage/secure/briefcase)
 
+/obj/item/storage/secure/safe/get_ru_names()
+	return alist(
+		NOMINATIVE = "сейф",
+		GENITIVE = "сейфа",
+		DATIVE = "сейфу",
+		ACCUSATIVE = "сейф",
+		INSTRUMENTAL = "сейфом",
+		PREPOSITIONAL = "сейфе",
+	)
+
 /obj/item/storage/secure/safe/attack_hand(mob/user)
 	return attack_self(user)
 
 /obj/item/storage/secure/safe/CMO/populate_contents()
 	new /obj/item/reagent_containers/iv_bag/bloodsynthetic/oxygenis(src)
 	new /obj/item/reagent_containers/iv_bag/bloodsynthetic/oxygenis(src)
-	new /obj/item/reagent_containers/glass/bottle/reagent/synaptizine(src)
-	new /obj/item/reagent_containers/glass/bottle/reagent/omnizine(src)
+	new /obj/item/reagent_containers/cup/bottle/reagent/synaptizine(src)
+	new /obj/item/reagent_containers/cup/bottle/reagent/omnizine(src)
+
+#undef SECURE_CODE_LENGTH
+#undef SECURE_CODE_ERROR

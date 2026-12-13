@@ -5,10 +5,16 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 
 /datum/species/golem
 	name = SPECIES_GOLEM_BASIC
+	species_language_holder = /datum/language_holder/golem
 	name_plural = "Golems"
+	blurb = "Големы — живые статуи из минералов. Они очень прочны, не дышат, не чувствуют боли и не боятся радиации, но \
+	медлительны и не могут стрелять. Остальные свойства голема зависят от материала, из которого он \
+	создан.<br/><br/>Оболочки големов находят и оживляют шахтёры, а сам голем при пробуждении обычно служит своему \
+	создателю. Свободные големы нередко объединяются в поселения и посвящают себя исследованиям."
 
 	icobase = 'icons/mob/human_races/r_golem.dmi'
 	deform = 'icons/mob/human_races/r_golem.dmi'
+	fit_profile = /datum/species_fit/golem
 
 	inherent_traits = list(
 		TRAIT_NO_BLOOD,
@@ -628,8 +634,8 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	name = SPECIES_GOLEM_ALLOY
 	golem_colour = rgb(51, 51, 51)
 	skinned_type = /obj/item/stack/sheet/mineral/abductor
-	language = LANGUAGE_HIVE_GOLEM
-	default_language = LANGUAGE_HIVE_GOLEM
+	species_language_holder = /datum/language_holder/understand_all
+	default_saymode = /datum/saymode/hivemind/golem
 	speed_mod = 1 // Faster
 	prefix = "Инопланетн"
 	special_names = list(
@@ -657,14 +663,13 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	if(update)
 		human.updatehealth()
 
-/datum/species/golem/alloy/can_understand(mob/other) // Can understand everyone, but they can only speak over their mindlink
-	return TRUE
-
 /datum/species/golem/alloy/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	LAZYREINITLIST(H.languages)
-	H.add_language(LANGUAGE_HIVE_GOLEM)
-	H.add_language(LANGUAGE_GREY) // Still grey enouhg to speak in psi link
+	H.add_traits(list(TRAIT_GOLEM_HIVEMIND, TRAIT_GREY_TELEPATHY), SPECIES_TRAIT)
+
+/datum/species/golem/alloy/on_species_loss(mob/living/carbon/human/H)
+	. = ..()
+	H.remove_traits(list(TRAIT_GOLEM_HIVEMIND, TRAIT_GREY_TELEPATHY), SPECIES_TRAIT)
 
 /datum/species/golem/alloy/get_heal_material_types()
 	return list(
@@ -745,7 +750,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	..()
 
 /datum/species/golem/wood/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "glyphosate" || R.id == "atrazine")
+	if(R.type == /datum/reagent/glyphosate || R.type == /datum/reagent/glyphosate/atrazine)
 		H.adjustToxLoss(3) // Deal aditional damage
 		return TRUE
 	return ..()
@@ -785,7 +790,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	if(!COOLDOWN_FINISHED(src, radiation_emission_cooldown))
 		return
 
-	radiation_pulse(user, max_range = 1, threshold = RAD_VERY_LIGHT_INSULATION, chance = 3)
+	radiation_pulse(user, RAD_PULSE_URANIUM_ITEM)
 	COOLDOWN_START(src, radiation_emission_cooldown, 2 SECONDS)
 
 /datum/species/golem/uranium/handle_life(mob/living/carbon/human/user)
@@ -884,8 +889,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 		if(P.flag == BULLET || P.flag == BOMB)
 			playsound(H, 'sound/effects/shovel_dig.ogg', 70, TRUE)
 			H.visible_message(span_danger("[P.name] тонет в песчаном теле [H] без видимого вреда здоровью!"), \
-			span_userdanger("[P.name] тонет в песчаном теле [H] без видимого вреда здоровью!"), \
-			projectile_message = TRUE)
+			span_userdanger("[P.name] тонет в песчаном теле [H] без видимого вреда здоровью!"))
 			return FALSE
 	return TRUE
 
@@ -942,8 +946,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	if(!(P.original == H && P.firer == H)) // Self-shots don't reflect
 		if(P.is_reflectable(REFLECTABILITY_ENERGY))
 			H.visible_message(span_danger("[P.name] отражается от стеклянной кожи [H]!"), \
-			span_userdanger("[P.name] отражается от стеклянной кожи [H]!"), \
-			projectile_message = TRUE)
+			span_userdanger("[P.name] отражается от стеклянной кожи [H]!"))
 
 			P.reflect_back(H)
 
@@ -1146,7 +1149,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 	. = ..()
 	last_banana = world.time
 	last_honk = world.time
-	H.equip_to_slot_or_del(new /obj/item/reagent_containers/food/drinks/bottle/bottleofbanana(H), ITEM_SLOT_POCKET_RIGHT)
+	H.equip_to_slot_or_del(new /obj/item/reagent_containers/cup/glass/bottle/bottleofbanana(H), ITEM_SLOT_POCKET_RIGHT)
 	H.equip_to_slot_or_del(new /obj/item/bikehorn(H), ITEM_SLOT_POCKET_LEFT)
 	H.AddElement(/datum/element/waddling)
 
@@ -1247,12 +1250,12 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 /datum/species/golem/tranquillite/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
 	H.equip_to_slot_or_del(new	/obj/item/clothing/head/beret(H), ITEM_SLOT_HEAD)
-	H.equip_to_slot_or_del(new	/obj/item/reagent_containers/food/drinks/bottle/bottleofnothing(H), ITEM_SLOT_POCKET_RIGHT)
+	H.equip_to_slot_or_del(new	/obj/item/reagent_containers/cup/glass/bottle/bottleofnothing(H), ITEM_SLOT_POCKET_RIGHT)
 	H.equip_to_slot_or_del(new	/obj/item/cane(H), ITEM_SLOT_HAND_LEFT)
 	if(H.mind)
-		H.mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/conjure/build/mime_wall(null))
-		H.mind.AddSpell(new /obj/effect/proc_holder/spell/mime/speak(null))
-		H.mind.miming = TRUE
+		H.AddSpell(new /datum/action/cooldown/spell/mime)
+		H.AddSpell(new /datum/action/cooldown/spell/forcewall/mime)
+		ADD_TRAIT(H.mind, TRAIT_MIMING, UNIQUE_TRAIT_SOURCE(H.mind))
 
 /datum/species/golem/tranquillite/get_heal_material_types()
 	return list(
@@ -1294,7 +1297,7 @@ GLOBAL_LIST_EMPTY(cached_heal_materials)
 
 /datum/species/golem/clockwork/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	if(!isclocker(H))
+	if(H.mind && !isclocker(H))
 		SSticker.mode.add_clocker(H.mind)
 
 /datum/species/golem/clockwork/handle_death(gibbed, mob/living/carbon/human/H)

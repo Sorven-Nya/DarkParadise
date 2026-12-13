@@ -14,6 +14,10 @@
 	var/datum/mind/leader
 	var/leader_prefix
 	var/syndicate_name
+	var/leader_antag_type = /datum/antagonist/nuclear_operative/leader
+	var/reinforcement_antag_type = /datum/antagonist/nuclear_operative/reinf
+	var/nuke_type = /obj/machinery/nuclearbomb/syndicate
+	var/list/tactical_annotations = list()
 
 /datum/team/nuclear_team/New(list/starting_members)
 	. = ..()
@@ -24,10 +28,10 @@
 	objectives += team_objective
 	syndicate_name = create_syndicate_name()
 	var/obj/effect/landmark/nuke_spawn = locate(/obj/effect/landmark/spawner/nuclear_bomb)
-	nuke_code = GLOB.nuke_codes[/obj/machinery/nuclearbomb/syndicate]
+	nuke_code = GLOB.nuke_codes[nuke_type]
 	if(!nuke_spawn)
 		return
-	new /obj/machinery/nuclearbomb/syndicate(nuke_spawn.loc)
+	new nuke_type(nuke_spawn.loc)
 
 /datum/team/nuclear_team/proc/scale_telecrystals()
 	var/danger = GLOB.player_list.len
@@ -42,7 +46,7 @@
 	if(!leader)
 		leader = new_member
 		new_member.remove_antag_datum(antag_datum_type)
-		new_member.add_antag_datum(/datum/antagonist/nuclear_operative/leader, src)
+		new_member.add_antag_datum(leader_antag_type, src)
 	. = ..()
 
 /datum/team/nuclear_team/remove_member(datum/mind/member)
@@ -235,10 +239,10 @@
 	. = ..()
 	if(!check_rights(R_ADMIN))
 		return .
-	. += "<br/><br/><a href='byond://?_src_=holder;team_command=set_tk;team=[UID()]'>Установить общее количество ТК</a><br>"
-	. += "<br/><a href='byond://?_src_=holder;team_command=set_tk_nuke;team=[UID()]'>Расчитать общее количество ТК как на старте</a><br>"
-	. += "<br/><a href='byond://?_src_=holder;team_command=set_tk_war;team=[UID()]'>Расчитать общее количество ТК как при объявлении войны</a><br>"
-	. += "<br/><a href='byond://?_src_=holder;team_command=scale_tk;team=[UID()]'>Разделить ТК между оперативниками</a><br>"
+	. += "<br/><br/><a href='byond://?_src_=holder;[HrefToken()];team_command=set_tk;team=[UID()]'>Установить общее количество ТК</a><br>"
+	. += "<br/><a href='byond://?_src_=holder;[HrefToken()];team_command=set_tk_nuke;team=[UID()]'>Расчитать общее количество ТК как на старте</a><br>"
+	. += "<br/><a href='byond://?_src_=holder;[HrefToken()];team_command=set_tk_war;team=[UID()]'>Расчитать общее количество ТК как при объявлении войны</a><br>"
+	. += "<br/><a href='byond://?_src_=holder;[HrefToken()];team_command=scale_tk;team=[UID()]'>Разделить ТК между оперативниками</a><br>"
 
 /datum/team/nuclear_team/admin_topic(comand)
 	if(comand == "set_tk")
@@ -349,11 +353,11 @@
 
 	dat += "<br>"
 	var/score_arrested_points = scoreboard.score_arrested * 1000
-	dat += "<b>Оператикников арестовано:</b> [scoreboard.score_arrested] ([score_arrested_points] [declension_ru(score_arrested_points, "очко", "очка", "очков")])<br>"
+	dat += "<b>Оператикников арестовано:</b> [scoreboard.score_arrested] ([score_arrested_points] очк[DECL_O_A_OV(score_arrested_points)])<br>"
 	dat += "<b>Все оперативники арестованы:</b> [scoreboard.all_arrested ? "Да" : "Нет"] (Очки утроены)<br>"
 	var/score_killed_points = scoreboard.score_ops_killed * 1000
-	dat += "<b>Оперативников убито:</b> [scoreboard.score_ops_killed] ([score_killed_points] [declension_ru(score_arrested_points, "очко", "очка", "очков")])<br>"
-	dat += "<b>Станция уничтожена:</b> [scoreboard.nuked ? "Да" : "Нет"] (-[scoreboard.nuked_penalty] [declension_ru(scoreboard.nuked_penalty, "очко", "очка", "очков")])<br>"
+	dat += "<b>Оперативников убито:</b> [scoreboard.score_ops_killed] ([score_killed_points] очк[DECL_O_A_OV(score_arrested_points)])<br>"
+	dat += "<b>Станция уничтожена:</b> [scoreboard.nuked ? "Да" : "Нет"] (-[scoreboard.nuked_penalty] очк[DECL_O_A_OV(scoreboard.nuked_penalty)])<br>"
 	dat += "<hr>"
 
 	return dat

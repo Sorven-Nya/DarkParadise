@@ -17,8 +17,7 @@
 
 /obj/item/stack/ore/bluespace_crystal/Initialize(mapload, new_amount, merge = TRUE)
 	. = ..()
-	pixel_x = base_pixel_x + rand(-5, 5)
-	pixel_y = base_pixel_y + rand(-5, 5)
+	scatter_atom()
 
 /obj/item/stack/ore/bluespace_crystal/attack_self(mob/user)
 	if(do_after(user, 1 SECONDS, user))
@@ -51,6 +50,8 @@
 	name = "refined bluespace crystal"
 	points = 0
 	refined_type = null
+	pickup_sound = null
+	drop_sound = null
 
 // Artifical bluespace crystal, doesn't give you much research.
 /obj/item/stack/ore/bluespace_crystal/artificial
@@ -61,6 +62,8 @@
 	blink_range = 4 // Not as good as the organic stuff!
 	points = 0 // nice try
 	refined_type = null
+	pickup_sound = null
+	drop_sound = null
 
 // Polycrystals, aka stacks
 

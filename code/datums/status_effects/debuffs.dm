@@ -31,7 +31,7 @@
 
 /datum/status_effect/cultghost/tick(seconds_between_ticks)
 	if(owner.reagents)
-		owner.reagents.del_reagent("holywater") //can't be deconverted
+		owner.reagents.del_reagent(/datum/reagent/holywater) //can't be deconverted
 
 // MARK: crusher_mark
 /datum/status_effect/crusher_mark
@@ -333,7 +333,7 @@
 	if(t_hearts && prob(t_hearts * 10))	// 60% on MAX
 		owner.adjustFireLoss(t_hearts)	// 6 MAX
 
-	if(!owner.incapacitated() && !HAS_TRAIT(owner, TRAIT_HANDS_BLOCKED) && prob(30 + t_eyes * 7))	// 100% on MAX
+	if(!owner.incapacitated && !HAS_TRAIT(owner, TRAIT_HANDS_BLOCKED) && prob(30 + t_eyes * 7))	// 100% on MAX
 		// lets check our arms first
 		var/obj/item/left_hand = owner.l_hand
 		var/obj/item/right_hand = owner.r_hand
@@ -602,6 +602,7 @@
 #define THRESHOLD_COLLAPSE 150 SECONDS
 #define THRESHOLD_FAINT 180 SECONDS
 #define THRESHOLD_BRAIN_DAMAGE 240 SECONDS
+#define THRESHOLD_BLACKOUT 300 SECONDS
 #define DRUNK_BRAWLING /datum/martial_art/drunk_brawling
 
 /datum/status_effect/transient/drunkenness/on_remove()
@@ -676,6 +677,9 @@
 	// THRESHOLD_BRAIN_DAMAGE (240 SECONDS)
 	if(actual_strength >= THRESHOLD_BRAIN_DAMAGE && prob(1))
 		owner.adjustBrainLoss(1)
+	// THRESHOLD_BLACKOUT (300 SECONDS)
+	if(actual_strength >= THRESHOLD_BLACKOUT && owner.stat == CONSCIOUS && iscarbon(owner) && prob(2))
+		attempt_to_blackout()
 
 #undef THRESHOLD_SLUR
 #undef THRESHOLD_BRAWLING
@@ -686,7 +690,15 @@
 #undef THRESHOLD_COLLAPSE
 #undef THRESHOLD_FAINT
 #undef THRESHOLD_BRAIN_DAMAGE
+#undef THRESHOLD_BLACKOUT
 #undef DRUNK_BRAWLING
+
+/datum/status_effect/transient/drunkenness/proc/attempt_to_blackout()
+	var/mob/living/carbon/drunkard = owner
+	if(drunkard.has_trauma_type(/datum/brain_trauma/severe/split_personality/blackout))
+		return
+	if(drunkard.gain_trauma(/datum/brain_trauma/severe/split_personality/blackout, TRAUMA_RESILIENCE_ABSOLUTE))
+		strength *= 0.5
 
 /datum/status_effect/transient/drunkenness/calc_decay()
 	if(ishuman(owner))
@@ -721,13 +733,13 @@
 	. = ..()
 	if(traits_to_apply)
 		owner.add_traits(traits_to_apply, TRAIT_STATUS_EFFECT(id))
-	if(needs_update_stat || issilicon(owner))
+	if(needs_update_stat || issilicon(owner) || isswarmer(owner))
 		owner.update_stat()
 
 /datum/status_effect/incapacitating/on_remove()
 	if(traits_to_apply)
 		owner.remove_traits(traits_to_apply, TRAIT_STATUS_EFFECT(id))
-	if(needs_update_stat || issilicon(owner))
+	if(needs_update_stat || issilicon(owner) || isswarmer(owner))
 		owner.update_stat()
 	return ..()
 
@@ -744,7 +756,7 @@
 	traits_to_apply = list(TRAIT_INCAPACITATED, TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED)
 
 /datum/status_effect/incapacitating/stun/on_apply()
-	if(issilicon(owner))
+	if(issilicon(owner) || isswarmer(owner))
 		traits_to_apply |= TRAIT_KNOCKEDOUT
 	return ..()
 
@@ -772,7 +784,7 @@
 	traits_to_apply = list(TRAIT_INCAPACITATED, TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED, TRAIT_FLOORED)
 
 /datum/status_effect/incapacitating/weakened/on_apply()
-	if(issilicon(owner))
+	if(issilicon(owner) || isswarmer(owner))
 		traits_to_apply |= TRAIT_KNOCKEDOUT
 	return ..()
 
@@ -980,56 +992,119 @@
 /datum/status_effect/transient/lose_breath
 	id = "lose_breath"
 
-#define HALLUCINATE_COOLDOWN_MIN 20 SECONDS
-#define HALLUCINATE_COOLDOWN_MAX 50 SECONDS
-/// This is multiplied with [/mob/var/hallucination] to determine the final cooldown. A higher hallucination value means shorter cooldown.
-#define HALLUCINATE_COOLDOWN_FACTOR 0.003
-/// Percentage defining the chance at which an hallucination may spawn past the cooldown.
-#define HALLUCINATE_CHANCE 20
-// Severity weights, should sum up to 100!
-#define HALLUCINATE_MINOR_WEIGHT 60
-#define HALLUCINATE_MODERATE_WEIGHT 25
-#define HALLUCINATE_MAJOR_WEIGHT 15
-
 // MARK: Hallucination
 /datum/status_effect/transient/hallucination
 	id = "hallucination"
-	var/next_hallucination = 0
+	/// The lower range of when the next hallucination will trigger after one occurs.
+	var/lower_tick_interval = 20 SECONDS
+	/// The upper range of when the next hallucination will trigger after one occurs.
+	var/upper_tick_interval = 40 SECONDS
+	/// The maximum hallucination tier that can be picked.
+	var/max_hallucination_tier = HALLUCINATION_TIER_COMMON
+	/// If TRUE, we only select hallucinations from the hallucination_tier.
+	/// If FALSE, it will also include anything below the hallucination_tier.
+	var/strict_tier = FALSE
+	/// Tier can be variable, based on the duration of the hallucination.
+	var/variable_tier = TRUE
+	/// The cooldown for when the next hallucination can occur
+	COOLDOWN_DECLARE(hallucination_cooldown)
+
+	/// How intense the hallucinations are (0-10 stacks). Derived from remaining strength.
+	var/hallucination_stacks = 0
+
+/datum/status_effect/transient/hallucination/on_apply()
+	if(HAS_TRAIT(owner, TRAIT_HALLUCINATION_IMMUNE))
+		return FALSE
+	RegisterSignal(owner, SIGNAL_ADDTRAIT(TRAIT_HALLUCINATION_IMMUNE), PROC_REF(delete_self))
+
+	var/dose = strength
+	duration = STATUS_EFFECT_PERMANENT
+	strength = dose
+	hallucination_stacks = clamp(strength / (30 SECONDS), 0, 10)
+	COOLDOWN_START(src, hallucination_cooldown, rand(lower_tick_interval, upper_tick_interval))
+	return TRUE
+
+/datum/status_effect/transient/hallucination/proc/delete_self()
+	SIGNAL_HANDLER
+	qdel(src)
+
+/datum/status_effect/transient/hallucination/on_remove()
+	UnregisterSignal(owner, list(
+		COMSIG_LIVING_HEALTHSCAN,
+		SIGNAL_ADDTRAIT(TRAIT_HALLUCINATION_IMMUNE),
+	))
+
+/// Add a dose (in deciseconds).
+/datum/status_effect/transient/hallucination/proc/add_dose(seconds)
+	seconds = max(0, seconds)
+	strength += seconds
+	hallucination_stacks = clamp(strength / (30 SECONDS), 0, 10)
+
+/// Reduce by a dose.
+/datum/status_effect/transient/hallucination/proc/reduce_dose(seconds)
+	seconds = max(0, seconds)
+	strength = max(0, strength - seconds)
+	hallucination_stacks = clamp(strength / (30 SECONDS), 0, 10)
+	if(hallucination_stacks <= 0)
+		qdel(src)
+
+/// Reset to absolute dose.
+/datum/status_effect/transient/hallucination/proc/reset_to(amount)
+	amount = max(0, amount)
+	strength = amount
+	hallucination_stacks = clamp(strength / (30 SECONDS), 0, 10)
 
 /datum/status_effect/transient/hallucination/tick(seconds_between_ticks)
-	. = ..()
-	if(!.)
-		return
+	. = TRUE
+	if(QDELETED(owner))
+		qdel(src)
+		return FALSE
 
 	if(!iscarbon(owner))
 		return
 
-	if(next_hallucination > world.time)
+	if(owner.stat == DEAD)
 		return
 
-	next_hallucination = world.time + rand(HALLUCINATE_COOLDOWN_MIN, HALLUCINATE_COOLDOWN_MAX) / (strength * HALLUCINATE_COOLDOWN_FACTOR)
-	if(!prob(HALLUCINATE_CHANCE))
+	var/dt = seconds_between_ticks * 10
+	strength = max(0, strength - dt)
+
+	// Stacks are strictly derived from remaining strength.
+	hallucination_stacks = clamp(strength / (30 SECONDS), 0, 10)
+
+	if(hallucination_stacks <= 0)
+		qdel(src)
 		return
 
-	// Pick a severity
-	var/list/severity = list()
-	switch(rand(100))
-		if(0 to HALLUCINATE_MINOR_WEIGHT)
-			severity = GLOB.minor_hallutinations.Copy()
-		if((HALLUCINATE_MINOR_WEIGHT + 1) to (HALLUCINATE_MINOR_WEIGHT + HALLUCINATE_MODERATE_WEIGHT))
-			severity = GLOB.medium_hallutinations.Copy()
-		if((HALLUCINATE_MINOR_WEIGHT + HALLUCINATE_MODERATE_WEIGHT + 1) to 100)
-			severity = GLOB.major_hallutinations.Copy()
+	if(!COOLDOWN_FINISHED(src, hallucination_cooldown))
+		return
 
-	owner.hallucinate_living(pickweight(severity))
+	var/effective_stacks = round(hallucination_stacks)
 
-#undef HALLUCINATE_COOLDOWN_MIN
-#undef HALLUCINATE_COOLDOWN_MAX
-#undef HALLUCINATE_COOLDOWN_FACTOR
-#undef HALLUCINATE_CHANCE
-#undef HALLUCINATE_MINOR_WEIGHT
-#undef HALLUCINATE_MODERATE_WEIGHT
-#undef HALLUCINATE_MAJOR_WEIGHT
+	var/lower_cd = lower_tick_interval
+	var/upper_cd = upper_tick_interval
+	if(variable_tier)
+		switch(effective_stacks)
+			if(0 to 2)
+				max_hallucination_tier = HALLUCINATION_TIER_COMMON
+				lower_cd *= 1.2
+				upper_cd *= 1.2
+			if(3 to 5)
+				max_hallucination_tier = prob(10) ? HALLUCINATION_TIER_RARE : HALLUCINATION_TIER_UNCOMMON
+			if(6 to 8)
+				max_hallucination_tier = HALLUCINATION_TIER_RARE
+				lower_cd *= 0.75
+				upper_cd *= 0.75
+			if(9 to 10)
+				max_hallucination_tier = HALLUCINATION_TIER_VERYSPECIAL
+				lower_cd *= 0.5
+				upper_cd *= 0.5
+
+	var/datum/hallucination/picked_hallucination = get_random_hallucination(max_hallucination_tier, strict_tier)
+	if(owner.cause_hallucination(picked_hallucination, "[id] status effect"))
+		COOLDOWN_START(src, hallucination_cooldown, rand(lower_cd, upper_cd))
+	else
+		COOLDOWN_START(src, hallucination_cooldown, randfloat(lower_cd * 0.75, upper_cd * 0.75))
 
 // MARK: Eye blurry
 /datum/status_effect/transient/eye_blurry
@@ -1144,9 +1219,12 @@
 	if(!.)
 		return
 	owner.update_druggy_effects()
+	owner.grant_language(/datum/language/beachbum, source = LANGUAGE_STONER)
 
 /datum/status_effect/transient/drugged/on_remove()
 	owner.update_druggy_effects()
+	if(!QDELING(owner))
+		owner.remove_language(/datum/language/beachbum, source = LANGUAGE_STONER)
 
 // MARK: Disgust
 /datum/status_effect/transient/disgust
@@ -1526,14 +1604,12 @@
 	playsound(owner, 'sound/effects/curse5.ogg', 20, TRUE, -1)
 	owner.adjustFireLoss(0.75)
 
-	//TODO uncomment after heretic
-	/*
+	// Heretic ported: fire_curse_hand + /obj/projectile/curse_hand now exist (heretic module).
 	if(curse_flags & CURSE_GRASPING)
 		if(effect_next_activation > world.time)
 			return
 		effect_next_activation = world.time + effect_cooldown
 		fire_curse_hand(owner, range = 5, projectile_type = /obj/projectile/curse_hand) // This one stuns people
-	*/
 
 /obj/effect/temp_visual/curse
 	icon_state = "curse"
@@ -1629,3 +1705,161 @@
 /datum/status_effect/gene_instability/major/critical/proc/on_time_end()
 	if(owner.gene_stability < GENETIC_DAMAGE_STAGE_3)
 		owner.gib()
+
+/datum/status_effect/spasms
+	id = "spasms"
+	status_type = STATUS_EFFECT_MULTIPLE
+	alert_type = null
+
+/datum/status_effect/spasms/tick(seconds_between_ticks)
+	if(owner.stat >= UNCONSCIOUS || owner.incapacitated || HAS_TRAIT(owner, TRAIT_HANDS_BLOCKED) || HAS_TRAIT(owner, TRAIT_IMMOBILIZED))
+		return
+	if(!prob(15))
+		return
+
+	var/obj/item/held_item = owner.get_active_hand()
+	switch(rand(1, 5))
+		if(1)
+			if((owner.mobility_flags & MOBILITY_MOVE) && isturf(owner.loc))
+				to_chat(owner, span_warning("Ваша нога дёргается!"))
+				step(owner, pick(GLOB.cardinal))
+		if(2)
+			if(!held_item)
+				return
+			to_chat(owner, span_warning("Ваши пальцы дёргаются!"))
+			owner.create_log(MISC_LOG, "used [held_item] due to muscle spasms")
+			held_item.attack_self(owner)
+		if(3)
+			var/list/mob/living/targets = list()
+			for(var/mob/living/nearby in oview(isgun(held_item) ? 7 : 1, owner))
+				targets += nearby
+			if(!length(targets))
+				return
+			to_chat(owner, span_warning("Ваша рука дёргается!"))
+			owner.create_log(ATTACK_LOG, "attacked someone due to muscle spasms")
+			spasm_attack(pick(targets))
+		if(4)
+			to_chat(owner, span_warning("Ваша рука дёргается!"))
+			owner.create_log(ATTACK_LOG, "attacked themselves due to muscle spasms")
+			spasm_attack(owner)
+		if(5)
+			if(!held_item)
+				return
+			var/list/turf/targets = list()
+			for(var/turf/nearby in oview(3, owner))
+				targets += nearby
+			if(!length(targets))
+				return
+			to_chat(owner, span_warning("Ваша рука дёргается!"))
+			owner.create_log(MISC_LOG, "threw [held_item] due to muscle spasms")
+			owner.throw_item(pick(targets))
+
+/datum/status_effect/spasms/proc/spasm_attack(atom/target)
+	var/previous_intent = owner.a_intent
+	owner.a_intent = INTENT_HARM
+	owner.ClickOn(target)
+	owner.a_intent = previous_intent
+
+/datum/status_effect/discoordinated
+	id = "discoordinated"
+	alert_type = null
+
+/datum/status_effect/discoordinated/on_apply()
+	ADD_TRAIT(owner, TRAIT_DISCOORDINATED, id)
+	return TRUE
+
+/datum/status_effect/discoordinated/on_remove()
+	REMOVE_TRAIT(owner, TRAIT_DISCOORDINATED, id)
+
+/datum/status_effect/trance
+	id = "trance"
+	duration = 30 SECONDS
+	alert_type = null
+	var/stun = TRUE
+
+/datum/status_effect/trance/on_creation(mob/living/new_owner, new_duration = 30 SECONDS, new_stun = TRUE)
+	duration = new_duration
+	stun = new_stun
+	return ..()
+
+/datum/status_effect/trance/on_apply()
+	if(!iscarbon(owner))
+		return FALSE
+	RegisterSignal(owner, COMSIG_MOVABLE_HEAR, PROC_REF(hypnotize))
+	ADD_TRAIT(owner, TRAIT_MUTE, id)
+	if(stun)
+		owner.visible_message(span_warning("[DECLENT_RU_CAP(owner, NOMINATIVE)] замира[PLUR_ET_YUT(owner)] на месте, [GEND_HIS_HER(owner)] взгляд упирается в одну точку."))
+	to_chat(owner, span_warning(pick("Ваши мысли замедляются...", "Вас накрывает сильное головокружение...", "Вам кажется, что вы посреди сна...", "Вы чувствуете полное расслабление...")))
+	return TRUE
+
+/datum/status_effect/trance/tick(seconds_between_ticks)
+	if(stun)
+		owner.Stun(6 SECONDS)
+	owner.SetDizzy(40 SECONDS)
+
+/datum/status_effect/trance/on_remove()
+	UnregisterSignal(owner, COMSIG_MOVABLE_HEAR)
+	REMOVE_TRAIT(owner, TRAIT_MUTE, id)
+	owner.SetDizzy(0)
+	to_chat(owner, span_warning("Вы приходите в себя!"))
+
+/datum/status_effect/trance/proc/hypnotize(datum/source, list/hearing_args)
+	SIGNAL_HANDLER
+
+	var/mob/speaker = hearing_args[HEARING_SPEAKER]
+	if(HAS_TRAIT(owner, TRAIT_DEAF) || owner == speaker || !ismob(speaker))
+		return
+
+	var/phrase = hearing_args[HEARING_RAW_MESSAGE]
+	if(!phrase)
+		return
+
+	var/mob/living/carbon/victim = owner
+	victim.cure_trauma_type(/datum/brain_trauma/hypnosis, TRAUMA_RESILIENCE_SURGERY)
+	speaker.create_log(ATTACK_LOG, "hypnotised [key_name(victim)] with the phrase '[phrase]'", victim)
+	addtimer(CALLBACK(victim, TYPE_PROC_REF(/mob/living/carbon, gain_trauma), /datum/brain_trauma/hypnosis, TRAUMA_RESILIENCE_SURGERY, phrase), 1 SECONDS)
+	addtimer(CALLBACK(victim, TYPE_PROC_REF(/mob/living, Stun), 6 SECONDS), 1.5 SECONDS)
+	qdel(src)
+// MARK: staminaregen_block
+/datum/status_effect/staminaregen_block
+	id = "staminaregen_block"
+	alert_type = null
+	duration = 1 SECONDS
+
+/// Duration can be specified on creation
+/datum/status_effect/staminaregen_block/on_creation(mob/living/new_owner, new_duration)
+	if(new_duration)
+		duration = new_duration
+	return ..()
+
+/datum/status_effect/staminaregen_block/on_apply()
+	ADD_TRAIT(owner, TRAIT_BLOCK_STAMINA_REGEN, id)
+	return ..()
+
+/datum/status_effect/staminaregen_block/on_remove()
+	REMOVE_TRAIT(owner, TRAIT_BLOCK_STAMINA_REGEN, id)
+
+// MARK: metabolize_block
+/datum/status_effect/metabolize_block
+	id = "metabolize_block"
+	alert_type = null
+	duration = 10 SECONDS
+	/// Overlay applied to mob, if set on creation
+	var/mutable_appearance/overlay
+
+/// Duration and set overlays can be specified on creation
+/datum/status_effect/metabolize_block/on_creation(mob/living/new_owner, new_duration, mutable_appearance/new_overlay)
+	if(new_duration)
+		duration = new_duration
+	if(new_overlay)
+		overlay = new_overlay
+	return ..()
+
+/datum/status_effect/metabolize_block/on_apply()
+	ADD_TRAIT(owner, TRAIT_BLOCK_METABOLIZE, id)
+	owner.add_overlay(overlay)
+	return ..()
+
+/datum/status_effect/metabolize_block/on_remove()
+	REMOVE_TRAIT(owner, TRAIT_BLOCK_METABOLIZE, id)
+	owner.cut_overlay(overlay)

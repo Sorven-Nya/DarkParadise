@@ -1,9 +1,11 @@
 /datum/species/unathi
 	name = SPECIES_UNATHI
 	name_plural = "Unathi"
+	ru_genitive = "унатха"
 	icobase = 'icons/mob/human_races/r_lizard.dmi'
 	deform = 'icons/mob/human_races/r_def_lizard.dmi'
-	language = LANGUAGE_UNATHI
+	fit_profile = /datum/species_fit/unathi
+	species_language_holder = /datum/language_holder/unathi
 	tail = "sogtail"
 	speech_sounds = list('sound/voice/unathitalk.mp3', 'sound/voice/unathitalk2.mp3', 'sound/voice/unathitalk4.mp3')
 	speech_chance = 33
@@ -15,11 +17,15 @@
 	coldmod = 1.2
 	hunger_drain_mod = 1.3
 
-	blurb = "A heavily reptillian species, Unathi (or 'Sinta as they call themselves) hail from the \
-	Uuosa-Eso system, which roughly translates to 'burning mother'.<br/><br/>Coming from a harsh, radioactive \
-	desert planet, they mostly hold ideals of honesty, virtue, martial combat and bravery above all \
-	else, frequently even their own lives. They prefer warmer temperatures than most species and \
-	their native tongue is a heavy hissing laungage called Sinta'Unathi."
+	blurb = "Унатхи — крупные чешуйчатые гуманоиды с планеты Могес. Толстая шкура защищает их от уколов, когти делают \
+	опасными в рукопашной, а особый реагент в крови понемногу залечивает раны. Зато унатхи плохо переносят холод, \
+	быстрее голодают, а сладкое и злаки для них ядовиты.<br/><br/>Могес — жаркая тропическая планета в системе \
+	Узулу. Ею правит монархия «Великая Империя Кхси’Ра» во главе с Императрицей: титул передаётся по роду \
+	основательницы, а после смерти правительницы её дочери борются за власть, сдавая сложные экзамены и участвуя в \
+	спортивных состязаниях.<br/><br/>Культура унатхов во многом зависит от клана, но почти всем им свойственны \
+	религиозность, верность клановым обычаям, вспыльчивость и почтение к чести, доблести и воинскому мастерству. \
+	Официально Могес соблюдает нейтралитет, хотя империю нередко обвиняют в покровительстве \
+	рейдерам.<br/><br/>Родной язык унатхов — шипящий синта’унати, а сами себя они нередко зовут синта."
 
 	inherent_traits = list(
 		TRAIT_HAS_LIPS,
@@ -113,27 +119,14 @@
 		"ш" = list("шш", "шшш", "шшшш"),
 		"ч" = list("щ", "щщ", "щщщ"),
 	)
-	autohiss_exempt = list("Синт'Унати")
+	autohiss_exempt = list(/datum/language/unathi)
 
-	max_select_skills = list(
-		/datum/skill/combat/fists = 3,
-		/datum/skill/medical/heal = 1,
-		/datum/skill/medical/genetic = 1,
-	)
 
 /datum/species/unathi/handle_death(gibbed, mob/living/carbon/human/H)
 	H.stop_tail_wagging()
 
 /datum/species/unathi/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	add_verb(H, list(
-		/mob/living/carbon/human/proc/emote_wag,
-		/mob/living/carbon/human/proc/emote_swag,
-		/mob/living/carbon/human/proc/emote_hiss_unathi,
-		/mob/living/carbon/human/proc/emote_roar,
-		/mob/living/carbon/human/proc/emote_threat,
-		/mob/living/carbon/human/proc/emote_whip,
-		/mob/living/carbon/human/proc/emote_whip_l))
 	var/datum/action/innate/tail_cut/lash = locate() in H.actions
 	if(!lash)
 		lash = new
@@ -144,21 +137,13 @@
 
 /datum/species/unathi/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
-	remove_verb(H, list(
-		/mob/living/carbon/human/proc/emote_wag,
-		/mob/living/carbon/human/proc/emote_swag,
-		/mob/living/carbon/human/proc/emote_hiss_unathi,
-		/mob/living/carbon/human/proc/emote_roar,
-		/mob/living/carbon/human/proc/emote_threat,
-		/mob/living/carbon/human/proc/emote_whip,
-		/mob/living/carbon/human/proc/emote_whip_l))
 	var/datum/action/innate/tail_cut/lash = locate() in H.actions
 	lash?.Remove(H)
 
 /datum/species/unathi/handle_life(mob/living/carbon/human/H)
 	..()
-	if(H.reagents.get_reagent_amount("zessulblood") < 5)	//unique unathi chemical, heals over time and increases shock reduction for 20
-		H.reagents.add_reagent("zessulblood", 1)
+	if(H.reagents.get_reagent_amount(/datum/reagent/medicine/zessulblood) < 5)	//unique unathi chemical, heals over time and increases shock reduction for 20
+		H.reagents.add_reagent(/datum/reagent/medicine/zessulblood, 1)
 	switch(H.bodytemperature)
 		if(200 to 260)
 			H.EyeBlurry(6 SECONDS)
@@ -180,7 +165,7 @@
 	blurb = "Пеплоходцы — рептильные гуманоиды, по-видимому, родственные унати. Но кажутся значительно менее развитыми. \
 	Они бродят по пустошам Лазиса, поклоняются мёртвому городу и ловят ничего не подозревающих шахтёров."
 
-	default_language = LANGUAGE_UNATHI
+	species_language_holder = /datum/language_holder/unathi/ash
 	brute_mod = 0.9
 	speed_mod = -0.50
 
@@ -257,9 +242,9 @@
 
 /datum/species/unathi/ashwalker/shaman/on_species_gain(mob/living/carbon/human/owner)
 	. = ..()
-	var/obj/effect/proc_holder/spell/touch/healtouch/healtouch = locate() in owner.mob_spell_list
-	if(!healtouch)
-		owner.AddSpell(new /obj/effect/proc_holder/spell/touch/healtouch)
+	var/datum/action/cooldown/spell/touch/healtouch/shaman/spell = locate() in owner.mob_spell_list
+	if(!spell)
+		owner.AddSpell(new /datum/action/cooldown/spell/touch/healtouch/shaman)
 	var/datum/action/innate/shaman_gps/finder = locate() in owner.actions
 	if(!finder)
 		finder = new
@@ -271,7 +256,7 @@
 
 /datum/species/unathi/ashwalker/shaman/on_species_loss(mob/living/carbon/human/owner)
 	. = ..()
-	owner.RemoveSpell(/obj/effect/proc_holder/spell/touch/healtouch)
+	owner.RemoveSpell(/datum/action/cooldown/spell/touch/healtouch/shaman)
 	var/datum/action/innate/shaman_gps/finder = locate() in owner.actions
 	if(finder)
 		finder.Remove(owner)
@@ -287,6 +272,8 @@ They're basically just lizards with all-around marginally better stats and fire 
 /datum/species/unathi/draconid
 	name = SPECIES_DRACONOID
 	name_plural = "Draconids"
+	blurb = "Драконоиды — унатхи, изменённые силой некрополя Лазиса. Драконья чешуя защищает их лучше обычной, они \
+	двигаются чуть быстрее сородичей и умеют поджигать врагов."
 	flesh_color = "#A02720"
 	base_color = "#110101"
 	brute_mod = 0.8 //something something dragon scales
@@ -347,7 +334,7 @@ They're basically just lizards with all-around marginally better stats and fire 
 /datum/action/innate/ignite_unathi/Activate()
 	var/mob/living/carbon/human/user = owner
 	if(world.time <= cooldown)
-		to_chat(user, span_warning("Ваша пасть болит из-за прошлой попытки. Подождите [round((cooldown - world.time) / 10)] секунд[DECL_SEC_MIN(round((cooldown - world.time) / 10))] и попробуйте ещё раз"))
+		to_chat(user, span_warning("Ваша пасть болит из-за прошлой попытки. Подождите [round((cooldown - world.time) / 10)] секунд[DECL_U_Y_0(round((cooldown - world.time) / 10))] и попробуйте ещё раз"))
 		return
 	if((user.head?.flags_cover & HEADCOVERSMOUTH) || (user.wear_mask?.flags_cover & MASKCOVERSMOUTH) && !user.wear_mask?.up)
 		user.balloon_alert(user, "ваша пасть закрыта!")

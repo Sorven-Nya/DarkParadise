@@ -1,7 +1,8 @@
 // MARK: L6 SAW
 /obj/item/gun/projectile/automatic/l6_saw
 	name = "L6 SAW"
-	desc = "A heavily modified 5.56 light machine gun, designated 'L6 SAW'. Has 'Aussec Armoury - 2531' engraved on the receiver below the designation."
+	desc = "Тяжёлый ручной пулемёт калибра 7,62x51 мм, модифицированный для использования в ближнем бою. Обеспечивает высокую плотность огня ценой значительной отдачи."
+	gender = MALE
 	icon = 'icons/obj/weapons/guns_48x32.dmi'
 	icon_state = "l6saw"
 	item_state = "l6closedmag"
@@ -23,7 +24,23 @@
 		ATTACHMENT_SLOT_UNDER = list(ATTACHMENT_OFFSET_X = 7, ATTACHMENT_OFFSET_Y = -11),
 	)
 	gun_firemode_list = list(GUN_FIREMODE_SEMIAUTO, GUN_FIREMODE_BURSTFIRE, GUN_FIREMODE_AUTOMATIC)
-	var/cover_open = 0
+	var/cover_open = FALSE
+
+/obj/item/gun/projectile/automatic/l6_saw/add_context(atom/source, list/context, obj/item/held_item, mob/user)
+	. = ..()
+	if(held_item == src)
+		context[SCREENTIP_CONTEXT_LMB] = "[cover_open ? "За" : "От"]крыть крышку"
+		return CONTEXTUAL_SCREENTIP_SET
+
+/obj/item/gun/projectile/automatic/l6_saw/get_ru_names()
+	return alist(
+		NOMINATIVE = "ручной пулемёт L6 SAW",
+		GENITIVE = "ручного пулемёта L6 SAW",
+		DATIVE = "ручному пулемёту L6 SAW",
+		ACCUSATIVE = "ручной пулемёт L6 SAW",
+		INSTRUMENTAL = "ручным пулемётом L6 SAW",
+		PREPOSITIONAL = "ручном пулемёте L6 SAW",
+	)
 
 /obj/item/gun/projectile/automatic/l6_saw/attack_self(mob/user)
 	cover_open = !cover_open
@@ -69,4 +86,38 @@
 	if(istype(I, mag_type) && !cover_open)
 		balloon_alert(user, "крышка закрыта!")
 		return ATTACK_CHAIN_PROCEED
+	return ..()
+
+/obj/item/gun/projectile/automatic/stationary_gun
+	name = "stationary machinegun"
+	desc = "Тренога со стационарным пулеметом. Вы можете встать за него для стрельбы."
+	gender = MALE
+	w_class = WEIGHT_CLASS_HUGE
+	slot_flags = NONE
+	mag_type = /obj/item/ammo_box/magazine/pkm
+	weapon_weight = WEAPON_HEAVY
+	fire_sound = 'sound/weapons/gunshots/1mg2.ogg'
+	magin_sound = 'sound/weapons/gun_interactions/lmg_magin.ogg'
+	magout_sound = 'sound/weapons/gun_interactions/lmg_magout.ogg'
+	fire_delay = 0.15 SECONDS
+	accuracy = GUN_ACCURACY_RIFLE_EXTEND_SPREAD
+	recoil = GUN_RECOIL_MEDIUM
+	static_gun = TRUE
+	gun_firemode_list = list(GUN_FIREMODE_AUTOMATIC)
+	var/locked_dir
+
+/obj/item/gun/projectile/automatic/stationary_gun/get_ru_names()
+	return alist(
+		NOMINATIVE = "станковый пулемет",
+		GENITIVE = "станкового пулемета",
+		DATIVE = "станковому пулемету",
+		ACCUSATIVE = "станковый пулемет",
+		INSTRUMENTAL = "станковым пулеметом",
+		PREPOSITIONAL = "станковом пулемете",
+	)
+
+/obj/item/gun/projectile/automatic/stationary_gun/can_shoot_in_target()
+	get_angle()
+	if(!(locked_dir & get_dir(get_turf(src), target)))
+		return FALSE
 	return ..()

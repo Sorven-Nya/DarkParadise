@@ -18,7 +18,7 @@ GLOBAL_LIST_EMPTY(parasites)
 	speed = 0
 	can_change_intents = 0
 	stop_automated_movement = 1
-	universal_speak = TRUE
+	initial_language_holder = /datum/language_holder/universal
 	attack_sound = 'sound/weapons/punch1.ogg'
 	atmos_requirements = list("min_oxy" = 0, "max_oxy" = 0, "min_tox" = 0, "max_tox" = 0, "min_co2" = 0, "max_co2" = 0, "min_n2" = 0, "max_n2" = 0)
 	attacktext = "бьёт"
@@ -108,7 +108,7 @@ GLOBAL_LIST_EMPTY(parasites)
 		if(get_dist(get_turf(summoner),get_turf(src)) <= range)
 			return
 		else
-			to_chat(src, span_holoparasite("Вас откинуло назад, так как превышена дальность связи! Ваша дальность всего [range] метр[DECL_CREDIT(range)] от [summoner.real_name]!"))
+			to_chat(src, span_holoparasite("Вас откинуло назад, так как превышена дальность связи! Ваша дальность всего [range] метр[DECL_0_A_OV(range)] от [summoner.real_name]!"))
 			visible_message(span_danger("[src] вернулся к носителю."))
 			if(iseffect(summoner.loc))
 				Recall(TRUE)
@@ -385,11 +385,9 @@ GLOBAL_LIST_EMPTY(parasites)
 	var/mob/living/simple_animal/hostile/guardian/G = new pickedtype(user, user)
 	G.summoned = TRUE
 	G.possess_by_player(key)
-	SSticker.mode.guardians |= G.mind
-	to_chat(G, "Вы [mob_name], обязанный служить [user.real_name].")
-	to_chat(G, "Вы можете появляться или возвращаться к вашему хозяину с помощью кнопок на панели Стража. Там же вы найдете кнопку связи с хозяином.")
-	to_chat(G, "Хотя вы лично неуязвимы, ваша жизнь зависит от [user.real_name]. Если [GEND_HE_SHE(user)] погибн[PLUR_ET_UT(user)] — умрёте и вы. Кроме того, любой полученный вами урон будет передан [GEND_HIM_HER(user)], так как вы существуете за счёт [GEND_HIS_HER(user)] жизненной силы.")
-	to_chat(G, "[G.playstyle_string]")
+	var/datum/antagonist/guardian/guardian_datum = new
+	guardian_datum.mob_name = mob_name
+	G.mind.add_antag_datum(guardian_datum)
 	G.faction = user.faction
 
 	var/color = pick(color_list)

@@ -1,3 +1,4 @@
+GLOBAL_DATUM(colored_assistant, /datum/colored_assistant)
 /datum/job/civilian
 	title = JOB_TITLE_CIVILIAN
 	flag = JOB_FLAG_CIVILIAN
@@ -19,12 +20,6 @@
 	outfit = /datum/outfit/job/assistant
 	insurance_type = INSURANCE_TYPE_BUDGETARY
 	paycheck = PAYCHECK_MIN
-	skill_levels = list(
-		/datum/skill/general/mod_use = SKILL_LEVEL_BEGINNER,
-		/datum/skill/service/cleaning = SKILL_LEVEL_BEGINNER,
-		/datum/skill/general/cooking = SKILL_LEVEL_BEGINNER,
-	)
-	base_free_skill_point = ADVANCED_SKILL_POINTS_COUNT
 
 /datum/outfit/job/assistant
 	name = JOB_TITLE_RU_CIVILIAN
@@ -34,15 +29,20 @@
 
 /datum/outfit/job/assistant/pre_equip(mob/living/carbon/human/H, visualsOnly = FALSE)
 	. = ..()
-	if(!HAS_TRAIT(SSstation, STATION_TRAIT_CLASSIC_ASSISTANTS))
-		return
+	var/static/jumpsuit_number = 0
+	jumpsuit_number += 1
+	if(isnull(GLOB.colored_assistant))
+		var/configured_type = get_configured_colored_assistant_type()
+		GLOB.colored_assistant = new configured_type
 
-	uniform = /obj/item/clothing/under/color/grey
+	var/index = (jumpsuit_number % length(GLOB.colored_assistant.jumpsuits)) + 1
+	uniform = GLOB.colored_assistant.jumpsuits[index]
 	mask = /obj/item/clothing/mask/gas
 	gloves = /obj/item/clothing/gloves/color/yellow/fake
 
 /datum/job/civilian/prisoner
 	title = JOB_TITLE_PRISONER
+	job_flags = JOB_ANTAG_PROTECTED
 	flag = JOB_FLAG_PRISONER
 	total_positions = ROLE_PRISONERS_MAX_COUNT
 	spawn_positions = ROLE_PRISONERS_MAX_COUNT
@@ -54,7 +54,7 @@
 		ALT_JOB_TITLE_RU_ARRESTEE,
 		ALT_JOB_TITLE_RU_CONVICT,
 	)
-	outfit = /datum/outfit/job/assistant/prisoner
+	outfit = /datum/outfit/job/prisoner
 	insurance_type = INSURANCE_TYPE_NONE
 
 /datum/job/civilian/prisoner/after_spawn(mob/living/carbon/human/human)
@@ -79,7 +79,7 @@
 		. += ", [crime]"
 	. += "."
 
-/datum/outfit/job/assistant/prisoner
+/datum/outfit/job/prisoner
 	name = JOB_TITLE_RU_PRISONER
 	allow_loadout = FALSE
 	jobtype = /datum/job/civilian/prisoner

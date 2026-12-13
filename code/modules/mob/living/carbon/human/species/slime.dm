@@ -15,9 +15,20 @@ GLOBAL_LIST_EMPTY(slime_actions)
 /datum/species/slime
 	name = SPECIES_SLIMEPERSON
 	name_plural = "Slime People"
-	language = LANGUAGE_SLIME
+	ru_genitive = "слаймолюда"
+	blurb = "Слаймомены — желеобразные полупрозрачные существа с тропической планеты Ксарксис 5. Они отращивают потерянные \
+	конечности, меняют цвет и причёску по желанию, дышат под водой и не ломают костей, но холод для них очень \
+	опасен, а клонировать их нельзя.<br/><br/>Ксарксис 5 — пышный тропический мир с аргоновой атмосферой и \
+	огромными океанами, где обитает большинство его видов. Из-за сильно вытянутой орбиты планета то остывает, то \
+	раскаляется, и вся её жизнь приспособилась к этим циклам.<br/><br/>Культура слаймоменов коллективна и тесно \
+	связана с садоводством: община для них важнее личного развития, а в жаркие сезоны общины собираются в большие \
+	племена. Почти все их верования пронизаны идеей цикличности, а каждый слаймомен, как считается, носит в себе \
+	духов предков.<br/><br/>С помощью Nanotrasen слаймомены нашли работу на станциях рабочими и учёными и \
+	постепенно становятся заметной силой на галактической арене. Говорят они на пузырчатом языке."
+	species_language_holder = /datum/language_holder/slime
 	icobase = 'icons/mob/human_races/r_slime.dmi'
 	deform = 'icons/mob/human_races/r_slime.dmi'
+	fit_profile = /datum/species_fit/slime
 	remains_type = /obj/effect/decal/remains/slime
 	inherent_factions = list("slime")
 
@@ -46,7 +57,7 @@ GLOBAL_LIST_EMPTY(slime_actions)
 
 	flesh_color = "#5fe8b1"
 	blood_color = BLOOD_COLOR_SLIMEPERSON
-	exotic_blood = "slimejelly"
+	exotic_blood = /datum/reagent/slimejelly
 
 	butt_sprite = "slime"
 
@@ -91,11 +102,6 @@ GLOBAL_LIST_EMPTY(slime_actions)
 		JOB_MIN_AGE_COMMAND = 30,
 	)
 
-	max_select_skills = list(
-		/datum/skill/service/cleaning = 1,
-		/datum/skill/engineering/atmos = 1,
-		/datum/skill/research/xenobiology = 4,
-	)
 
 /datum/species/slime/on_species_gain(mob/living/carbon/human/slime)
 	. = ..()
@@ -105,9 +111,6 @@ GLOBAL_LIST_EMPTY(slime_actions)
 		actions.Grant(slime)
 	RegisterSignal(slime, COMSIG_HUMAN_UPDATE_DNA, PROC_REF(blend))
 	blend(slime)
-	add_verb(slime, /mob/living/carbon/human/proc/emote_squish)
-	add_verb(slime, /mob/living/carbon/human/proc/emote_bubble)
-	add_verb(slime, /mob/living/carbon/human/proc/emote_pop)
 
 /datum/species/slime/on_species_loss(mob/living/carbon/human/slime)
 	. = ..()
@@ -115,9 +118,6 @@ GLOBAL_LIST_EMPTY(slime_actions)
 	actions?.Remove(slime)
 
 	UnregisterSignal(slime, COMSIG_HUMAN_UPDATE_DNA)
-	remove_verb(slime, /mob/living/carbon/human/proc/emote_squish)
-	remove_verb(slime, /mob/living/carbon/human/proc/emote_bubble)
-	remove_verb(slime, /mob/living/carbon/human/proc/emote_pop)
 
 /datum/species/slime/proc/blend(mob/living/carbon/human/slime)
 	SIGNAL_HANDLER

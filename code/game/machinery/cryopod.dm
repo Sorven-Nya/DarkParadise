@@ -149,16 +149,17 @@
 /obj/machinery/computer/cryopod/proc/dispense_item(obj/item/I)
 	I.forceMove(get_turf(src)) // Will call item_got_removed due to the signal being registered to COMSIG_MOVABLE_MOVED
 
-/obj/machinery/computer/cryopod/emag_act(mob/user)
-	user.changeNext_move(CLICK_CD_MELEE)
+/obj/machinery/computer/cryopod/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
 	if(!length(objective_items))
 		visible_message(span_warning("The console buzzes in an annoyed manner."))
 		playsound(src, 'sound/machines/buzz-sigh.ogg', 30, TRUE)
-		return
+		return TRUE
 	visible_message(span_warning("The console sparks, and some items fall out!"))
 	do_sparks(5, TRUE, src)
 	for(var/obj/item/I in objective_items)
 		dispense_item(I)
+	return TRUE
 
 /obj/item/circuitboard/cryopodcontrol
 	board_name = "Cryogenic Oversight Console"
@@ -302,7 +303,7 @@
 
 // So the user can use movement keys to get out of the cryopod
 /obj/machinery/cryopod/relaymove(mob/user)
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return FALSE
 	go_out()
 
@@ -400,8 +401,9 @@
 
 	// Find a new sacrifice target if needed, if unable allow summoning
 	if(is_sacrifice_target(occupant.mind))
-		if(!SSticker.mode.cult_objs.find_new_sacrifice_target())
-			SSticker.mode.cult_objs.ready_to_summon()
+		var/datum/team/blood_cult/cult_team = get_blood_cult_team()
+		if(!cult_team.cult_objs.find_new_sacrifice_target())
+			cult_team.cult_objs.ready_to_summon()
 
 	// We should track when taipan players get despawned
 	if(occupant.mind in GLOB.taipan_players_active)
@@ -539,7 +541,7 @@
 /obj/machinery/cryopod/mouse_drop_receive(atom/movable/O, mob/user, params)
 	if(O.loc == user) //no you can't pull things out of your ass
 		return
-	if(user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED)) //are you cuffed, dying, lying, stunned or other
+	if(user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED)) //are you cuffed, dying, lying, stunned or other
 		return
 	if(get_dist(user, src) > 1 || get_dist(user, O) > 1 || user.contents.Find(src)) // is the mob anchored, too far away from you, or are you too far away from the source
 		return
@@ -627,71 +629,6 @@
 	log_admin(span_notice("[key_name_log(E)] entered a stasis pod."))
 	message_admins("[key_name_admin(E)] entered a stasis pod. [ADMIN_JMP(src)]")
 	add_fingerprint(E)
-
-/obj/machinery/cryopod/verb/eject()
-	set name = "Вылезти"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
-		return
-
-	if(usr != occupant)
-		to_chat(usr, "The cryopod is in use and locked!")
-		return
-
-	//Eject any items that aren't meant to be in the pod.
-	var/list/items = contents
-	if(occupant)
-		items -= occupant
-
-	for(var/obj/item/I in items)
-		I.forceMove(get_turf(src))
-
-	go_out()
-	add_fingerprint(usr)
-
-/obj/machinery/cryopod/verb/move_inside()
-	set name = "Залезть внутрь"
-	set category = VERB_CATEGORY_OBJECT
-	set src in oview(1)
-
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED) || !check_occupant_allowed(usr))
-		return
-
-	if(occupant)
-		to_chat(usr, span_boldnotice("\The [src] is in use."))
-		return
-
-	if(usr.has_buckled_mobs()) //mob attached to us
-		to_chat(usr, span_warning("[usr] will not fit into [src] because [usr.p_they()] [usr.p_have()] a slime latched onto [usr.p_their()] head."))
-		return
-
-	if(usr.incapacitated() || usr.buckled) //are you cuffed, dying, lying, stunned or other
-		return
-
-	visible_message("[usr] starts climbing into [src].")
-
-	if(do_after(usr, 2 SECONDS, usr))
-
-		if(!usr || !usr.client)
-			return
-
-		if(occupant)
-			to_chat(usr, span_boldnotice("\The [src] is in use."))
-			return
-
-		usr.forceMove(src)
-		occupant = usr
-		time_till_despawn = initial(time_till_despawn) / willing_time_divisor
-
-		to_chat(usr, span_notice("[on_enter_occupant_message]"))
-		to_chat(usr, span_boldnotice("If you ghost, log out or close your client now, your character will shortly be permanently removed from the round."))
-		occupant = usr
-		time_entered = world.time
-
-		add_fingerprint(usr)
-		name = "[name] ([usr.name])"
 
 /obj/machinery/cryopod/proc/go_out()
 	if(!occupant)

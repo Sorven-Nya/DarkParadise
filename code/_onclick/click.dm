@@ -36,6 +36,10 @@
 /atom/DblClick(location, control, params)
 	usr.DblClickOn(src,params)
 
+/atom/MouseWheel(delta_x,delta_y,location,control,params)
+	if(flags & INITIALIZED)
+		usr.MouseWheelOn(src, delta_x, delta_y, params)
+
 /**
  * Standard mob ClickOn()
  *
@@ -70,8 +74,8 @@
 	if(dragged && button_clicked != dragged)
 		return
 
-	if(IsFrozen(A) && !is_admin(usr))
-		to_chat(usr, span_boldannounceooc("Interacting with admin-frozen players is not permitted."))
+	if(IsFrozen(A) && !is_admin(src))
+		to_chat(src, span_boldannounceooc("Interacting with admin-frozen players is not permitted."))
 		return
 
 	if(SEND_SIGNAL(src, COMSIG_MOB_CLICKON, A, modifiers) & COMSIG_MOB_CANCEL_CLICKON)
@@ -111,10 +115,10 @@
 		CtrlClickOn(A)
 		return
 
-	if(incapacitated(IGNORE_RESTRAINTS|IGNORE_GRAB))
+	if(INCAPACITATED_IGNORING(src, INCAPABLE_RESTRAINTS|INCAPABLE_GRAB))
 		return
 
-	if(is_ventcrawling(usr) && isitem(A)) // stops inventory actions in vents
+	if(is_ventcrawling(src) && isitem(A)) // stops inventory actions in vents
 		var/obj/item/item = A
 		if(item.item_flags & (IN_INVENTORY|IN_STORAGE))
 			return
@@ -299,7 +303,9 @@
 	return ..() + contents
 
 /mob/living/DirectAccess(atom/target)
-	return ..() + get_all_contents()
+	. = ..() + get_all_contents()
+	if(is_hiding_in_storage())
+		. += loc.loc.contents
 
 /atom/proc/AllowClick()
 	return FALSE
@@ -422,7 +428,7 @@
 	return
 
 /mob/living/MiddleShiftClickOn(atom/A)
-	if(incapacitated())
+	if(incapacitated)
 		return
 	var/face_dir = get_cardinal_dir(src, A)
 	if(!face_dir || forced_look == face_dir || A == src)
@@ -438,7 +444,7 @@
 	return
 
 /mob/living/MiddleShiftControlClickOn(atom/A)
-	if(incapacitated())
+	if(incapacitated)
 		return
 	var/face_uid = A.UID()
 	if(forced_look == face_uid || A == src)
@@ -475,7 +481,7 @@
 		ML.pulled(src)
 
 /mob/living/CtrlClick(mob/living/user)
-	if(!isliving(user) || !user.Adjacent(src) || user.incapacitated())
+	if(!isliving(user) || !user.Adjacent(src) || user.incapacitated)
 		return ..()
 
 	if(world.time < user.next_move)
@@ -530,26 +536,6 @@
 	Laser Eyes: as the name implies, handles this since nothing else does currently
 	face_atom: turns the mob towards what you clicked on
 */
-/mob/proc/LaserEyes(atom/A)
-	return
-
-/mob/living/LaserEyes(atom/A)
-	changeNext_move(CLICK_CD_RANGE)
-	var/turf/T = get_turf(src)
-	var/turf/U = get_turf(A)
-
-	var/obj/projectile/beam/LE = new /obj/projectile/beam(loc)
-	LE.icon = 'icons/effects/genetics.dmi'
-	LE.icon_state = "eyelasers"
-	playsound(usr.loc, 'sound/weapons/taser2.ogg', 75, TRUE)
-
-	LE.firer = src
-	LE.def_zone = ran_zone(zone_selected)
-	LE.original = A
-	LE.current = T
-	LE.yo = U.y - T.y
-	LE.xo = U.x - T.x
-	LE.fire()
 
 /// Simple helper to face what you clicked on, in case it should be needed in more than one place
 /mob/proc/face_atom(atom/atom_to_face)
@@ -637,3 +623,17 @@
 
 #undef MAX_SAFE_BYOND_ICON_SCALE_TILES
 #undef MAX_SAFE_BYOND_ICON_SCALE_PX
+
+/// MouseWheelOn
+/mob/proc/MouseWheelOn(atom/A, delta_x, delta_y, params)
+	SEND_SIGNAL(src, COMSIG_MOUSE_SCROLL_ON, A, delta_x, delta_y, params)
+
+/mob/dead/observer/MouseWheelOn(atom/A, delta_x, delta_y, params)
+	var/list/modifiers = params2list(params)
+	if(LAZYACCESS(modifiers, SHIFT_CLICK))
+		var/view = 0
+		if(delta_y > 0)
+			view = -1
+		else
+			view = 1
+		add_view_range(view)

@@ -133,7 +133,7 @@
 	origin_tech = "biotech=4"
 
 /obj/item/slimepotion/afterattack(obj/item/reagent_containers/target, mob/user, proximity_flag, list/modifiers, status)
-	if(!proximity_flag || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!proximity_flag || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(istype(target))
 		to_chat(user, span_notice("You cannot transfer [src] to [target]! It appears the potion must be given directly to a slime to absorb.")) // le fluff faec
@@ -190,7 +190,7 @@
 	var/sentience_type = SENTIENCE_ORGANIC
 
 /obj/item/slimepotion/sentience/afterattack(mob/living/target, mob/user, proximity_flag, list/modifiers, status)
-	if(!proximity_flag || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!proximity_flag || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 
 	if(being_used || !ismob(target))
@@ -234,7 +234,7 @@
 				return
 
 			SM.mind.madeby_sentience_potion = TRUE
-			SM.universal_speak = TRUE
+			SM.grant_all_languages()
 			SM.faction = user.faction
 			SM.master_commander = user
 			SM.set_can_collar(TRUE)
@@ -283,7 +283,7 @@
 		if(length(candidates))
 			var/mob/C = pick(candidates)
 			SM.possess_by_player(C.ckey)
-			SM.universal_speak = TRUE
+			SM.grant_all_languages()
 			SM.faction = user.faction
 			SM.master_commander = user
 			SM.sentience_act()
@@ -387,7 +387,7 @@
 	)
 
 /obj/item/slimepotion/transference/afterattack(mob/living/target, mob/user, proximity_flag, list/modifiers, status)
-	if(!proximity_flag || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!proximity_flag || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(prompted || !ismob(target))
 		return
@@ -418,7 +418,7 @@
 	to_chat(user, span_notice("Вы выпиваете зелье, а затем кладете свои руки на [SM.declent_ru(ACCUSATIVE)]..."))
 	add_attack_logs(user, SM, "mind transference potion")
 	user.mind.transfer_to(SM)
-	SM.universal_speak = TRUE
+	SM.grant_all_languages()
 	SM.faction = user.faction
 	SM.sentience_act() //Same deal here as with sentience
 	SM.set_can_collar(TRUE)
@@ -529,7 +529,7 @@
 	origin_tech = "biotech=5"
 
 /obj/item/slimepotion/speed/afterattack(obj/target, mob/user, proximity_flag, list/modifiers, status, drop = FALSE)
-	if(!proximity_flag || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!proximity_flag || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	..()
 	if(!istype(target))
@@ -559,7 +559,7 @@
 	if(isvehicle(target)) //simple solution
 		return
 
-	else if(!drop && istype(target, /obj/machinery/smartfridge))
+	else if(!drop && issmartfridge(target))
 		// apply speed potion to smart fridge only if the potions drag'n'drop onto it
 		return ..()
 
@@ -600,7 +600,7 @@
 	C.armor = C.armor.detachArmor(armor)
 
 /obj/item/slimepotion/clothing/afterattack(obj/item/clothing/target, mob/user, proximity_flag, list/modifiers, status)
-	if(!proximity_flag || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+	if(!proximity_flag || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
 		return
 	if(!uses)
 		qdel(src)

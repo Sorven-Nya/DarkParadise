@@ -12,6 +12,9 @@
 	throw_range = 4
 	armor = list(melee = 0, bullet = 0, laser = 0, energy = 0, bomb = 10, bio = 0, fire = 80, acid = 30)
 	actions_types = list(/datum/action/item_action/set_internals)
+	sound_vary = TRUE
+	pickup_sound = 'sound/items/handling/gas_tank/gas_tank_pick_up.ogg'
+	drop_sound = 'sound/items/handling/gas_tank/gas_tank_drop.ogg'
 	var/datum/gas_mixture/air_contents = null
 	var/distribute_pressure = ONE_ATMOSPHERE
 	var/integrity = 3
@@ -33,7 +36,6 @@
 	QDEL_NULL(air_contents)
 
 	STOP_PROCESSING(SSobj, src)
-
 	return ..()
 
 /obj/item/tank/proc/populate_gas()
@@ -105,9 +107,9 @@
 	else if(celsius_temperature < 100)
 		descriptive = "тёпл[GEND_YI_AYA_OE_YE(src)]"
 	else if(celsius_temperature < 300)
-		descriptive = "горяч[GEND_II_AYA_II_IE(src)]"
+		descriptive = "горяч[GEND_II_AYA_EE_IE(src)]"
 	else
-		descriptive = "обжигающе горяч[GEND_II_AYA_II_IE(src)]"
+		descriptive = "обжигающе горяч[GEND_II_AYA_EE_IE(src)]"
 
 	. += span_notice("На ощупь <b>[descriptive]</b>.")
 	. += span_notice("Манометр показывает <b>[round(air_contents.return_pressure())]</b> кПа.")

@@ -1,5 +1,5 @@
 /mob/living/carbon/human/Life(seconds, times_fired)
-	set invisibility = 0
+	set invisibility = FALSE
 
 	if(HAS_TRAIT(src, TRAIT_NO_TRANSFORM))
 		return
@@ -337,7 +337,7 @@
 		switch(gas_id)
 			if(TLV_ANTINOBLIUM) // Antinoblium - irradiates the target.
 				if(gas_amount >= MOLES_GAS_VISIBLE && prob(min(gas_amount, 100)))
-					SSradiation.irradiate(human)
+					SSradiation.irradiate(human, 5)
 
 ///FIRE CODE
 /mob/living/carbon/human/handle_fire()
@@ -647,11 +647,11 @@
 
 	var/guaranteed_death_threshold = health + (getOxyLoss() * 0.5) - (getFireLoss() * 0.67) - (getBruteLoss() * 0.67)
 
-	if(getBrainLoss() >= 120 || (guaranteed_death_threshold) <= -500)
+	if(getBrainLoss() >= BRAIN_DAMAGE_DEATH || (guaranteed_death_threshold) <= -500)
 		death()
 		return
 
-	if(getBrainLoss() >= 100) // braindeath
+	if(getBrainLoss() >= BRAIN_DAMAGE_SEVERE) // braindeath
 		AdjustLoseBreath(20 SECONDS, bound_lower = 0, bound_upper = 50 SECONDS)
 		Weaken(60 SECONDS)
 
@@ -663,7 +663,8 @@
 				return
 
 		if(health <= HEALTH_THRESHOLD_CRIT)
-			if(get_perceived_trauma(shock_reduction()) <= 0)
+			var/stays_conscious = HAS_TRAIT(src, TRAIT_NOHARDCRIT)
+			if(get_perceived_trauma(shock_reduction()) <= 0 && !HAS_TRAIT(src, TRAIT_NOSOFTCRIT))
 				if(prob(5))
 					emote(pick("faint", "collapse", "cry", "moan", "gasp", "shudder", "shiver"))
 				SetStuttering(10 SECONDS)
@@ -681,12 +682,14 @@
 					if(prob(health * -0.2))
 						var/datum/disease/critical/heart_failure/D = new
 						D.Contract(src)
-					Paralyse(10 SECONDS)
+					if(!stays_conscious)
+						Paralyse(10 SECONDS)
 				if(-99 to -80)
 					adjustOxyLoss(1)
 					if(prob(4))
 						to_chat(src, span_userdanger("Грудь пронзает боль..."))
-						Paralyse(4 SECONDS)
+						if(!stays_conscious)
+							Paralyse(4 SECONDS)
 						var/datum/disease/critical/heart_failure/D = new
 						D.Contract(src)
 				if(-79 to -50)
@@ -699,8 +702,9 @@
 						D.Contract(src)
 					if(prob(6))
 						to_chat(src, span_userdanger("Вы чувствуете [pick("себя ужасно", "себя отвратительно", "себя, как дерьмо", "себя очень плохо", "тепло", "покалывание", "себя очень, очень плохо", "себя кошмарно")]!"))
-						Weaken(6 SECONDS)
-					if(prob(3))
+						if(!stays_conscious)
+							Weaken(6 SECONDS)
+					if(prob(3) && !stays_conscious)
 						Paralyse(4 SECONDS)
 				if(-49 to 0)
 					adjustOxyLoss(1)
@@ -709,7 +713,8 @@
 						D.Contract(src)
 					if(prob(5))
 						to_chat(src, span_userdanger("Вы чувствуете [pick("себя ужасно", "себя отвратительно", "себя, как дерьмо", "боль", "онемение", "холод", "покалывание", "себя кошмарно")]!"))
-						Knockdown(6 SECONDS)
+						if(!stays_conscious)
+							Knockdown(6 SECONDS)
 
 #define BODYPART_PAIN_REDUCTION 5
 
@@ -743,8 +748,9 @@
 				healthdoll.icon_state = "healthdoll_DEAD"
 				healthdoll.cut_overlays()
 				var/obj/item/organ/external/tail/bodypart_tail = get_organ(BODY_ZONE_TAIL)
-				if(bodypart_tail?.dna?.species?.tail)
-					healthdoll.add_overlay("[bodypart_tail.dna.species.tail]_DEAD")
+				var/doll_tail = bodypart_tail?.get_healthdoll_state()
+				if(doll_tail)
+					healthdoll.add_overlay("[doll_tail]_DEAD")
 			else
 				var/list/new_overlays = list()
 				var/list/cached_overlays = healthdoll.cached_healthdoll_overlays
@@ -766,10 +772,12 @@
 					if(damage > (comparison*4))
 						icon_num = 5
 					var/exists_bleeding = bodypart.bleeding_amount > 0 && bodypart.bleeding_amount > bodypart.bleedsuppress
-					if(istype(bodypart, /obj/item/organ/external/tail) && bodypart.dna?.species.tail)
-						new_overlays += "[bodypart.dna.species.tail][icon_num]"
+					var/obj/item/organ/external/tail/bodypart_tail = bodypart
+					var/doll_tail = istype(bodypart_tail) && bodypart_tail.get_healthdoll_state()
+					if(doll_tail)
+						new_overlays += "[doll_tail][icon_num]"
 						if(exists_bleeding)
-							new_overlays += "[bodypart.dna.species.tail]_b"
+							new_overlays += "[doll_tail]_b"
 
 					if(istype(bodypart, /obj/item/organ/external/wing) && bodypart.dna?.species.tail)
 						new_overlays += "[bodypart.dna.species.wing][icon_num]"
@@ -820,7 +828,7 @@
 
 	var/temp = PULSE_NORM
 
-	if(blood_volume <= BLOOD_VOLUME_BAD)//how much blood do we have
+	if(get_blood_volume(apply_modifiers = TRUE) <= BLOOD_VOLUME_BAD)//how much blood do we have
 		temp = PULSE_THREADY	//not enough :(
 
 	if(HAS_TRAIT(src, TRAIT_FAKEDEATH))
@@ -852,7 +860,7 @@
 	if(HAS_TRAIT(src, TRAIT_NO_DECAY))
 		return
 
-	if(reagents.has_reagent("formaldehyde")) //embalming fluid stops decay
+	if(reagents?.has_reagent(/datum/reagent/formaldehyde)) //embalming fluid stops decay
 		return
 
 	if(decaytime <= 6000) //10 minutes for decaylevel1 -- stinky
@@ -888,6 +896,8 @@
 			// Humans can lack a mind datum, y'know
 			if(H.mind && (H.mind.assigned_role == JOB_TITLE_DETECTIVE || H.mind.assigned_role == JOB_TITLE_CORONER))
 				continue //too cool for puke
+			if(HAS_TRAIT(H, TRAIT_MORBID))
+				continue
 			to_chat(H, span_warning("Вы чувствуете тошнотворный запах..."))
 			H.fakevomit()
 
@@ -939,7 +949,7 @@
 /mob/living/carbon/human/proc/can_heartattack()
 	if(HAS_TRAIT(src, TRAIT_NO_BLOOD) && !dna.species.forced_heartattack)
 		return FALSE
-	if(HAS_TRAIT(src, TRAIT_NO_INTORGANS))
+	if(HAS_TRAIT(src, TRAIT_NO_INTORGANS) || HAS_TRAIT(src, TRAIT_I_WANT_BRAINS))
 		return FALSE
 	return TRUE
 
@@ -966,7 +976,7 @@
 	return TRUE
 
 /mob/living/carbon/human/handle_heartattack()
-	if(!can_heartattack() || !undergoing_cardiac_arrest() || reagents.has_reagent("corazone"))
+	if(!can_heartattack() || !undergoing_cardiac_arrest() || reagents.has_reagent(/datum/reagent/medicine/corazone))
 		return
 	if(getOxyLoss())
 		adjustBrainLoss(3)

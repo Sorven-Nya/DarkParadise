@@ -50,7 +50,7 @@
 /datum/ritual/devil/imp/proc/improve_imp(mob/living/simple_animal/imp/imp, mob/living/carbon/invoker)
 	var/datum/antagonist/devil/devil = invoker.mind?.has_antag_datum(/datum/antagonist/devil)
 
-	imp.universal_speak = TRUE
+	imp.grant_all_languages()
 	imp.sentience_act()
 
 	imp.mind.store_memory("Я подчиняюсь призывателю [imp.master_commander.name], также известному как [devil.info.truename].")
@@ -207,7 +207,9 @@
 
 	switch(stage)
 		if(DEVIL_ASCEND_START_STAGE)
-			invoker.RemoveSpell(/obj/effect/proc_holder/spell/infernal_jaunt)
+			var/datum/action/cooldown/spell/jaunt/infernal_jaunt/jaunt = locate() in invoker.mind.spell_list
+			if(jaunt)
+				qdel(jaunt)
 			to_chat(invoker, span_warning("Вы чувствуете, будто вот-вот возвыситесь."))
 			GLOB.major_announcement.announce(
 				message = "Тёмная сущность, известная как [devil.info.truename], из измерения, известного как Ад, накапливает силу в [ritual_object.loc]. Сорвите ритуал любой ценой. Действие Космического Закона и Стандартных Рабочих Процедур приостановлено. Весь экипаж должен уничтожать любые проявления Ада на месте.",

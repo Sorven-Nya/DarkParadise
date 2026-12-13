@@ -7,7 +7,7 @@
 	carp_stamina_damage = 18
 	speed = -0.2
 	nightvision = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	sight = SEE_TURFS|SEE_MOBS|SEE_OBJS
 	gold_core_spawnable = NO_SPAWN
 	/// Ability which lets carp teleport around
@@ -20,13 +20,11 @@
 
 /mob/living/simple_animal/hostile/carp/rift_carp/AttackingTarget()
 	if(istype(target, /obj/structure/carp_rift))
-		to_chat(src, span_warning("Вы почти укусили разлом, но вовремя остановились."))
 		return
 
 	if(isliving(target))
 		var/mob/living/living_target = target
 		if("carp" in living_target.faction)
-			to_chat(src, span_warning("Вы почти укусили своего сородича, но вовремя остановились."))
 			return
 	. = ..()
 

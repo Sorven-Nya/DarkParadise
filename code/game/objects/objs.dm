@@ -53,9 +53,6 @@
 	var/icon_preview
 	var/icon_state_preview
 
-	/// Is this object emagged?
-	var/emagged = FALSE
-
 /obj/vv_edit_var(var_name, var_value)
 	if(var_name == NAMEOF(src, obj_flags))
 		if((obj_flags & DANGEROUS_POSSESSION) && !(var_value & DANGEROUS_POSSESSION))
@@ -73,13 +70,14 @@
 	else if(!istype(armor, /datum/armor))
 		stack_trace("Invalid type [armor.type] found in .armor during /obj Initialize()")
 	if(sharp)
-		AddElement(/datum/element/surgery_initiator)
+		AddComponent(/datum/component/surgery_initiator)
 
 	if(on_blueprints && isturf(loc))
 		var/turf/T = loc
 		T.add_blueprints_preround(src)
 
 	add_debris_element()
+	add_deep_lore()
 
 /obj/Destroy(force)
 	if(!ismachinery(src))
@@ -89,6 +87,7 @@
 			STOP_PROCESSING(SSfastprocess, src)
 	SStgui.close_uis(src)
 	QDEL_NULL(multitool_menu)
+	armor = null
 	return ..()
 
 /obj/Topic(href, href_list, nowindow = FALSE, datum/ui_state/state = GLOB.default_state)
@@ -215,13 +214,14 @@
 	if(istype(M) && M.client && M.machine == src)
 		src.attack_self(M)
 
-/obj/proc/hear_talk(mob/speaker, list/message_pieces)
-	SHOULD_CALL_PARENT(TRUE)
-	SEND_SIGNAL(src, COMSIG_MOVABLE_HEAR, speaker, message_pieces)
-	return
-
 /obj/proc/hear_message(mob/M, text)
 	return
+
+/obj/GetVoice()
+	return DECLENT_RU_CAP(src, NOMINATIVE)
+
+/obj/say_mod(input, list/message_mods = list(), datum/language/language)
+	return pick(atom_say_verb)
 
 /obj/proc/default_welder_repair(mob/user, obj/item/I) //Returns TRUE if the object was successfully repaired. Fully repairs an object (setting BROKEN to FALSE), default repair time = 40
 	add_fingerprint(user)
@@ -234,8 +234,7 @@
 		return
 	var/time = max(50 * (1 - obj_integrity / max_integrity), 5)
 	WELDER_ATTEMPT_REPAIR_MESSAGE
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(I.use_tool(src, user, time * construction_mod, volume = I.tool_volume))
+	if(I.use_tool(src, user, time, volume = I.tool_volume))
 		WELDER_REPAIR_SUCCESS_MESSAGE
 		update_integrity(max_integrity)
 		update_icon()
@@ -246,14 +245,16 @@
 	if(!anchored && !isfloorturf(loc))
 		user.visible_message(span_warning("A floor must be present to secure [src]!"))
 		return FALSE
+	if(obj_flags & NODECONSTRUCT)
+		return FALSE
+
 	if(I.tool_behaviour != TOOL_WRENCH)
 		return FALSE
 	if(!I.tool_use_check(user, 0))
 		return FALSE
 	if(!(obj_flags & NODECONSTRUCT))
-		CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
 		to_chat(user, span_notice("Now [anchored ? "un" : ""]securing [name]."))
-		if(I.use_tool(src, user, time * construction_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, time, volume = I.tool_volume))
 			to_chat(user, span_notice("You've [anchored ? "un" : ""]secured [name]."))
 			set_anchored(!anchored)
 		return TRUE
@@ -318,7 +319,7 @@
 	sharp = new_sharp_val
 	SEND_SIGNAL(src, COMSIG_ATOM_UPDATE_SHARPNESS)
 	if(!sharp && new_sharp_val)
-		AddElement(/datum/element/surgery_initiator)
+		AddComponent(/datum/component/surgery_initiator)
 
 /obj/proc/force_eject_occupant(mob/target)
 	// This proc handles safely removing occupant mobs from the object if they must be teleported out (due to being SSD/AFK, by admin teleport, etc) or transformed.
@@ -393,3 +394,10 @@
 	for(var/atom/atom_to_display in items_to_log)
 		new_purchase_logs += span_fontsize4(icon2base64html(atom_to_display))
 	target_uplink.purchase_log += new_purchase_logs
+
+/**
+ * Use this proc to attach `/datum/element/examine_lore` to an object.
+ * Override if needed.
+ */
+/obj/proc/add_deep_lore()
+	return

@@ -131,9 +131,9 @@
 	. = ..()
 	SSmachines.register_machine(src)
 
+	RegisterSignal(src, COMSIG_MOVABLE_EXITED_AREA, PROC_REF(onAreaExited))
 	myArea = get_area(src)
 	if(myArea)
-		RegisterSignal(src, COMSIG_ATOM_EXITED_AREA, PROC_REF(onAreaExited))
 		LAZYADD(myArea.machinery_cache, src)
 
 	if(processing_flags & START_PROCESSING_ON_INIT)
@@ -145,10 +145,24 @@
 	if(myArea)
 		LAZYREMOVE(myArea.machinery_cache, src)
 		myArea = null
-		UnregisterSignal(src, COMSIG_ATOM_EXITED_AREA)
+	UnregisterSignal(src, COMSIG_MOVABLE_EXITED_AREA)
 	SSmachines.unregister_machine(src)
 	end_processing()
+	clear_components()
 	return ..()
+
+/**
+ * This should be called before mass qdeling components to make space for replacements.
+ * If not done, things will go away as Exited() destroys the machine when it detects
+ * even a single component exiting the atom.
+ */
+/obj/machinery/proc/clear_components()
+	if(!component_parts)
+		return
+	var/list/old_components = component_parts
+	component_parts = null
+	for(var/atom/atom_part in old_components)
+		qdel(atom_part)
 
 /obj/machinery/add_debris_element()
 	generate_debris_handler(null, -40, 8, 0.7)
@@ -166,11 +180,11 @@
 /obj/machinery/proc/flicker()
 	return FALSE
 
-/obj/machinery/proc/onAreaExited()
+/obj/machinery/proc/onAreaExited(atom/movable/machinery, area/exited_area, direction)
 	SIGNAL_HANDLER
-	if(myArea == get_area(src))
+	if(exited_area == get_area(src))
 		return
-	LAZYREMOVE(myArea.machinery_cache, src)
+	LAZYREMOVE(exited_area.machinery_cache, src)
 	myArea = get_area(src)
 	if(!myArea)
 		return
@@ -220,7 +234,7 @@
 /obj/machinery/proc/set_frequency()
 	return
 
-/obj/machinery/process() // If you dont use process or power why are you here
+/obj/machinery/process(seconds_per_tick) // If you dont use process or power why are you here
 	return PROCESS_KILL
 
 /obj/machinery/proc/process_atmos(seconds) //If you dont use process why are you here
@@ -229,10 +243,11 @@
 	return PROCESS_KILL
 
 /obj/machinery/emp_act(severity)
-	if(use_power && !stat)
+	var/protection = SEND_SIGNAL(src, COMSIG_ATOM_PRE_EMP_ACT, severity)
+	if(!(protection & EMP_PROTECT_SELF) && use_power && !stat)
 		use_power(7500/severity)
 		. = TRUE
-	..()
+	return ..(severity, protection)
 
 /obj/machinery/default_welder_repair(mob/user, obj/item/I)
 	. = ..()
@@ -299,7 +314,7 @@
 	if(isobserver(user))
 		return FALSE
 
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return TRUE
 
 	if(!user.can_use_machinery(src))
@@ -357,15 +372,16 @@
 	M.update_icon(UPDATE_ICON_STATE)
 
 /obj/machinery/obj_break(damage_flag)
-	if(!(obj_flags & NODECONSTRUCT))
-		stat |= BROKEN
+	if(obj_flags & NODECONSTRUCT || stat & BROKEN)
+		return
+	stat |= BROKEN
+	SEND_SIGNAL(src, COMSIG_MACHINERY_BROKEN, damage_flag)
 
 /obj/machinery/proc/default_deconstruction_crowbar(mob/user, obj/item/I, ignore_panel = 0)
 	add_fingerprint(user)
 	if(I.tool_behaviour != TOOL_CROWBAR)
 		return FALSE
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 1 SECONDS * construction_mod, volume = 0))
+	if(!I.use_tool(src, user, 0, volume = 0))
 		return FALSE
 	if((panel_open || ignore_panel) && !(obj_flags & NODECONSTRUCT))
 		deconstruct(TRUE)
@@ -378,8 +394,7 @@
 	add_fingerprint(user)
 	if(I.tool_behaviour != TOOL_SCREWDRIVER)
 		return FALSE
-	CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-	if(!I.use_tool(src, user, 1 SECONDS * construction_mod, volume = 0))
+	if(!I.use_tool(src, user, 0, volume = 0))
 		return FALSE
 	if(!(obj_flags & NODECONSTRUCT))
 		var/prev_icon_state = icon_state
@@ -438,8 +453,7 @@
 			return ATTACK_CHAIN_PROCEED
 		to_chat(user, span_notice("You start applying [nanopaste] to [src]."))
 		being_repaired = TRUE
-		CALCULATE_SKILL_MOD(user, CONSTRUCTING_SPEED_MOD, construction_mod)
-		var/result = do_after(user, 3 SECONDS * construction_mod, src, category = DA_CAT_TOOL)
+		var/result = do_after(user, 3 SECONDS, src, category = DA_CAT_TOOL)
 		being_repaired = FALSE
 		if(!result || QDELETED(nanopaste))
 			return ATTACK_CHAIN_PROCEED
@@ -533,7 +547,7 @@
 	return 0
 
 /obj/machinery/proc/is_assess_emagged()
-	return emagged
+	return (obj_flags & EMAGGED)
 
 /obj/machinery/proc/assess_perp(mob/living/carbon/human/perp, check_access, auth_weapons, check_records, check_arrest)
 	var/threatcount = 0	//the integer returned
@@ -588,8 +602,7 @@
 /obj/machinery/proc/shock(mob/living/user, prb)
 	if(!istype(user) || inoperable())
 		return FALSE
-	CALCULATE_SKILL_MOD(user, ELECTRICITY_NEGATIVE_CHANCE_MOD, prob_mod)
-	if(!prob(prb * prob_mod))
+	if(!prob(prb))
 		return FALSE
 	do_sparks(5, TRUE, src)
 	if(electrocute_mob(user, get_area(src), src, siemens_strength, TRUE))
@@ -650,7 +663,7 @@
  * * user - the mob who is trying to interact with the machine.
  */
 /obj/machinery/proc/can_use_shortcut(mob/living/user)
-	if(user.incapacitated())
+	if(user.incapacitated)
 		to_chat(user, span_warning("You can't do that right now!"))
 		return FALSE
 
@@ -683,3 +696,8 @@
 	SHOULD_NOT_OVERRIDE(TRUE)
 
 	set_panel_open(!panel_open)
+
+/obj/machinery/proc/create_logistics_adapter()
+	if(GetComponent(/datum/component/material_container))
+		return new /datum/logistics_adapter/material_container(src)
+	return null

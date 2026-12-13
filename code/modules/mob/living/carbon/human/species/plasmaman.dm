@@ -1,10 +1,20 @@
 /datum/species/plasmaman
 	name = SPECIES_PLASMAMAN
 	name_plural = "Plasmamen"
+	ru_genitive = "плазмолюда"
+	blurb = "Плазмамены — живые скелеты, чьи ткани заменила плазма. Они дышат плазмой и вспыхивают в обычной атмосфере, \
+	поэтому никогда не снимают герметичный костюм, зато не голодают, не болеют и не боятся \
+	радиации.<br/><br/>Плазмамены — потомки древней гуманоидной расы, беженцы которой высадились на насыщенном \
+	плазмой мире Бор в системе Омикрон Возничего. Долгое облучение суперматерией вызвало у них синдром \
+	плазмореструктуры: большая часть тканей сменилась минеральными отложениями плазмы, а жизнь продлилась до \
+	250–300 лет.<br/><br/>Первые плазмамены жили в пещерах, утратили родной язык и научились проводить плазму по \
+	трубам в свои жилища, поэтому их и сегодня тянет к атмосферной и инженерной технике.<br/><br/>Религия — основа \
+	их культуры: плазмамены много размышляют о жизни и смерти и ведут очень принципиальный образ жизни. Теократами \
+	правит Высший помазанник, которого избирает конклав помазанников, прошедших обряд посвящения в огне."
 	icobase = 'icons/mob/human_races/r_plasmaman_sb.dmi'
 	deform = 'icons/mob/human_races/r_plasmaman_pb.dmi'  // TODO: Need deform.
 	dangerous_existence = TRUE //So so much
-	//language = "Clatter"
+	species_language_holder = /datum/language_holder/skeleton
 
 	inherent_traits = list(
 		TRAIT_NO_BLOOD,
@@ -25,7 +35,7 @@
 
 	taste_sensitivity = TASTE_SENSITIVITY_NO_TASTE //skeletons can't taste anything
 
-	butt_sprite = "plasma"
+	butt_sprite = /datum/reagent/plasma
 
 	breathid = "tox"
 
@@ -72,22 +82,13 @@
 		"с" = list("сс", "ссс", "сссс"),
 	)
 
-	max_select_skills = list(
-		/datum/skill/general/mod_use = 4,
-		/datum/skill/service/botany = 0,
-		/datum/skill/engineering/atmos = 4,
-		/datum/skill/medical/genetic = 0,
-		/datum/skill/medical/virusology = 0,
-	)
 
 /datum/species/plasmaman/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
-	add_verb(H, /mob/living/carbon/human/proc/emote_rattle)
 	RegisterSignal(H, COMSIG_CARBON_RECEIVE_FRACTURE, PROC_REF(on_fracture))
 
 /datum/species/plasmaman/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
-	remove_verb(H, /mob/living/carbon/human/proc/emote_rattle)
 	UnregisterSignal(H, COMSIG_CARBON_RECEIVE_FRACTURE)
 
 //внёс перевод акцента речи, шипящий звук. Но я не смог осилить и он почему-то по прежнему не работает, похоже не тут настраивается -- ПУПС
@@ -151,7 +152,7 @@
 		if(JOB_TITLE_HOS)
 			O = new /datum/outfit/plasmaman/hos
 
-		if(JOB_TITLE_CARGOTECH)
+		if(JOB_TITLE_CARGOTECH, JOB_TITLE_BITRUNNER)
 			O = new /datum/outfit/plasmaman/cargo
 
 		if(JOB_TITLE_QUARTERMASTER)
@@ -260,21 +261,21 @@
 				P.Extinguish(H)
 	H.update_fire()
 	..()
-	if(H.reagents.get_reagent_amount("pure_plasma") < 5) //increasing chock_reduction by 20
-		H.reagents.add_reagent("pure_plasma", 1)
+	if(H.reagents.get_reagent_amount(/datum/reagent/medicine/pure_plasma) < 5) //increasing chock_reduction by 20
+		H.reagents.add_reagent(/datum/reagent/medicine/pure_plasma, 1)
 
 /datum/species/plasmaman/proc/on_fracture(mob/living/carbon/human/user, datum/fracture_type/fracture)
 	SIGNAL_HANDLER
 	user.reagents.add_reagent(/datum/reagent/plasma_dust, fracture.plasma_dust)
 
 /datum/species/plasmaman/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	switch(R.id)
-		if("plasma")
+	switch(R.type)
+		if(/datum/reagent/plasma)
 			H.heal_overall_damage(0.5, 0.5)
 			H.adjust_alien_plasma(20)
-			H.reagents.remove_reagent(R.id, REAGENTS_METABOLISM)
+			H.reagents.remove_reagent(R.type, REAGENTS_METABOLISM)
 			return FALSE //Handling reagent removal on our own. Prevents plasma from dealing toxin damage to Plasmaman
-		if("plasma_dust")
+		if(/datum/reagent/plasma_dust)
 			H.heal_overall_damage(0.25, 0.25)
 			H.adjust_alien_plasma(20)
 			if(prob(1))
@@ -283,7 +284,7 @@
 				for(var/obj/item/organ/external/bodypart as anything in fractured_organs)
 					if(bodypart.mend_fracture())
 						break
-			H.reagents.remove_reagent(R.id, REAGENTS_METABOLISM)
+			H.reagents.remove_reagent(R.type, REAGENTS_METABOLISM)
 			return FALSE
 	return ..()
 

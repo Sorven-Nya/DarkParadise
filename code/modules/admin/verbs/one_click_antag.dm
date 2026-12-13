@@ -6,21 +6,23 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 /datum/admins/proc/one_click_antag()
 	var/dat = {"<b>One-click Antagonist</b><br>
-		<a href='byond://?src=[UID()];makeAntag=1'>Make Traitors</a><br>
-		<a href='byond://?src=[UID()];makeAntag=2'>Make Changelings</a><br>
-		<a href='byond://?src=[UID()];makeAntag=3'>Make Revolutionaries</a><br>
-		<a href='byond://?src=[UID()];makeAntag=4'>Make Cult</a><br>
-		<a href='byond://?src=[UID()];makeAntag=5'>Make Clockwork Cult</a><br>
-		<a href='byond://?src=[UID()];makeAntag=6'>Make Wizard (Requires Ghosts)</a><br>
-		<a href='byond://?src=[UID()];makeAntag=7'>Make Vampires</a><br>
-		<a href='byond://?src=[UID()];makeAntag=8'>Make Vox Raiders (Requires Ghosts)</a><br>
-		<a href='byond://?src=[UID()];makeAntag=9'>Make Abductor Team (Requires Ghosts)</a><br>
-		<a href='byond://?src=[UID()];makeAntag=10'>Make Space Ninja (Requires Ghosts)</a><br>
-		<a href='byond://?src=[UID()];makeAntag=11'>Make Thieves</a><br>
-		<a href='byond://?src=[UID()];makeAntag=12'>Make Blobs</a><br>
-		<a href='byond://?src=[UID()];makeAntag=13'>Make Terror Spiders</a><br>
-		<a href='byond://?src=[UID()];makeAntag=14'>Make Aliens</a><br>
-		<a href='byond://?src=[UID()];makeAntag=15'>Make Nuke Team</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=1'>Make Traitors</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=2'>Make Changelings</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=3'>Make Revolutionaries</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=4'>Make Cult</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=5'>Make Clockwork Cult</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=6'>Make Wizard (Requires Ghosts)</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=7'>Make Vampires</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=8'>Make Vox Raiders (Requires Ghosts)</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=9'>Make Abductor Team (Requires Ghosts)</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=10'>Make Space Ninja (Requires Ghosts)</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=11'>Make Thieves</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=12'>Make Blobs</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=13'>Make Terror Spiders</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=14'>Make Aliens</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=15'>Make Nuke Team</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=16'>Make Heretics</a><br>
+		<a href='byond://?src=[UID()];[HrefToken()];makeAntag=17'>Make Clown Op Team (Requires Ghosts)</a><br>
 		"}
 	var/datum/browser/popup = new(usr, "oneclickantag", "One-click Antagonist", 400, 400)
 	popup.set_content(dat)
@@ -34,7 +36,7 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 	if(M.stat || !M.mind || M.mind.special_role || M.mind.offstation_role)
 		return FALSE
 	if(temp)
-		if((M.mind.assigned_role in temp.restricted_jobs) || (M.client.prefs.species in temp.protected_species))
+		if((M.mind.assigned_role in temp.get_restricted_roles()) || (M.client.prefs.read_preference(/datum/preference/choiced/species) in temp.protected_species))
 			return FALSE
 	if(role) // Don't even bother evaluating if there's no role
 		if(player_old_enough_antag(M.client,role) && (role in M.client.prefs.be_special) && !M.client.prefs?.skip_antag && (!jobban_isbanned(M, role)))
@@ -46,9 +48,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 /datum/admins/proc/makeTraitors()
 	var/datum/game_mode/traitor/temp = new
-
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
 
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
@@ -77,9 +76,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 /datum/admins/proc/makeChangelings()
 
 	var/datum/game_mode/changeling/temp = new
-
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
 
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
@@ -135,9 +131,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 /datum/admins/proc/makeRevs()
 
 	var/datum/game_mode/revolution/temp = new
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
-
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
 
@@ -184,9 +177,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 /datum/admins/proc/makeCult()
 
 	var/datum/game_mode/cult/temp = new
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
-
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
 	var/antnum = tgui_input_number(owner, "How many cultists do you want to create? Enter 0 to cancel.", "Amount:", 0)
@@ -204,7 +194,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 		for(var/I in 1 to numCultists)
 			H = pick(candidates)
-			to_chat(H, CULT_GREETING)
 			SSticker.mode.add_cultist(H.mind)
 			SSticker.mode.equip_cultist(H)
 			candidates.Remove(H)
@@ -214,9 +203,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 /datum/admins/proc/makeClockwork()
 
 	var/datum/game_mode/clockwork/temp = new
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
-
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
 	var/antnum = tgui_input_number(owner, "How many cultists do you want to create? Enter 0 to cancel.", "Amount:", 0)
@@ -234,49 +220,59 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 		for(var/I in 1 to numclocks)
 			H = pick(candidates)
-			to_chat(H, CLOCK_GREETING)
 			SSticker.mode.add_clocker(H.mind)
 			SSticker.mode.equip_clocker(H)
 			candidates.Remove(H)
 		return TRUE
 	return FALSE
 
-/datum/admins/proc/makeNukeTeam()
+/datum/admins/proc/makeNukeTeam(clown_ops = FALSE)
 
 	var/list/mob/candidates = list()
 
-	var/antnum = tgui_input_number(owner, "Сколько ядерных оперативников вы хотите создать? Введите 0 для отмены.", "Количество:", 0)
+	var/team_name = clown_ops ? "клоунов-оперативников" : "ядерных оперативников"
+	var/operative_count = tgui_input_number(owner, "Сколько [team_name] Вы хотите создать? Введите 0 для отмены.", "Количество:", 0)
 
-	if(!antnum || antnum <= 0)
+	if(!operative_count || operative_count <= 0)
 		return FALSE
 
-	log_admin("[key_name(owner)] tried making a [antnum] person Nuke Op Team with One-Click-Antag")
-	message_admins("[key_name_admin(owner)] tried making a [antnum] person Nuke Op Team with One-Click-Antag")
+	log_admin("[key_name(owner)] tried making a [operative_count] person [clown_ops ? "Clown" : "Nuke"] Op Team with One-Click-Antag")
+	message_admins("[key_name_admin(owner)] tried making a [operative_count] person [clown_ops ? "Clown" : "Nuke"] Op Team with One-Click-Antag")
 
-	candidates = SSghost_spawns.poll_candidates("Вы хотите стать ядерным оперативником?", ROLE_OPERATIVE, TRUE, 1 MINUTES, role_cleanname = "Ядерного оперативника", source = image('icons/mob/simple_human.dmi', "syndicate_space_sword"))
+	var/role_name = clown_ops ? "клоуном-оперативником" : "ядерным оперативником"
+	candidates = SSghost_spawns.poll_candidates(
+		"Вы хотите стать [role_name]?",
+		ROLE_OPERATIVE,
+		TRUE,
+		1 MINUTES,
+		role_cleanname = clown_ops ? "Клоуна-оперативника" : "Ядерного оперативника",
+		source = image('icons/mob/simple_human.dmi', "syndicate_space_sword"),
+	)
 
 	if(!length(candidates))
 		return FALSE
 
-	var/datum/team/nuclear_team/team = GLOB.antagonist_teams[/datum/team/nuclear_team]
+	var/team_type = clown_ops ? /datum/team/nuclear_team/clown_ops : /datum/team/nuclear_team
+	var/datum/team/nuclear_team/team = GLOB.antagonist_teams[team_type]
 	var/has_team = !!team
 
 	if(!has_team)
-		team = new
+		team = new team_type
 
-	for(var/i = 1, i <= antnum, i++)
-		var/spawnpos = i
+	var/operatives_to_spawn = min(operative_count, length(candidates))
+	for(var/index in 1 to operatives_to_spawn)
+		var/spawn_index = index
 
-		if(spawnpos > length(GLOB.nukespawn))
-			spawnpos = 2
+		if(spawn_index > length(GLOB.nukespawn))
+			spawn_index = 2
 
-		var/mob/mob = pick_n_take(candidates)
-		var/mob/living/carbon/human/human = new /mob/living/carbon/human(GLOB.nukespawn[spawnpos])
-		human.possess_by_player(mob.key)
+		var/mob/candidate = pick_n_take(candidates)
+		var/mob/living/carbon/human/human = new(GLOB.nukespawn[spawn_index])
+		human.possess_by_player(candidate.key)
 		create_syndicate(human.mind)
 		team.add_member(human.mind)
-		var/datum/antagonist/nuclear_operative/datum = human.mind.has_antag_datum(/datum/antagonist/nuclear_operative)
-		datum.equip()
+		var/datum/antagonist/nuclear_operative/operative = human.mind.has_antag_datum(/datum/antagonist/nuclear_operative)
+		operative.equip()
 
 	if(has_team)
 		return TRUE
@@ -339,8 +335,7 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 	//First we spawn a dude.
 	var/mob/living/carbon/human/new_character = new(pick(GLOB.latejoin))//The mob being spawned.
 
-	var/datum/preferences/A = new(G_found.client)
-	A.copy_to(new_character)
+	G_found.client.prefs.apply_prefs_to(new_character)
 
 	new_character.dna.ready_dna(new_character)
 	new_character.possess_by_player(G_found.key)
@@ -350,9 +345,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 /datum/admins/proc/makeVampires()
 
 	var/datum/game_mode/vampire/temp = new
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
-
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
 
@@ -377,6 +369,33 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 		return 1
 	return 0
+
+/datum/admins/proc/makeHeretics()
+	var/list/mob/living/carbon/human/candidates = list()
+	for(var/mob/living/carbon/human/applicant in GLOB.player_list)
+		if(CandCheck(ROLE_HERETIC, applicant, SSticker.mode))
+			candidates += applicant
+
+	var/antnum = tgui_input_number(owner, "How many heretics do you want to create? Enter 0 to cancel", "Amount:", 0)
+	if(!antnum || antnum <= 0)
+		return FALSE
+
+	log_admin("[key_name(owner)] tried making [antnum] heretics with One-Click-Antag")
+	message_admins("[key_name_admin(owner)] tried making [antnum] heretics with One-Click-Antag")
+
+	if(!length(candidates))
+		return FALSE
+
+	var/num_heretics = min(length(candidates), antnum)
+	var/mob/living/carbon/human/heretic
+	for(var/i in 1 to num_heretics)
+		heretic = pick_n_take(candidates)
+		if(!heretic || IS_HERETIC(heretic))
+			continue
+
+		heretic.mind.add_antag_datum(/datum/antagonist/heretic)
+
+	return TRUE
 
 /datum/admins/proc/makeThunderdomeTeams() // Not strictly an antag, but this seemed to be the best place to put it.
 
@@ -417,7 +436,7 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 				var/mob/living/carbon/human/newMember = new(L.loc)
 
-				A.copy_to(newMember)
+				A.apply_prefs_to(newMember)
 
 				newMember.dna.ready_dna(newMember)
 
@@ -439,7 +458,7 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 				var/mob/living/carbon/human/newMember = new(L.loc)
 
-				A.copy_to(newMember)
+				A.apply_prefs_to(newMember)
 
 				newMember.dna.ready_dna(newMember)
 
@@ -460,9 +479,6 @@ ADMIN_VERB(one_click_antag, R_SERVER|R_EVENT, "Create Antagonist", "Auto-create 
 
 /datum/admins/proc/makeThieves()
 	var/datum/game_mode/thief/temp = new
-	if(CONFIG_GET(flag/protect_roles_from_antagonist))
-		temp.restricted_jobs += temp.protected_jobs
-
 	var/list/mob/living/carbon/human/candidates = list()
 	var/mob/living/carbon/human/H = null
 

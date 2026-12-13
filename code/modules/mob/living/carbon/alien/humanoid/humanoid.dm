@@ -28,10 +28,8 @@ GLOBAL_LIST_INIT(strippable_alien_humanoid_items, create_strippable_list(list(
 	if(name == "alien")
 		name = text("alien ([rand(1, 1000)])")
 	real_name = name
-	add_language(LANGUAGE_XENOS)
-	add_language(LANGUAGE_HIVE_XENOS)
 	. = ..()
-	AddSpell(new /obj/effect/proc_holder/spell/alien_spell/regurgitate)
+	AddSpell(new /datum/action/cooldown/spell/regurgitate)
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_CLAW, 0.5, -11)
 	AddElement(/datum/element/strippable, GLOB.strippable_alien_humanoid_items)
 	update_icons()
@@ -130,7 +128,7 @@ GLOBAL_LIST_INIT(strippable_alien_humanoid_items, create_strippable_list(list(
 /mob/living/carbon/alien/humanoid/proc/can_consume(mob/living/target)
 	if(!isliving(target) || !pulling || (pulling && pulling != target))
 		return FALSE
-	if(incapacitated() || grab_state < GRAB_AGGRESSIVE || stat != CONSCIOUS)
+	if(incapacitated || grab_state < GRAB_AGGRESSIVE || stat != CONSCIOUS)
 		return FALSE
 	return TRUE
 

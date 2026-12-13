@@ -5,10 +5,6 @@ GLOBAL_PROTECT(admin_datums)
 GLOBAL_VAR_INIT(href_token, GenerateToken())
 GLOBAL_PROTECT(href_token)
 
-/proc/GenerateToken()
-	. = ""
-	for(var/index in 1 to 32)
-		. += "[rand(10)]"
 
 /datum/admins
 	var/rank = "No Rank"
@@ -28,17 +24,21 @@ GLOBAL_PROTECT(href_token)
 
 	var/datum/filter_editor/filterrific
 	var/datum/particle_editor/particle_test
+	var/list/copied_filters
+	var/particles/copied_particles
 	var/datum/colorblind_tester/color_test
 	var/datum/plane_master_debug/plane_debug
+	var/datum/appearance_debugger/appearance_debug
 	var/datum/spawn_menu/spawn_menu
 	var/datum/spawnpanel/spawn_panel
+	var/datum/pathfind_debug/path_debug
 
 	/// A lazylist of tagged datums, for quick reference with the View Tags verb
 	var/list/tagged_datums
 
 /datum/admins/New(initial_rank, initial_rights, ckey)
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_boldannounceooc("Admin rank creation blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_boldannounceooc("Admin rank creation blocked: Advanced ProcCall detected."), confidential = TRUE)
 		log_and_message_admins("attempted to edit feedback a new admin rank via advanced proc-call")
 		return
 	if(!ckey)
@@ -52,37 +52,42 @@ GLOBAL_PROTECT(href_token)
 	href_token = GenerateToken()
 	GLOB.admin_datums[ckey] = src
 	plane_debug = new(src)
+	appearance_debug = new(src)
 
 /datum/admins/Destroy()
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_boldannounceooc("Admin rank deletion blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_boldannounceooc("Admin rank deletion blocked: Advanced ProcCall detected."), confidential = TRUE)
 		log_and_message_admins("attempted to delete an admin rank via advanced proc-call")
 		return
 	QDEL_NULL(plane_debug)
+	QDEL_NULL(appearance_debug)
+	QDEL_NULL(path_debug)
 	return ..()
 
 /datum/admins/proc/associate(client/C)
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_boldannounceooc("Rank association blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_boldannounceooc("Rank association blocked: Advanced ProcCall detected."), confidential = TRUE)
 		log_and_message_admins("attempted to associate an admin rank to a new client via advanced proc-call")
 		return
 	if(istype(C))
 		owner = C
 		owner.holder = src
 		owner.add_admin_verbs()	//TODO
-		remove_verb(owner, /client/proc/readmin)
+		UNASSIGN_GAME_VERB(owner, /client, readmin)
 		owner.init_verbs() //re-initialize the verb list
 		GLOB.admins |= C
+		//owner.set_stat_panel()
 
 /datum/admins/proc/disassociate()
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_boldannounceooc("Rank disassociation blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_boldannounceooc("Rank disassociation blocked: Advanced ProcCall detected."), confidential = TRUE)
 		log_and_message_admins("attempted to disassociate an admin rank from a client via advanced proc-call")
 		return
 	if(owner)
 		GLOB.admins -= owner
 		owner.remove_admin_verbs()
 		owner.init_verbs()
+		//owner.set_stat_panel()
 		owner.holder = null
 		owner = null
 
@@ -104,13 +109,13 @@ GLOBAL_PROTECT(href_token)
  */
 /proc/check_rights(rights_required, show_msg = TRUE, mob/user = usr, all = FALSE)
 	if(user?.client)
-		return check_rights_ckey(rights_required, show_msg, user.ckey, all)
+		return check_rights_ckey(rights_required, show_msg, user.client.rights_ckey(), all)
 	return FALSE
 
 /// Check if a /client has admin rights
 /proc/check_rights_client(rights_required, show_msg, client/user_client, all = FALSE)
 	if(user_client)
-		return check_rights_ckey(rights_required, show_msg, user_client.ckey, all)
+		return check_rights_ckey(rights_required, show_msg, user_client.rights_ckey(), all)
 	return FALSE
 
 /// Check if a ckey has admin rights
@@ -139,7 +144,7 @@ GLOBAL_PROTECT(href_token)
 
 /client/proc/deadmin()
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_boldannounceooc("Deadmin blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_boldannounceooc("Deadmin blocked: Advanced ProcCall detected."), confidential = TRUE)
 		log_and_message_admins("attempted to de-admin a client via advanced proc-call")
 		return
 	GLOB.admin_datums -= ckey
@@ -165,6 +170,9 @@ GLOBAL_PROTECT(href_token)
 /datum/admins/can_vv_delete()
 	return FALSE // don't break shit either
 
+/datum/admins/CanProcCall(procname)
+	return FALSE
+
 /**
  * Requires the holder to have all the rights specified
  *
@@ -179,7 +187,7 @@ GLOBAL_PROTECT(href_token)
 			return TRUE
 
 		if(show_msg)
-			to_chat(user, span_red("Ошибка: Вы не админ."))
+			to_chat(user, span_red("Ошибка: Вы не админ."), confidential = TRUE)
 
 		return FALSE
 
@@ -190,6 +198,29 @@ GLOBAL_PROTECT(href_token)
 		return TRUE
 
 	if(show_msg)
-		to_chat(user, span_red("Ошибка: У вас недостаточно прав для этого. Вам необходимы следующие флаги:[rights2text(rights_required, " ")]."))
+		to_chat(user, span_red("Ошибка: У вас недостаточно прав для этого. Вам необходимы следующие флаги:[rights2text(rights_required, " ")]."), confidential = TRUE)
 
 	return FALSE
+
+/proc/GenerateToken()
+	var/list/token = list()
+	for(var/i in 1 to 32)
+		token += "[rand(10)]"
+	return token.Join("")
+
+/proc/RawHrefToken(forceGlobal = FALSE)
+	var/tok = GLOB.href_token
+	if(!forceGlobal && usr)
+		var/client/C = usr.client
+		if(!C)
+			CRASH("No client for HrefToken()!")
+		var/datum/admins/holder = C.holder
+		if(holder)
+			tok = holder.href_token
+	return tok
+
+/proc/HrefToken(forceGlobal = FALSE)
+	return "admin_token=[RawHrefToken(forceGlobal)]"
+
+/proc/HrefTokenFormField(forceGlobal = FALSE)
+	return "<input type='hidden' name='admin_token' value='[RawHrefToken(forceGlobal)]'>"

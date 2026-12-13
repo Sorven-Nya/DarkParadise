@@ -53,7 +53,7 @@
 		qdel(src)
 
 /obj/effect/decal/attackby(obj/item/item, mob/user, params)
-	if(!isglassreagentcontainer(item) && !istype(item, /obj/item/reagent_containers/food/drinks))
+	if(!iscup(item) && !istype(item, /obj/item/reagent_containers/cup/glass))
 		return ATTACK_CHAIN_PROCEED
 
 	add_fingerprint(user)
@@ -118,7 +118,12 @@
 
 /obj/effect/turf_decal/Destroy(force)
 	SHOULD_CALL_PARENT(FALSE)
-
+#ifdef UNIT_TESTS
+	// Without this the turf decals of every type stack up on the test floor and break the overlay limit.
+	if(GLOB.running_create_and_destroy)
+		var/turf/decal_turf = loc
+		decal_turf.RemoveElement(/datum/element/decal, icon, icon_state, dir, null, layer, alpha, color, FALSE, null)
+#endif
 	// Intentionally used over moveToNullspace(), which calls doMove(), which fires
 	// off an enormous amount of procs, signals, etc, that this temporary effect object
 	// never needs or affects.

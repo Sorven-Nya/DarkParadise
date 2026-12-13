@@ -1,6 +1,7 @@
-import { RndRoute, RndNavButton } from './index';
-import { Box } from '../../components';
+import { Box } from 'tgui-core/components';
+import { LogisticsButton } from '../common/LogisticsButton';
 import { MENU, SUBMENU } from '../RndConsole';
+import { RndNavButton, RndRoute } from './index';
 
 export const RndNavbar = () => (
   <Box className="RndConsole__RndNavbar">
@@ -62,6 +63,7 @@ export const RndNavbar = () => (
       submenu={SUBMENU.MAIN}
       render={() => (
         <Box>
+          <LogisticsButton />
           <RndNavButton submenu={SUBMENU.LATHE_MAT_STORAGE} icon="arrow-up">
             Хранилище материалов
           </RndNavButton>

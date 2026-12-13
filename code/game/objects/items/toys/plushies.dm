@@ -13,6 +13,7 @@
 
 /obj/item/toy/plushie/Initialize(mapload)
 	. = ..()
+	AddElement(/datum/element/cuffable_item)
 	AddElement(/datum/element/update_icon_updates_onmob)
 	AddElement(/datum/element/bed_tuckable, mapload, 6, -4, 90)
 
@@ -612,6 +613,40 @@
 	icon_state = "CMO_doll"
 	update_icon(UPDATE_ICON_STATE)
 
+/obj/item/toy/plushie/hopplushie
+	name = "HoPussy doll"
+	desc = "Миниатюрная плюшевая копия главы персонала в форменной фуражке и синем пиджаке с красным галстуком. В ручках она крепко прижимает плюшевого Иана, а от неё самой немного пахнет чернилами, бумагой и собачьей шерстью."
+	icon_state = "HoPussy_doll"
+	item_state = "HoPussy_doll"
+	poof_sound = 'sound/items/greetings-emote.ogg'
+	cuddle_verb = list(
+		"Иан, фу! Ассистентов кусать нельзя!",
+		"Печать, подпись?",
+		"Стойка закрывается, ушла на обход отделов!",
+		"Билетик где?",
+		"Сейчас я нахуярю бумаг на твоё увольнение!",
+		"Я себе карту обнулила...",
+		"У тебя нет подписи главы персонала. Как получишь её — возвращайся ко мне.",
+		"Номер аккаунта назовите.",
+		"Доступы не выдам!",
+		"Капитан, тут офицеры доступы требуют!",
+		"Полный доступ я выдала себе случайно...",
+		"ИИ, открой, я забыла карту в консоли.",
+		"Бумаги сами себя не подпишут.",
+		"Мой пёс получил больше доступов, чем ты. Задумайся.",
+	)
+	gender = FEMALE
+
+/obj/item/toy/plushie/hopplushie/get_ru_names()
+	return alist(
+		NOMINATIVE = "плюшевая кукла ГП",
+		GENITIVE = "плюшевой куклы ГП",
+		DATIVE = "плюшевой кукле ГП",
+		ACCUSATIVE = "плюшевую куклу ГП",
+		INSTRUMENTAL = "плюшевой куклой ГП",
+		PREPOSITIONAL = "плюшевой кукле ГП",
+	)
+
 // MARK: Sharks
 /obj/item/toy/plushie/blahaj
 	name = "shark plushie"
@@ -1171,7 +1206,7 @@
 			desc = "Остерегайся злых воксов!"
 
 /obj/item/toy/plushie/pig/mouse_drop_dragged(atom/over_object, mob/user, src_location, over_location, params)
-	if(over_object != user || user.incapacitated() || !ishuman(user))
+	if(over_object != user || user.incapacitated || !ishuman(user))
 		return
 
 	if(!user.put_in_hands(src, ignore_anim = FALSE))

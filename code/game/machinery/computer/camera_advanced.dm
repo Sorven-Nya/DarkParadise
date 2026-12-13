@@ -11,6 +11,8 @@
 	var/datum/action/innate/camera_multiz_up/move_up_action = new
 	var/datum/action/innate/camera_multiz_down/move_down_action = new
 	var/list/actions = list()
+	///Should we supress any view changes?
+	var/should_supress_view_changes = TRUE
 
 /obj/machinery/computer/camera_advanced/proc/CreateEye()
 	eyeobj = new()
@@ -43,6 +45,7 @@
 	for(var/datum/action/A as anything in actions)
 		A.Remove(user)
 	actions.Cut()
+	GLOB.camera_console_watchers -= user
 	if(user.client)
 		user.reset_perspective(null)
 		eyeobj.RemoveImages()
@@ -50,13 +53,14 @@
 	user.remote_control = null
 
 	current_user = null
+	user.client.view_size.unsupress()
 	user.unset_machine()
 	for(var/atom/movable/screen/plane_master/plane_static in user.hud_used?.get_true_plane_masters(CAMERA_STATIC_PLANE))
 		plane_static.hide_plane(user)
 	playsound(src, 'sound/machines/terminal_off.ogg', 25, FALSE)
 
 /obj/machinery/computer/camera_advanced/check_eye(mob/user)
-	if((stat & (NOPOWER|BROKEN)) || (!Adjacent(user) && !user.has_unlimited_silicon_privilege) || !user.has_vision() || user.incapacitated())
+	if((stat & (NOPOWER|BROKEN)) || (!Adjacent(user) && !user.has_unlimited_silicon_privilege) || !user.has_vision() || user.incapacitated)
 		user.unset_machine()
 
 /obj/machinery/computer/camera_advanced/Destroy()
@@ -110,6 +114,9 @@
 	eyeobj.name = "Camera Eye ([user.name])"
 	user.remote_control = eyeobj
 	user.reset_perspective(eyeobj)
+	GLOB.camera_console_watchers |= user
+	if(should_supress_view_changes)
+		user.client.view_size.supress()
 	// Who passes control like this god I hate static code
 	for(var/atom/movable/screen/plane_master/plane_static in user.hud_used?.get_true_plane_masters(CAMERA_STATIC_PLANE))
 		plane_static.unhide_plane(user)

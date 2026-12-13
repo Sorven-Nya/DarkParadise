@@ -21,9 +21,9 @@
 	refill_canister = /obj/item/vending_refill/hydronutrients
 
 	products = list(
-		/obj/item/reagent_containers/glass/bottle/nutrient/ez = 10,
-		/obj/item/reagent_containers/glass/bottle/nutrient/l4z = 10,
-		/obj/item/reagent_containers/glass/bottle/nutrient/rh = 10,
+		/obj/item/reagent_containers/cup/bottle/nutrient/ez = 10,
+		/obj/item/reagent_containers/cup/bottle/nutrient/l4z = 10,
+		/obj/item/reagent_containers/cup/bottle/nutrient/rh = 10,
 		/obj/item/reagent_containers/spray/pestspray = 10,
 		/obj/item/reagent_containers/syringe = 5,
 	)
@@ -34,8 +34,8 @@
 		/obj/item/plant_analyzer = 5,
 	)
 	contraband = list(
-		/obj/item/reagent_containers/glass/bottle/ammonia = 10,
-		/obj/item/reagent_containers/glass/bottle/diethylamine = 5,
+		/obj/item/reagent_containers/cup/bottle/ammonia = 10,
+		/obj/item/reagent_containers/cup/bottle/diethylamine = 5,
 	)
 
 /obj/machinery/vending/hydronutrients/get_ru_names()
@@ -46,4 +46,21 @@
 		ACCUSATIVE = "торговый автомат NutriMax",
 		INSTRUMENTAL = "торговым автоматом NutriMax",
 		PREPOSITIONAL = "торговом автомате NutriMax",
+	)
+
+/obj/machinery/vending/hydronutrients/centcom
+	obj_flags = parent_type::obj_flags|EMAGGED
+	contraband = list()
+	products = list(
+		/obj/item/reagent_containers/cup/bottle/nutrient/ez = 20,
+		/obj/item/reagent_containers/cup/bottle/nutrient/l4z = 13,
+		/obj/item/reagent_containers/cup/bottle/nutrient/rh = 6,
+		/obj/item/reagent_containers/spray/pestspray = 20,
+		/obj/item/reagent_containers/syringe = 5,
+		/obj/item/storage/bag/plants = 5,
+		/obj/item/cultivator = 3,
+		/obj/item/shovel/spade = 3,
+		/obj/item/plant_analyzer = 4,
+		/obj/item/reagent_containers/cup/bottle/ammonia = 10,
+		/obj/item/reagent_containers/cup/bottle/diethylamine = 5,
 	)

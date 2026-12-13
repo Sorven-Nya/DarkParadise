@@ -1,7 +1,7 @@
-import { Placement } from '@popperjs/core';
+import type { Placement } from '@floating-ui/react';
 
 import { TabBay, TabDrop, TabPod } from './Tabs';
-import { PodDelay, PodEffect } from './types';
+import type { PodDelay, PodEffect } from './types';
 
 export const POD_GREY = {
   color: 'grey',
@@ -262,10 +262,15 @@ export const EFFECTS_HARM: PodEffect[] = [
   },
   {
     act: 'effectShrapnel',
-    details: true,
     icon: 'cloud-meatball',
     soloSelected: 'effectShrapnel',
     title: 'Облако снарядов',
+  },
+  {
+    act: 'effectGas',
+    icon: 'wind',
+    soloSelected: 'effectGas',
+    title: 'Газовая ракета',
   },
   {
     act: 'effectStun',

@@ -6,10 +6,21 @@
 	/// Holder of wet effect particles
 	var/obj/effect/abstract/particle_holder_tgmc/wet_effect
 
+/datum/status_effect/stacking/wet/on_apply()
+	. = ..()
+	var/datum/physiology/physiology = astype(owner, /mob/living/carbon/human)?.physiology
+	if(physiology)
+		physiology.cold_mod *= 4
+		physiology.siemens_coeff *= 4
+
 /datum/status_effect/stacking/wet/Destroy()
 	if(wet_effect)
 		QDEL_NULL(wet_effect)
-	. = ..()
+	var/datum/physiology/physiology = astype(owner, /mob/living/carbon/human)?.physiology
+	if(physiology)
+		physiology.cold_mod /= 4
+		physiology.siemens_coeff /= 4
+	return ..()
 
 /datum/status_effect/stacking/wet/proc/update_wet()
 	if(stacks > 0)
@@ -26,7 +37,6 @@
 
 /datum/status_effect/stacking/wet/proc/WetMob()
 	if(!HAS_TRAIT(owner, TRAIT_WET_IMMUNITY) && stacks > 0)
-		owner.AddComponent(/datum/component/slippery, SLIPPERY_TIME_WATER)
 		update_wet()
 		SEND_SIGNAL(owner, COMSIG_LIVING_WET)
 		return TRUE
@@ -45,9 +55,6 @@
 		WetMob()
 
 /datum/status_effect/stacking/wet/proc/DryMob()
-	var/slippery = owner.GetComponent(/datum/component/slippery)
-	if(slippery)
-		qdel(slippery)
 	stacks = 0
 	update_wet()
 
@@ -59,3 +66,17 @@
 		return FALSE
 	SEND_SIGNAL(owner, COMSIG_LIVING_WET_TICK)
 	return TRUE
+
+/datum/status_effect/stacking/wet/tick(seconds_between_ticks)
+	. = ..()
+
+	if(!owner)
+		return
+
+	if(HAS_TRAIT(owner, TRAIT_RESIST_COLD))
+		return
+
+	if(owner.bodytemperature <= T0C)
+		owner.apply_status_effect(/datum/status_effect/freon, stacks SECONDS)
+		qdel(src)
+

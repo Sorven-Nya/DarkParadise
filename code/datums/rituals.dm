@@ -199,6 +199,9 @@
 	)
 
 /datum/ritual/ashwalker/summon_ashstorm/check_contents(mob/living/carbon/invoker, list/used_things)
+	if(!SSweather.can_start_lavaland_weather())
+		ritual_object.balloon_alert(invoker, "бурю сейчас призвать нельзя")
+		return FALSE
 	. = ..()
 
 	if(!.)
@@ -220,7 +223,9 @@
 	return
 
 /datum/ritual/ashwalker/summon_ashstorm/do_ritual(mob/living/carbon/invoker, list/invokers, list/used_things)
-	SSweather.run_weather(/datum/weather/ash_storm)
+	if(!SSweather.run_weather(/datum/weather/ash_storm))
+		ritual_object.balloon_alert(invoker, "бурю сейчас призвать нельзя")
+		return RITUAL_FAILED_MISSED_REQUIREMENTS
 	message_admins("[key_name(invoker)] accomplished ashstorm ritual and summoned ashstorm")
 
 	return RITUAL_SUCCESSFUL
@@ -896,8 +901,10 @@
 	return TRUE
 
 /datum/ritual/ashwalker/interrogation/do_ritual(mob/living/carbon/invoker, list/invokers, list/used_things)
-	var/obj/effect/proc_holder/spell/empath/empath = new
-	if(!empath.cast(used_things, invoker))
+	var/datum/action/cooldown/spell/list_target/empath/empath = new
+	empath.owner = invoker
+	var/mob/living/carbon/human/human = locate() in used_things
+	if(!empath.cast(human, invoker))
 		return RITUAL_FAILED_ON_PROCEED
 
 	return RITUAL_SUCCESSFUL
@@ -1022,7 +1029,7 @@
 
 	var/mob/mob = pick(candidates)
 	animal.possess_by_player(mob.ckey)
-	animal.universal_speak = 1
+	animal.grant_all_languages()
 	animal.sentience_act()
 	animal.can_collar = 1
 	animal.maxHealth = max(animal.maxHealth, 200)

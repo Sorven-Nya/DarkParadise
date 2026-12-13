@@ -2,11 +2,11 @@
 	//SECURITY//
 	////////////
 
-#define UPLOAD_LIMIT 10485760 //Restricts client uploads to the server to 10MB //Boosted this thing. What's the worst that can happen?
-#define MIN_CLIENT_VERSION 513 // Minimum byond major version required to play.
+#define UPLOAD_LIMIT 20971520 //Restricts client uploads to the server to 20MB //Boosted this thing. What's the worst that can happen?
+#define MIN_CLIENT_VERSION 516 // Minimum byond major version required to play.
 									//I would just like the code ready should it ever need to be used.
-#define SUGGESTED_CLIENT_VERSION 514 // only integers (e.g: 513, 514) are useful here. This is the part BEFORE the ".", IE 513 out of 513.1536
-#define SUGGESTED_CLIENT_BUILD 1566 // only integers (e.g: 1536, 1539) are useful here. This is the part AFTER the ".", IE 1536 out of 513.1536
+#define SUGGESTED_CLIENT_VERSION 516 // only integers (e.g: 513, 514) are useful here. This is the part BEFORE the ".", IE 513 out of 513.1536
+#define SUGGESTED_CLIENT_BUILD 1682 // only integers (e.g: 1536, 1539) are useful here. This is the part AFTER the ".", IE 1536 out of 513.1536
 
 #define SSD_WARNING_TIMER 30 // cycles, not seconds, so 30=60s
 
@@ -75,7 +75,9 @@
 			return
 
 	var/stl = CONFIG_GET(number/second_topic_limit)
-	if(!holder && stl) // Admins are allowed to spam click, deal with it.
+	var/static/list/tgui_lifecycle_messages = list("ready", "ping/reply", "visible", "suspend", "close", "log")
+	var/tgui_lifecycle = href_list["tgui"] && (href_list["type"] in tgui_lifecycle_messages)
+	if(!holder && stl && !tgui_lifecycle) // Admins are allowed to spam click, deal with it.
 		var/second = round(world.time, 10)
 		if(!topiclimiter)
 			topiclimiter = new(LIMITER_SIZE)
@@ -106,7 +108,7 @@
 		if(!holder && received_discord_pm < world.time - 6000) // Worse they can do is spam discord for 10 minutes
 			to_chat(usr, span_warning("Вы больше не можете воспользоваться этой функцией, так как с момента ответа администратора Discord прошло более 10 минут."), confidential = TRUE)
 			return
-		if(check_mute(ckey, MUTE_ADMINHELP))
+		if(check_mute(account_ckey, MUTE_ADMINHELP))
 			to_chat(usr, span_warning("Вы не можете воспользоваться этой функцией, поскольку ваш клиент был отключён от возможности отправлять сообщения администраторам в Discord."), confidential = TRUE)
 			return
 		cmd_admin_discord_pm()
@@ -116,10 +118,12 @@
 	if(config && CONFIG_GET(flag/log_hrefs))
 		log_href("[src] (usr:[usr]\[[COORD(usr)]\]) : [hsrc ? "[hsrc] " : ""][href]")
 
+	if(href_list["commandbar_typing"])
+		handle_commandbar_typing(href_list)
+
 	switch(href_list["_src_"])
 		if("holder")	hsrc = holder
 		if("usr")		hsrc = mob
-		if("prefs")		return prefs.process_link(usr,href_list)
 		if("vars")		return view_var_Topic(href,href_list,hsrc)
 
 	if(href_list["ssdwarning"])
@@ -133,13 +137,13 @@
 	if(href_list["__keydown"])
 		var/keycode = href_list["__keydown"]
 		if(keycode)
-			KeyDown(keycode)
+			keyDown(keycode)
 		return
 
 	if(href_list["__keyup"])
 		var/keycode = href_list["__keyup"]
 		if(keycode)
-			KeyUp(keycode)
+			keyUp(keycode)
 		return
 
 	// Tgui Topic middleware
@@ -188,11 +192,27 @@
 /client/proc/setDir(newdir)
 	dir = newdir
 
+/client/vv_edit_var(var_name, var_value)
+	switch(var_name)
+		if(NAMEOF(src, holder))
+			return FALSE
+		if(NAMEOF(src, ckey))
+			return FALSE
+		if(NAMEOF(src, key))
+			return FALSE
+		if(NAMEOF(src, view))
+			view_size.setDefault(var_value)
+			return TRUE
+	return ..()
+
+/client/proc/rescale_view(change, min, max)
+	view_size.setTo(clamp(change, min, max), clamp(change, min, max))
+
 /client/proc/handle_spam_prevention(message, mute_type, throttle = 0)
 	if(throttle)
 		if((last_message_time + throttle > world.time) && !check_rights(R_ADMIN, FALSE))
 			var/wait_time = round(((last_message_time + throttle) - world.time) / 10, 1)
-			to_chat(src, span_danger("Вы слишком быстро отправляете сообщения. Пожалуйста, подождите [wait_time] секунд[DECL_SEC_MIN(wait_time)] перед отправкой нового сообщения."), confidential = TRUE)
+			to_chat(src, span_danger("Вы слишком быстро отправляете сообщения. Пожалуйста, подождите [wait_time] секунд[DECL_U_Y_0(wait_time)] перед отправкой нового сообщения."), confidential = TRUE)
 			return 1
 		last_message_time = world.time
 	if(CONFIG_GET(flag/automute_on) && !check_rights(R_ADMIN, FALSE) && last_message == message)
@@ -224,17 +244,47 @@
 /client/New(TopicData)
 	var/tdata = TopicData //save this for later use
 	TopicData = null //Prevent calls to client.Topic from connect
+	setup_account_ckey(tdata)
+	var/list/connection_params = params2list(tdata)
+	if(connection_params["seeker"] && !seeker_client)
+		DIRECT_OUTPUT(src, "Проверка браузерного входа истекла. Обновите страницу и войдите снова.")
+		return null
+	if(!seeker_client && is_ss14_ckey(ckey))
+		log_adminwarn("Failed Login: [key] [computer_id] [address] - Reserved SS14 prefix")
+		DIRECT_OUTPUT(src, "Ключи с префиксом [SS14_CKEY_PREFIX] зарезервированы за аккаунтами SS14.")
+		return null
+	if(seeker_client)
+		tdata = null
+		if(!MC_RUNNING())
+			DIRECT_OUTPUT(src, "Игровой сервер ещё загружается. Повторите вход немного позже.")
+			return null
+		if(!has_persistent_identity() && !CONFIG_GET(flag/seeker_allow_guests))
+			DIRECT_OUTPUT(src, "Гостевой вход через браузер закрыт. Войдите с аккаунтом BYOND.")
+			return null
+		var/ban_key = has_persistent_identity() ? account_ckey : key
+		var/list/ban = world.IsBanned(ban_key, address, computer_id, connection)
+		if(QDELETED(src))
+			return null
+		if(ban)
+			DIRECT_OUTPUT(src, "Вход отклонён: [ban["desc"]]")
+			return null
+		if(GLOB.directory[account_ckey])
+			DIRECT_OUTPUT(src, "Этот аккаунт уже в игре. Сначала завершите предыдущую сессию.")
+			return null
 
 	stat_panel = new(src, "statbrowser")
 	stat_panel.subscribe(src, PROC_REF(on_stat_panel_message))
+	emote_panel = new(src, "statemotes")
 
 	// Create a PM tracker bound to this ckey.
-	pm_tracker = new(ckey)
+	pm_tracker = new(account_ckey)
 
 	//kill old tgui panel
-	winset(src, "output_selector.legacy_output_selector", "left=output_legacy")
-	tgui_panel = new(src, "chat_panel")
+	winset(src, OUTPUT_SELECTOR_LEGACY_OUTPUT_SELECTOR, "left=output_legacy")
+	tgui_panel = new(src, "browseroutput")
 	tgui_say = new(src, "tgui_say")
+
+	initialize_commandbar_spy()
 
 	set_right_click_menu_mode(TRUE)
 
@@ -256,14 +306,16 @@
 	// Actually sent to client much later, so it appears after MOTD.
 	to_chat(src, span_warning("Если вы видите чёрный экран, это означает, что процесс загрузки ещё продолжается. Пожалуйста, подождите немного, пока не появится начальный экран."), confidential = TRUE)
 
-	GLOB.directory[ckey] = src
+	GLOB.directory[account_ckey] = src
+	if(account_ckey != ckey)
+		GLOB.directory[ckey] = src
 
-	if(GLOB.persistent_clients_by_ckey[ckey])
-		persistent_client = GLOB.persistent_clients_by_ckey[ckey]
+	if(GLOB.persistent_clients_by_ckey[account_ckey])
+		persistent_client = GLOB.persistent_clients_by_ckey[account_ckey]
 		persistent_client.byond_build = byond_build
 		persistent_client.byond_version = byond_version
 	else
-		persistent_client = new(ckey)
+		persistent_client = new(account_ckey)
 		persistent_client.byond_build = byond_build
 		persistent_client.byond_version = byond_version
 
@@ -275,43 +327,32 @@
 	// Automatically makes localhost connection an admin
 	if(!CONFIG_GET(flag/disable_localhost_admin))
 		if(is_connecting_from_localhost())
-			new /datum/admins("!LOCALHOST!", R_HOST, ckey) // Makes localhost rank
-	holder = GLOB.admin_datums[ckey]
-	if(holder)
-		GLOB.admins += src
-		holder.owner = src
+			new /datum/admins("!LOCALHOST!", R_HOST, account_ckey) // Makes localhost rank
+	if(launcher_state != LAUNCHER_PENDING)
+		claim_admin_holder()
 
 	// We have a holder. Inform the relevant places
 	INVOKE_ASYNC(src, PROC_REF(announce_join))
 
 	//preferences datum - also holds some persistant data for the client (because we may as well keep these datums to a minimum)
-	prefs = GLOB.preferences_datums[ckey]
-	if(!prefs)
+	if(launcher_state == LAUNCHER_PENDING)
 		prefs = new /datum/preferences(src)
-		GLOB.preferences_datums[ckey] = prefs
 	else
-		prefs.parent = src
+		prefs = GLOB.preferences_datums[account_ckey]
+		if(!prefs)
+			prefs = new /datum/preferences(src)
+			GLOB.preferences_datums[account_ckey] = prefs
+		else
+			prefs.parent = src
 
 	if(SSinput.initialized)
 		set_macros()
 
-	// Setup widescreen
-	view = prefs.viewrange
-
-	prefs.init_keybindings(prefs.keybindings_overrides) //The earliest sane place to do it where prefs are not null, if they are null you can't do crap at lobby
-	prefs.last_ip = address				//these are gonna be used for banning
-	prefs.last_id = computer_id			//these are gonna be used for banning
-	if(prefs.clientfps)
-		fps = prefs.clientfps
-	else
-		fps = CONFIG_GET(number/clientfps)
-
-	// Check if the client has or has not accepted TOS
-	check_tos_consent()
+	apply_preferences()
 
 	#ifdef MULTIINSTANCE
 	// This sleeps so it has to go here. Dont fucking move it.
-	SSinstancing.update_playercache(ckey)
+	SSinstancing.update_playercache(account_ckey)
 	#endif
 
 	// This has to go here to avoid issues
@@ -340,13 +381,16 @@
 	connection_realtime = world.realtime
 	connection_timeofday = world.timeofday
 	log_client_to_db(tdata)
+	check_launcher_link(tdata)
+	check_launcher_ban()
+	check_launcher_link_requests()
 	. = ..()	//calls mob.Login()
 
 	INVOKE_ASYNC(src, PROC_REF(acquire_dpi))
-	if(ckey in GLOB.clientmessages)
-		for(var/message in GLOB.clientmessages[ckey])
+	if(account_ckey in GLOB.clientmessages)
+		for(var/message in GLOB.clientmessages[account_ckey])
 			to_chat(src, message)
-		GLOB.clientmessages.Remove(ckey)
+		GLOB.clientmessages.Remove(account_ckey)
 
 	if(SSinput.initialized)
 		set_macros()
@@ -363,14 +407,15 @@
 
 	// Initialize tgui say
 	tgui_say.initialize()
+	initialize_escape_menu()
 
 	donator_check()
+	INVOKE_ASYNC(src, PROC_REF(referral_payout_check))
 	check_ip_intel()
 	send_resources()
 
 	if(GLOB.changelog_hash && prefs.lastchangelog != GLOB.changelog_hash) //bolds the changelog button on the interface so we know there are updates.
 		to_chat(src, span_notice("У вас есть непрочитанные сообщения в журнале обновлений."), confidential = TRUE)
-		//winset(src, "infobuttons.changelog", "font-style=bold")
 
 	if(show_update_prompt)
 		show_update_notice()
@@ -399,10 +444,16 @@
 
 	loot_panel = new(src)
 
-	skills_select_window = new()
+	view_size = new(src)
+	view_size.resetFormat()
+	view_size.setZoomMode()
+	view_size.apply()
 
 	Master.UpdateTickRate()
-	INVOKE_ASYNC(src, TYPE_PROC_REF(/client, nag_516))
+
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CLIENT_CONNECT, src)
+	fully_created = TRUE
+	set_fullscreen()
 
 	// Check total playercount
 	var/playercount = 0
@@ -430,19 +481,19 @@
 		return
 
 	tgui_panel.window.send_message("donations/load_data", list(
-		"month_donations" = SSdonations.month_donations,
-		"target_donation" = SSdonations.target_donation,
-		"tts_target_donation" = SSdonations.tts_target_donation,
-		"donations_text" = SSdonations.donations_text,
-		"boosty_url" = SSdonations.boosty_url,
-		"kofi_url" = SSdonations.kofi_url,
-		"discord_url"= SSdonations.discord_url,
+		"monthDonations" = SSdonations.month_donations,
+		"targetDonation" = SSdonations.target_donation,
+		"ttsTargetDonation" = SSdonations.tts_target_donation,
+		"donationsText" = SSdonations.donations_text,
+		"boostyUrl" = SSdonations.boosty_url,
+		"kofiUrl" = SSdonations.kofi_url,
+		"discordUrl"= SSdonations.discord_url,
 	))
 	check_donator_achivements()
 
 /client/proc/check_donator_achivements()
-	var/count = SSdonations.get_donations_count(ckey)
-	var/amount = SSdonations.get_donations_amount(ckey)
+	var/count = SSdonations.get_donations_count(account_ckey)
+	var/amount = SSdonations.get_donations_amount(account_ckey)
 
 	if(!count)
 		return
@@ -465,6 +516,8 @@
 	give_award(/datum/award/achievement/donations/project_pillar, mob)
 
 /client/proc/is_connecting_from_localhost()
+	if(seeker_client)
+		return FALSE
 	var/localhost_addresses = list("127.0.0.1", "::1", "0.0.0.0") // Adresses
 	if(!isnull(address) && (address in localhost_addresses) || !address)
 		return TRUE
@@ -496,10 +549,14 @@
 		holder.owner = null
 		GLOB.admins -= src
 
-	GLOB.directory -= ckey
+	if(GLOB.directory[ckey] == src)
+		GLOB.directory -= ckey
+	if(GLOB.directory[account_ckey] == src)
+		GLOB.directory -= account_ckey
 	GLOB.clients -= src
 
-	persistent_client?.client = null
+	if(persistent_client?.client == src)
+		persistent_client.client = null
 
 	#ifdef MULTIINSTANCE
 	INVOKE_ASYNC(SSinstancing, TYPE_PROC_REF(/datum/controller/subsystem/instancing, update_playercache)) // Clear us out
@@ -520,12 +577,30 @@
 	QDEL_NULL(tooltips)
 	QDEL_NULL(loot_panel)
 	QDEL_NULL(parallax_rock)
-	QDEL_NULL(skills_select_window)
 	seen_messages = null
 	sound_tokens = null
 	Master.UpdateTickRate()
 	..() //Even though we're going to be hard deleted there are still some things that want to know the destroy is happening
 	return QDEL_HINT_HARDDEL_NOW
+
+/client/proc/apply_preferences()
+	prefs.init_keybindings(prefs.keybindings_overrides) //The earliest sane place to do it where prefs are not null, if they are null you can't do crap at lobby
+	prefs.last_ip = address				//these are gonna be used for banning
+	prefs.last_id = computer_id			//these are gonna be used for banning
+	if(prefs.read_preference(/datum/preference/numeric/fps))
+		fps = prefs.read_preference(/datum/preference/numeric/fps)
+	else
+		fps = CONFIG_GET(number/clientfps)
+
+	// Check if the client has or has not accepted TOS
+	check_tos_consent()
+
+/client/proc/claim_admin_holder()
+	holder = GLOB.admin_datums[account_ckey]
+	if(!holder)
+		return
+	GLOB.admins += src
+	holder.owner = src
 
 #define REDIS_ANNOUNCER_NAME "Смотритель"
 
@@ -538,7 +613,7 @@
 
 	if(check_rights(R_ADMIN, FALSE))
 		var/list/admincounter = staff_countup(R_ADMIN)
-		var/msg = "<b>[ckey]</b> зашел на сервер. Админов в сети: <b>[admincounter[1]]</b>."
+		var/msg = "<b>[account_ckey]</b> зашел на сервер. Админов в сети: <b>[admincounter[1]]</b>."
 		var/list/data = list()
 		data["author"] = REDIS_ANNOUNCER_NAME
 		data["source"] = CONFIG_GET(string/instance_id)
@@ -547,7 +622,7 @@
 
 	else if(check_rights(R_MENTOR, FALSE))
 		var/list/mentorcounter = staff_countup(R_MENTOR)
-		var/msg = "<b>[ckey]</b> зашел на сервер. Менторов в сети: <b>[mentorcounter[1]]</b>."
+		var/msg = "<b>[account_ckey]</b> зашел на сервер. Менторов в сети: <b>[mentorcounter[1]]</b>."
 		var/list/data = list()
 		data["author"] = REDIS_ANNOUNCER_NAME
 		data["source"] = CONFIG_GET(string/instance_id)
@@ -566,7 +641,7 @@
 		var/admin_count = admincounter[1]
 		if(!(holder.fakekey || is_afk()))
 			admin_count-- // Exclude ourself
-		var/msg = "<b>[ckey]</b> покинул сервер. Админов в сети: <b>[admin_count]</b>."
+		var/msg = "<b>[account_ckey]</b> покинул сервер. Админов в сети: <b>[admin_count]</b>."
 		var/list/data = list()
 		data["author"] = REDIS_ANNOUNCER_NAME
 		data["source"] = CONFIG_GET(string/instance_id)
@@ -578,7 +653,7 @@
 		var/mentor_count = mentorcounter[1]
 		if(!(holder.fakekey || is_afk()))
 			mentor_count-- // Exclude ourself
-		var/msg = "<b>[ckey]</b> покинул сервер. Менторов в сети: <b>[mentor_count]</b>."
+		var/msg = "<b>[account_ckey]</b> покинул сервер. Менторов в сети: <b>[mentor_count]</b>."
 		var/list/data = list()
 		data["author"] = REDIS_ANNOUNCER_NAME
 		data["source"] = CONFIG_GET(string/instance_id)
@@ -589,7 +664,7 @@
 
 /client/proc/donator_check()
 	set waitfor = FALSE // This needs to run async because any sleep() inside /client/New() breaks stuff badly
-	if(is_guest_key(key))
+	if(!has_persistent_identity())
 		return
 
 	#ifdef FAST_LOAD
@@ -614,7 +689,7 @@
 			AND date_start <= NOW()
 			AND (NOW() < date_end OR date_end IS NULL)
 		GROUP BY ckey
-	"}, list("ckey" = ckey))
+	"}, list("ckey" = account_ckey))
 
 	if(!query_donor_select.warn_execute())
 		qdel(query_donor_select)
@@ -632,6 +707,11 @@
 			donator_level = DONATOR_LEVEL_MAX
 		donor_loadout_points()
 	qdel(query_donor_select)
+
+	var/referral_tier = referral_reward_tier()
+	if(donator_level < referral_tier)
+		donator_level = referral_tier
+		donor_loadout_points()
 
 /client/proc/donor_loadout_points()
 	if(donator_level > 0 && prefs)
@@ -655,18 +735,19 @@
 			</script>
 			"})
 	browser.open(FALSE)
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(qdel), src), 20)
+	DIRECT_OUTPUT(src, link(url))
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(qdel), src), 10 SECONDS)
 
 /client/proc/log_client_to_db(connectiontopic)
 	set waitfor = FALSE // This needs to run async because any sleep() inside /client/New() breaks stuff badly
-	if(is_guest_key(key))
+	if(!has_persistent_identity())
 		return
 
 	if(!SSdbcore.IsConnected())
 		return
 
 	var/datum/db_query/query = SSdbcore.NewQuery("SELECT id, datediff(Now(),firstseen) as age FROM [format_table_name("player")] WHERE ckey=:ckey", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query.warn_execute())
 		qdel(query)
@@ -688,7 +769,7 @@
 		return
 	related_accounts_ip = list()
 	while(query_ip.NextRow())
-		if(ckey != query_ip.item[1])
+		if(account_ckey != query_ip.item[1])
 			related_accounts_ip.Add("[query_ip.item[1]]")
 
 	qdel(query_ip)
@@ -702,7 +783,7 @@
 
 	related_accounts_cid = list()
 	while(query_cid.NextRow())
-		if(ckey != query_cid.item[1])
+		if(account_ckey != query_cid.item[1])
 			related_accounts_cid.Add("[query_cid.item[1]]")
 
 	qdel(query_cid)
@@ -719,7 +800,7 @@
 	if(length(related_accounts_cid))
 		log_admin("[key_name(src)] alts:[jointext(related_accounts_cid, " - ")]")
 
-	var/watchreason = check_watchlist(ckey)
+	var/watchreason = check_watchlist(account_ckey)
 	if(watchreason)
 		message_admins(span_red("<b>Notice: </b></font><font color='#EB4E00'>[key_name_admin(src)] is on the watchlist and has just connected - Reason: [watchreason]"))
 		GLOB.discord_manager.send2discord_simple_noadmins("**\[Watchlist]** [key_name(src)] is on the watchlist and has just connected - Reason: [watchreason]")
@@ -741,7 +822,7 @@
 		if(CONFIG_GET(string/tutorial_server_url))
 			var/datum/db_query/exp_read = SSdbcore.NewQuery(
 				"SELECT exp FROM [format_table_name("player")] WHERE ckey=:ckey",
-				list("ckey" = ckey)
+				list("ckey" = account_ckey)
 			)
 			exp_read.warn_execute()
 
@@ -754,7 +835,7 @@
 						"UPDATE [format_table_name("player")] SET exp =:newexp WHERE ckey=:ckey",
 						list(
 							"newexp" = list2params(exp),
-							"ckey" = ckey
+							"ckey" = account_ckey
 						)
 					)
 					update_query.warn_execute()
@@ -790,7 +871,7 @@
 		is_tutorial_needed = !!CONFIG_GET(string/tutorial_server_url)
 
 		var/datum/db_query/query_insert = SSdbcore.NewQuery("INSERT INTO [format_table_name("player")] (id, ckey, firstseen, lastseen, ip, computerid, lastadminrank) VALUES (null, :ckey, Now(), Now(), :ip, :cid, :rank)", list(
-			"ckey" = ckey,
+			"ckey" = account_ckey,
 			"ip" = "[address ? address : ""]", // This is important. NULL is not the same as "", and if you directly open the `.dmb` file, you get a NULL IP.
 			"cid" = computer_id,
 			"rank" = admin_rank
@@ -805,7 +886,7 @@
 
 	// Log player connections to DB
 	var/datum/db_query/query_accesslog = SSdbcore.NewQuery("INSERT INTO `[format_table_name("connection_log")]` (`datetime`, `ckey`, `ip`, `computerid`, `server_id`) VALUES(Now(), :ckey, :ip, :cid, :server_id)", list(
-		"ckey" = ckey,
+		"ckey" = account_ckey,
 		"ip" = "[address ? address : ""]", // This is important. NULL is not the same as "", and if you directly open the `.dmb` file, you get a NULL IP.
 		"cid" = computer_id,
 		"server_id" = CONFIG_GET(string/instance_id)
@@ -829,7 +910,7 @@
 			log_debug("check_ip_intel: skip check for player [key_name_admin(src)] connecting from localhost.")
 			return
 
-		if(vpn_whitelist_check(ckey))
+		if(vpn_whitelist_check(account_ckey))
 			log_debug("check_ip_intel: skip check for player [key_name_admin(src)] [address] on whitelist.")
 			return
 
@@ -862,7 +943,7 @@
 
 /client/proc/create_oauth_token()
 	var/datum/db_query/query_find_token = SSdbcore.NewQuery("SELECT token FROM [format_table_name("oauth_tokens")] WHERE ckey=:ckey limit 1", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	// These queries have log_error=FALSE to avoid auth tokens being in plaintext logs
 	if(!query_find_token.warn_execute(log_error=FALSE))
@@ -874,10 +955,10 @@
 		return tkn
 	qdel(query_find_token)
 
-	var/tokenstr = md5("[rand(0,9999)][world.time][rand(0,9999)][ckey][rand(0,9999)][address][rand(0,9999)][computer_id][rand(0,9999)]")
+	var/tokenstr = md5("[rand(0,9999)][world.time][rand(0,9999)][account_ckey][rand(0,9999)][address][rand(0,9999)][computer_id][rand(0,9999)]")
 
 	var/datum/db_query/query_insert_token = SSdbcore.NewQuery("INSERT INTO [format_table_name("oauth_tokens")] (ckey, token) VALUES(:ckey, :tokenstr)", list(
-		"ckey" = ckey,
+		"ckey" = account_ckey,
 		"tokenstr" = tokenstr,
 	))
 	// These queries have log_error=FALSE to avoid auth tokens being in plaintext logs
@@ -890,7 +971,7 @@
 /client/proc/link_forum_account(fromban)
 	if(!CONFIG_GET(string/forum_link_url))
 		return
-	if(is_guest_key(key))
+	if(!has_persistent_identity())
 		to_chat(src, "Guest keys cannot be linked.", confidential = TRUE)
 		return
 	if(prefs?.fuid)
@@ -898,7 +979,7 @@
 			to_chat(src, "Your forum account is already set.", confidential = TRUE)
 		return
 	var/datum/db_query/query_find_link = SSdbcore.NewQuery("SELECT fuid FROM [format_table_name("player")] WHERE ckey=:ckey LIMIT 1", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query_find_link.warn_execute())
 		qdel(query_find_link)
@@ -930,6 +1011,8 @@
 /client/proc/check_randomizer(topic)
 	set waitfor = FALSE // Yes I know this is already called from an async proc but someone may change that without thinking properly
 	. = FALSE
+	if(seeker_client)
+		return
 	if(connection != "seeker")					//Invalid connection type.
 		return null
 	topic = params2list(topic)
@@ -1016,7 +1099,7 @@
 
 	// Check for notes in the last day - only 1 note per 24 hours
 	var/datum/db_query/query_get_notes = SSdbcore.NewQuery("SELECT id from [CONFIG_GET(string/utility_database)].[format_table_name("notes")] WHERE ckey=:ckey AND adminckey=:adminckey AND timestamp + INTERVAL 1 DAY < NOW()", list(
-		"ckey" = ckey,
+		"ckey" = account_ckey,
 		"adminckey" = adminckey
 	))
 	if(!query_get_notes.warn_execute())
@@ -1029,7 +1112,7 @@
 
 	// Only add a note if their most recent note isn't from the randomizer blocker, either
 	var/datum/db_query/query_get_note = SSdbcore.NewQuery("SELECT adminckey FROM [CONFIG_GET(string/utility_database)].[format_table_name("notes")] WHERE ckey=:ckey ORDER BY timestamp DESC LIMIT 1", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query_get_note.warn_execute())
 		qdel(query_get_note)
@@ -1096,10 +1179,10 @@
 
 //For debugging purposes
 /client/proc/list_all_languages()
-	for(var/L in GLOB.all_languages)
-		var/datum/language/lang = GLOB.all_languages[L]
+	for(var/language_type in GLOB.all_languages)
+		var/datum/language/lang = GLOB.language_datum_instances[language_type]
 		var/message = "[lang.name] : [lang.type]"
-		if(lang.flags & RESTRICTED)
+		if(lang.flags & LANGUAGE_RESTRICTED)
 			message += " (RESTRICTED)"
 		to_chat(world, "[message]", confidential = TRUE)
 
@@ -1223,37 +1306,15 @@
 	var/mob/dead/observer/observer = mob
 	observer.ManualFollow(target)
 
-/client/verb/toggle_fullscreen()
-	set name = "Полный экран"
-	set category = VERB_CATEGORY_OOC
+GAME_VERB(/client, toggle_fullscreen, "Полный экран", VERB_CATEGORY_OOC)
 
 	fullscreen = !fullscreen
 
-	if(fullscreen)
-		winset(usr, "mainwindow", "on-size=")
-		winset(usr, "mainwindow", "titlebar=false")
-		winset(usr, "mainwindow", "can-resize=false")
-		winset(usr, "mainwindow", "menu=")
-		winset(usr, "mainwindow", "is-maximized=false")
-		winset(usr, "mainwindow", "is-maximized=true")
-	else
-		winset(usr, "mainwindow", "titlebar=true")
-		winset(usr, "mainwindow", "can-resize=true")
-		winset(usr, "mainwindow", "menu=menu")
-		winset(usr, "mainwindow", "is-maximized=false")
-		winset(usr, "mainwindow", "on-size=fitviewport")
+	set_fullscreen()
 
-	fit_viewport()
-
-/**
- * Manually clears any held keys, in case due to lag or other undefined behavior a key gets stuck.
- *
- * Hardcoded to the ESC key.
- */
-/client/verb/reset_held_keys()
-	set name = "Reset Held Keys"
-	set hidden = TRUE
-	client_reset_held_keys()
+/client/proc/set_fullscreen()
+	winset(src, SKIN_MAINWINDOW, "is-fullscreen=[fullscreen ? "true" : "false"]")
+	attempt_auto_fit_viewport()
 
 /// Clears the client's screen, aside from ones that opt out
 /client/proc/clear_screen()
@@ -1265,37 +1326,48 @@
 		screen -= object
 
 // Ported from /tg/, full credit to SpaceManiac and Timberpoes.
-/client/verb/fit_viewport()
-	set name = "Подгонка области видимости"
-	set desc = "Fit the size of the map window to match the viewport."
-	set category = VERB_CATEGORY_SPECIALVERBS
-
+GAME_VERB_DESC(/client, fit_viewport, "Подгонка области видимости", "Fit the size of the map window to match the viewport.", VERB_CATEGORY_SPECIALVERBS)
 	// Fetch aspect ratio
-	var/list/view_size = getviewsize(view)
+	var/view_size = getviewsize(view)
 	var/aspect_ratio = view_size[1] / view_size[2]
 
 	// Calculate desired pixel width using window size and aspect ratio
-	var/list/sizes = params2list(winget(src, "mainwindow.mainvsplit;mapwindow", "size"))
+	var/list/sizes = params2list(winget(src, "[SKIN_MAINWINDOW_SPLIT];[SKIN_MAPWINDOW]", "size"))
 
-	// Client closed the window? Some other error? This is unexpected behaviour, let's CRASH with some info.
-	if(!sizes["mapwindow.size"])
-		CRASH("sizes does not contain mapwindow.size key. This means a winget() failed to return what we wanted. --- sizes var: [sizes] --- sizes length: [length(sizes)]")
+	// Client closed the window? Some other error? This is unexpected behaviour, let's
+	// CRASH with some info.
+	if(!sizes["[SKIN_MAPWINDOW].size"])
+		CRASH("sizes does not contain mapwindow.size key. This means a winget failed to return what we wanted. --- sizes var: [sizes] --- sizes length: [length(sizes)]")
 
-	var/list/map_size = splittext(sizes["mapwindow.size"], "x")
+	var/list/map_size = splittext(sizes["[SKIN_MAPWINDOW].size"], "x")
 
-	// Looks like we didn't expect mapwindow.size to be "ixj" where i and j are numbers.
-	// If we don't get our expected 2 outputs, let's give some useful error info.
-	if(length(map_size) != 2)
-		CRASH("map_size of incorrect length --- map_size var: [map_size] --- map_size length: [length(map_size)]")
+	var/split_size = splittext(sizes["[SKIN_MAINWINDOW_SPLIT].size"], "x")
+	var/split_width = text2num(split_size[1])
 
-	var/height = text2num(map_size[2])
-	var/desired_width = round(height * aspect_ratio)
-	if(text2num(map_size[1]) == desired_width)
-		// Nothing to do.
+	// Window is minimized, we can't get proper data so return to avoid division by 0
+	if(!split_width)
 		return
 
-	var/list/split_size = splittext(sizes["mainwindow.mainvsplit.size"], "x")
-	var/split_width = text2num(split_size[1])
+	// Gets the type of zoom we're currently using from our view datum
+	// If it's 0 we do our pixel calculations based off the size of the mapwindow
+	// If it's not, we already know how big we want our window to be, since zoom is the exact pixel ratio of the map
+	var/zoom_value = src.view_size?.zoom || 0
+
+	var/desired_width = 0
+	if(zoom_value)
+		desired_width = round(view_size[1] * zoom_value * ICON_SIZE_X)
+	else
+
+		// Looks like we expect mapwindow.size to be "ixj" where i and j are numbers.
+		// If we don't get our expected 2 outputs, let's give some useful error info.
+		if(length(map_size) != 2)
+			CRASH("map_size of incorrect length --- map_size var: [map_size] --- map_size length: [length(map_size)]")
+		var/height = text2num(map_size[2])
+		desired_width = round(height * aspect_ratio)
+
+	if(text2num(map_size[1]) == desired_width)
+		// Nothing to do
+		return
 
 	// Avoid auto-resizing the statpanel and chat into nothing.
 	desired_width = min(desired_width, split_width - 300)
@@ -1303,78 +1375,79 @@
 	// Calculate and apply a best estimate
 	// +4 pixels are for the width of the splitter's handle
 	var/pct = 100 * (desired_width + 4) / split_width
-	winset(src, "mainwindow.mainvsplit", "splitter=[pct]")
+	winset(src, SKIN_MAINWINDOW_SPLIT, "splitter=[pct]")
 
 	// Apply an ever-lowering offset until we finish or fail
 	var/delta
 	for(var/safety in 1 to 10)
-		var/after_size = winget(src, "mapwindow", "size")
+		var/after_size = winget(src, SKIN_MAPWINDOW, "size")
 		map_size = splittext(after_size, "x")
-		var/produced_width = text2num(map_size[1])
+		var/got_width = text2num(map_size[1])
 
-		if(produced_width == desired_width)
-			// Success!
+		if(got_width == desired_width)
+			// success
 			return
 		else if(isnull(delta))
-			// Calculate a probably delta based on the difference
-			delta = 100 * (desired_width - produced_width) / split_width
-		else if((delta > 0 && produced_width > desired_width) || (delta < 0 && produced_width < desired_width))
-			// If we overshot, halve the delta and reverse direction
-			delta = -delta / 2
+			// calculate a probable delta value based on the difference
+			delta = 100 * (desired_width - got_width) / split_width
+		else if((delta > 0 && got_width > desired_width) || (delta < 0 && got_width < desired_width))
+			// if we overshot, halve the delta and reverse direction
+			delta = -delta/2
 
-	pct += delta
-	winset(src, "mainwindow.mainvsplit", "splitter=[pct]")
+		pct += delta
+		winset(src, SKIN_MAINWINDOW_SPLIT, "splitter=[pct]")
 
-/client/verb/fix_stat_panel()
-	set name = "Fix Stat Panel"
-	set hidden = TRUE
+/// Attempt to automatically fit the viewport, assuming the user wants it
+/client/proc/attempt_auto_fit_viewport()
+	/*
+	if(!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport))
+		return
+	*/
+	// No need to attempt to fit the viewport on non-initialized clients as they'll auto-fit viewport right before finishing init
+	if(fully_created)
+		INVOKE_ASYNC(src, VERB_REF(fit_viewport))
 
+GAME_VERB_HIDDEN(/client, fix_stat_panel, "Fix Stat Panel")
 	init_verbs()
 
-/**
- * Reloads the titlescreen if it is bugged for someone.
- */
-/client/verb/fix_title_screen()
-	set name = "Починить меню лобби"
-	set desc = "Lobbyscreen broke? Press this."
-	set category = VERB_CATEGORY_SPECIALVERBS
-
-	if(isnewplayer(mob))
-		SStitle.show_title_screen_to(src)
-	else
-		SStitle.hide_title_screen_from(src)
-
-/client/verb/fitviewport() // wrapper for mainwindow
-	set hidden = 1
+GAME_VERB_HIDDEN(/client, fitviewport, "")// wrapper for mainwindow
 	fit_viewport()
 
-/client/verb/link_discord_account()
-	set name = "Привязка Discord"
-	set category = VERB_CATEGORY_SPECIALVERBS
-	set desc = "Привязать аккаунт Discord для удобного просмотра игровой статистики на нашем Discord-сервере."
+/client/proc/needs_discord_link()
+	if(seeker_client && !has_persistent_identity())
+		return FALSE
+	if(prefs?.discord_id && length(prefs.discord_id) < DISCORD_TOKEN_LENGTH)
+		return FALSE
+	if(is_launcher_client() && !seeker_client)
+		return TRUE
+	return CONFIG_GET(number/minimum_byondacc_age) && byondacc_age <= CONFIG_GET(number/minimum_byondacc_age)
+
+GAME_VERB_DESC(/client, link_discord_account, "Привязка Discord", "Привязать аккаунт Discord для удобного просмотра игровой статистики на нашем Discord-сервере.", VERB_CATEGORY_SPECIALVERBS)
 
 	if(!CONFIG_GET(string/discordurl))
 		return
-	if(is_guest_key(key))
+	if(!has_persistent_identity())
 		to_chat(usr, "Гостевой аккаунт не может быть связан.", confidential = TRUE)
 		return
 	if(prefs)
-		prefs.load_preferences(usr)
+		prefs.load_preferences(src)
 	if(prefs?.discord_id && length(prefs.discord_id) < 32)
-		to_chat(usr, custom_boxed_message("red_box center", span_darkmblue("Аккаунт Discord уже привязан!<br>Чтобы отвязать используйте команду [span_boldannounceooc("!отвязать_аккаунт")]<br>В канале <b>#дом-бота</b> в Discord-сообществе!")), confidential = TRUE)
+		to_chat(usr, custom_boxed_message("red_box center", span_darkmblue("Аккаунт Discord уже привязан!<br>Чтобы отвязать используйте команду [span_boldannounceooc("/отвязать_аккаунт")]<br>В канале <b>#дом-бота</b> в Discord-сообществе!")), confidential = TRUE)
 		return
-	var/token = md5("[world.time+rand(1000,1000000)]")
+	var/token = prefs?.discord_id
+	if(length(token) != DISCORD_TOKEN_LENGTH)
+		token = md5("[world.time+rand(1000,1000000)]")
 	if(SSdbcore.IsConnected())
-		var/datum/db_query/query_update_token = SSdbcore.NewQuery("UPDATE [format_table_name("player")] SET discord_id=:token WHERE ckey =:ckey", list("token" = token, "ckey" = ckey))
+		var/datum/db_query/query_update_token = SSdbcore.NewQuery("UPDATE [format_table_name("player")] SET discord_id=:token WHERE ckey =:ckey", list("token" = token, "ckey" = account_ckey))
 		if(!query_update_token.warn_execute())
 			to_chat(usr, span_warning("Ошибка записи токена в БД! Обратитесь к администрации."), confidential = TRUE)
-			log_debug("link_discord_account: failed db update discord_id for ckey [ckey]")
+			log_debug("link_discord_account: failed db update discord_id for ckey [account_ckey]")
 			qdel(query_update_token)
 			return
 		qdel(query_update_token)
-		to_chat(usr, custom_boxed_message("blue_box", span_darkmblue("Для завершения привязки используйте команду<br>[span_boldannounceooc("!привязать_аккаунт [token]")]<br>В канале <b>#дом-бота</b> в Discord-сообществе!")), confidential = TRUE)
+		to_chat(usr, custom_boxed_message("blue_box", span_darkmblue("Для завершения привязки используйте команду<br>[span_boldannounceooc("/привязать_аккаунт [token]")]<br>В канале <b>#дом-бота</b> в Discord-сообществе!")), confidential = TRUE)
 		if(prefs)
-			prefs.load_preferences(usr)
+			prefs.load_preferences(src)
 
 /client/proc/check_say_flood(rate = 5)
 	client_keysend_amount += rate
@@ -1405,7 +1478,7 @@
  */
 /client/proc/retrieve_byondacc_data()
 	// Do not refactor this to use SShttp, because that requires the subsystem to be firing for requests to be made, and this will be triggered before the MC has finished loading
-	var/list/http[] = world.Export("http://www.byond.com/members/[ckey]?format=text")
+	var/list/http[] = world.Export("https://www.byond.com/members/[account_ckey]?format=text")
 	if(http)
 		var/status = text2num(http["STATUS"])
 
@@ -1457,9 +1530,12 @@
  * * notify - Do we notify admins of this new accounts date
  */
 /client/proc/get_byond_account_date(notify = FALSE)
+	if(!has_persistent_identity() || (is_launcher_client() && !seeker_client))
+		return
+
 	// First we see if the client has a saved date in the DB
 	var/datum/db_query/query_date = SSdbcore.NewQuery("SELECT byond_date, DATEDIFF(Now(), byond_date) FROM [format_table_name("player")] WHERE ckey=:ckey", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query_date.warn_execute())
 		qdel(query_date)
@@ -1486,7 +1562,7 @@
 	// Now save it
 	var/datum/db_query/query_update = SSdbcore.NewQuery("UPDATE [format_table_name("player")] SET byond_date=:date WHERE ckey=:ckey", list(
 		"date" = byondacc_date,
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query_update.warn_execute())
 		qdel(query_update)
@@ -1495,7 +1571,7 @@
 
 	// Now retrieve the age again because BYOND doesnt have native methods for this
 	var/datum/db_query/query_age = SSdbcore.NewQuery("SELECT DATEDIFF(Now(), byond_date) FROM [format_table_name("player")] WHERE ckey=:ckey", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query_age.warn_execute())
 		qdel(query_age)
@@ -1563,7 +1639,7 @@
 		return TRUE
 
 	var/datum/db_query/query = SSdbcore.NewQuery("SELECT ckey FROM [format_table_name("privacy")] WHERE ckey=:ckey AND consent=1", list(
-		"ckey" = ckey
+		"ckey" = account_ckey
 	))
 	if(!query.warn_execute())
 		qdel(query)
@@ -1609,6 +1685,17 @@
 		panel_tabs |= verb_to_init.category
 		verblist[++verblist.len] = list(verb_to_init.category, verb_to_init.name)
 	src.stat_panel.send_message("init_verbs", list(panel_tabs = panel_tabs, verblist = verblist))
+	var/list/panel_verbs = list()
+	for(var/procpath/verb_to_init as anything in verbstoprocess)
+		if(!verb_to_init || verb_to_init.hidden)
+			continue
+		var/datum/verb_metadata/meta = SSverbs.verbs_by_verb_path[verb_to_init]
+		if(!meta && !SSadmin_verbs.admin_verbs_by_verb_path[verb_to_init])
+			continue
+		if(meta?.src_based)
+			continue
+		panel_verbs += list(SSverbs.serialize_verb(verb_to_init))
+	tgui_panel?.window?.send_message("verbs/init", list("verbs" = panel_verbs))
 
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())
@@ -1700,7 +1787,7 @@
 	if(byond_version >= 516)
 		return
 
-	var/choice = alert(src, "Внимание — Ваша версия BYOND: [byond_version].[byond_build]. Скоро минимальная требуемая версия для SS1984 Paradise будет 516, и 515 и ниже больше не будут работать.\
+	var/choice = alert(src, "Внимание — Ваша версия BYOND: [byond_version].[byond_build]. Скоро минимальная требуемая версия для SS13 будет 516, и 515 и ниже больше не будут работать.\
 	ТГУИ уже не поддерживает Internet Explorer, а следовательно на 515 и ниже будет работать некорректно. \
 	Обновитесь, чтобы избежать проблем в будущем.", " Предупреждение о версии BYOND", "Обновиться сейчас", "Игнорировать")
 	if(choice != "Обновиться сейчас")
@@ -1718,17 +1805,18 @@
 
 /client/proc/set_right_click_menu_mode(shift_only)
 	if(shift_only)
-		winset(src, "mapwindow.map", "right-click=true")
+		winset(src, SKIN_MAPWINDOW_MAP, "right-click=true")
 		winset(src, "ShiftUp", "is-disabled=false")
 		winset(src, "Shift", "is-disabled=false")
 	else
-		winset(src, "mapwindow.map", "right-click=false")
-		winset(src, "default.Shift", "is-disabled=true")
-		winset(src, "default.ShiftUp", "is-disabled=true")
+		winset(src, SKIN_MAPWINDOW_MAP, "right-click=false")
+		winset(src, SKIN_DEFAULT_SHIFT, "is-disabled=true")
+		winset(src, SKIN_DEFAULT_SHIFTUP, "is-disabled=true")
 
 /client/proc/open_filter_editor(atom/in_atom)
 	if(holder)
-		holder.filterrific = new /datum/filter_editor(in_atom)
+		if(holder.filterrific?.target != in_atom)
+			holder.filterrific = new /datum/filter_editor(in_atom)
 		holder.filterrific.ui_interact(mob)
 
 ///opens the particle editor UI for the in_atom object for this client
@@ -1746,3 +1834,8 @@
 
 #undef SUGGESTED_CLIENT_VERSION
 #undef SUGGESTED_CLIENT_BUILD
+
+GAME_VERB_DESC(/client, stop_client_sounds, "Stop Sounds", "Stop Current Sounds", VERB_CATEGORY_OOC)
+	SEND_SOUND(usr, sound(null))
+	tgui_panel?.stop_music()
+	SSblackbox.record_feedback("nested tally", "preferences_verb", 1, list("Stop Self Sounds"))

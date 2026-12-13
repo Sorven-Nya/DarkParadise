@@ -1,4 +1,4 @@
-// MARK: Generic
+// MARK: Generic wooden bow
 /obj/item/gun/projectile/bow
 	name = "bow"
 	desc = "Прочный лук, сделанный из дерева."
@@ -6,12 +6,10 @@
 	icon_state = "bow"
 	base_icon_state = "bow"
 	item_state = "bow"
-
 	fire_sound = 'sound/weapons/bows/bow_fire.ogg'
 	pickup_sound = 'sound/weapons/bows/bow_pickup.ogg'
 	drop_sound = 'sound/weapons/bows/bow_drop.ogg'
 	equip_sound = 'sound/weapons/bows/bow_equip.ogg'
-
 	mag_type = /obj/item/ammo_box/magazine/internal/bow
 	item_flags = SLOWS_WHILE_IN_HAND
 	slot_flags = ITEM_SLOT_BACK
@@ -37,6 +35,27 @@
 		PREPOSITIONAL = "деревянном луке",
 	)
 
+/obj/item/gun/projectile/bow/add_context(atom/source, list/context, obj/item/held_item, mob/user)
+	. = ..()
+	if(held_item == src && chambered)
+		context[SCREENTIP_CONTEXT_LMB] = "[ready_to_fire ? "Ослабить" : "Натянуть"] тетиву"
+		return CONTEXTUAL_SCREENTIP_SET
+
+	if(!magazine)
+		return
+
+	var/obj/item/ammo_casing/incoming_ammo
+	if(isammocasing(held_item))
+		incoming_ammo = held_item
+	else
+		return
+
+	if(!magazine.ammo_suitability(incoming_ammo))
+		return
+
+	context[SCREENTIP_CONTEXT_LMB] = "Установить стрелу"
+	return CONTEXTUAL_SCREENTIP_SET
+
 /obj/item/gun/projectile/bow/proc/update_state()
 	update_slowdown()
 	update_icon(UPDATE_ICON_STATE)
@@ -51,8 +70,7 @@
 		icon_state = base_icon_state
 
 /obj/item/gun/projectile/bow/proc/update_slowdown()
-	CALCULATE_SKILL_MOD(gun_user, BOW_SLOWDOWN_MOD, skill_mod)
-	slowdown = ready_to_fire ? slowdown_when_ready * skill_mod : initial(slowdown)
+	slowdown = ready_to_fire ? slowdown_when_ready : initial(slowdown)
 
 /obj/item/gun/projectile/bow/dropped(mob/user, slot, silent = FALSE)
 	if(chambered)
@@ -63,24 +81,10 @@
 	return ..()
 
 /obj/item/gun/projectile/bow/attack_self(mob/living/user)
-	GET_SKILL_LEVEL(user, /datum/skill/combat/bows, skill_level)
-	if(!chambered && skill_level >= SKILL_LEVEL_ADVANCED && !user.get_inactive_hand())
-		var/list/possible_quivers = list(user.get_item_by_slot(ITEM_SLOT_BACK), user.get_item_by_slot(ITEM_SLOT_BELT))
-		for(var/obj/item/storage/backpack/quiver/quiver in possible_quivers)
-			if(!length(quiver.contents))
-				continue
-			var/loaded = magazine.reload(pick(quiver.contents), user, silent = TRUE, count_chambered = TRUE)
-			if(!loaded)
-				return
-			balloon_alert(user, "стрела помещена")
-			chamber_round()
-			update_state()
-			return
 	return ..()
 
 /obj/item/gun/projectile/bow/unload_act(mob/user)
-	CALCULATE_SKILL_MOD(user, BOW_READY_TO_FIRE_MOD, skill_mod)
-	if(chambered && !ready_to_fire && do_after(user, ready_to_fire_time * skill_mod, src, timed_action_flags = DA_IGNORE_USER_LOC_CHANGE, max_interact_count = 1))
+	if(chambered && !ready_to_fire && do_after(user, ready_to_fire_time, src, timed_action_flags = DA_IGNORE_USER_LOC_CHANGE, max_interact_count = 1))
 		ready_to_fire = TRUE
 		playsound(user, draw_sound, 100, TRUE)
 	else
@@ -102,6 +106,7 @@
 	return ..()
 
 /obj/item/gun/projectile/bow/can_shoot(mob/user)
+	. = ..()
 	return chambered && ready_to_fire
 
 /obj/item/gun/projectile/bow/shoot_with_empty_chamber(mob/living/user)
@@ -119,17 +124,15 @@
 	update_state()
 
 // MARK: Bone
-/obj/item/gun/projectile/bow/ashen //better than wooden
+/obj/item/gun/projectile/bow/ashen
 	name = "bone bow"
 	desc = "Примитивный лук с тетивой, сделанной из жилы. Обычно используется племенными охотниками и воинами."
 	icon_state = "ashenbow"
 	base_icon_state = "ashenbow"
 	item_state = "ashenbow"
-
 	fire_sound = 'sound/weapons/bows/bonebow_fire.ogg'
 	drop_sound = 'sound/weapons/bows/bonebow_drop.ogg'
 	draw_sound = 'sound/weapons/bows/bonebow_pull.ogg'
-
 	item_flags = NONE
 	flags = NONE
 	force = 10
@@ -149,6 +152,7 @@
 		PREPOSITIONAL = "костяном луке",
 	)
 
+// MARK: Compound
 /obj/item/gun/projectile/bow/compound
 	name = "compound bow"
 	desc = "Композитный лук, предназначенный для любительской охоты и соревнований."
@@ -174,9 +178,10 @@
 		PREPOSITIONAL = "композитном луке",
 	)
 
+// MARK: Tactical
 /obj/item/gun/projectile/bow/tactical
 	name = "tactical bow"
-	desc = "Тактический лук Синдиката, предназначенный для особых операций, для которых не подходит любое другое оружие. Для удобства прицеливания установлен прицел малой кратности."
+	desc = "Тактический лук \"Синдиката\", предназначенный для особых операций, для которых не подходит любое другое оружие. Для удобства прицеливания установлен прицел малой кратности."
 	icon_state = "assaultbow"
 	base_icon_state = "assaultbow"
 	item_state = "assaultbow"
@@ -188,7 +193,6 @@
 	accuracy = GUN_ACCURACY_BOW_ADVANCED
 	speed_modifier = 0.8
 	range_modifier = 1.1
-	zoomable = TRUE
 	ready_to_fire_time = 0.5 SECONDS
 
 /obj/item/gun/projectile/bow/tactical/get_ru_names()
@@ -201,6 +205,11 @@
 		PREPOSITIONAL = "тактическом луке",
 	)
 
+/obj/item/gun/projectile/bow/tactical/ComponentInitialize()
+	. = ..()
+	AddComponent(/datum/component/scope, range_modifier = 0.86)
+
+// MARK: Handmade
 /obj/item/gun/projectile/bow/handmade
 	name = "handmade bow"
 	desc = "Самодельный лук, сделанный из того, что нашлось под рукой."

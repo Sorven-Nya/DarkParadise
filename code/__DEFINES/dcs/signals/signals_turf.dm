@@ -7,6 +7,7 @@
 #define COMSIG_TURF_CHANGE "turf_change"
 ///from base of atom/has_gravity(): (atom/asker, list/forced_gravities)
 #define COMSIG_TURF_HAS_GRAVITY "turf_has_gravity"
+#define COMSIG_TURF_EXPOSE "turf_expose"
 ///from base of turf/multiz_turf_del(): (turf/source, direction)
 #define COMSIG_TURF_MULTIZ_DEL "turf_multiz_del"
 ///from base of turf/multiz_turf_new: (turf/source, direction)
@@ -24,3 +25,6 @@
 
 ///Called when turf no longer blocks light from passing through
 #define COMSIG_TURF_NO_LONGER_BLOCK_LIGHT "turf_no_longer_block_light"
+
+///from base of /datum/thrownthing/proc/finalize(): (atom/movable/thrownthing)
+#define COMSIG_TURF_MOVABLE_THROW_LANDED "turf_movable_throw_landed"

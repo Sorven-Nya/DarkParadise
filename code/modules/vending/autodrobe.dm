@@ -64,6 +64,7 @@
 				/obj/item/clothing/neck/poncho = 10,
 				/obj/item/clothing/neck/cloak/toggle/owlwings = 10,
 				/obj/item/clothing/neck/cloak/toggle/owlwings/griffinwings = 10,
+				/obj/item/clothing/glasses/goldblue = 10,
 			),
 		),
 		list(
@@ -108,6 +109,12 @@
 				/obj/item/clothing/under/pirate_rags = 10,
 				/obj/item/clothing/under/soviet = 10,
 				/obj/item/clothing/under/sundress = 10,
+				/obj/item/clothing/under/kimono = 10,
+				/obj/item/clothing/under/kimono/crane = 10,
+				/obj/item/clothing/under/kimono/chrysanthemum = 10,
+				/obj/item/clothing/under/yukata = 10,
+				/obj/item/clothing/under/yukata/bamboo = 10,
+				/obj/item/clothing/under/yukata/dragonfly = 10,
 				/obj/item/clothing/under/rank/clown/sexy = 10,
 				/obj/item/clothing/under/rank/clown/clussy = 10,
 				/obj/item/clothing/under/sexymime = 10,
@@ -138,6 +145,8 @@
 				/obj/item/clothing/under/ussptracksuit_blue = 10,
 				/obj/item/clothing/under/dress50s = 10,
 				/obj/item/clothing/under/tourist_suit = 10,
+				/obj/item/clothing/under/maleclub = 10,
+				/obj/item/clothing/under/girlclub = 10,
 			),
 		),
 		list(
@@ -169,6 +178,7 @@
 				/obj/item/clothing/suit/draculacoat = 10,
 				/obj/item/clothing/suit/hooded/ghostfacesuit = 10,
 				/obj/item/clothing/suit/hooded/ghostfacesuit/devil = 10,
+				/obj/item/clothing/suit/red_jacket = 10,
 			),
 		),
 		list(
@@ -180,6 +190,7 @@
 				/obj/item/clothing/shoes/griffin = 10,
 				/obj/item/clothing/shoes/singery = 10,
 				/obj/item/clothing/shoes/singerb = 10,
+				/obj/item/clothing/shoes/crocks = 5,
 			),
 		),
 		list(
@@ -191,18 +202,24 @@
 				/obj/item/twohanded/staff = 10,
 				/obj/item/toy/balloon = 10,
 				/obj/item/toy/balloon/long = 10,
+				/obj/item/skub = 1,
 			),
 		),
 	)
 
 	contraband = list(
 		/obj/item/clothing/suit/judgerobe = 1,
+		/obj/item/clothing/head/oldhuman_head = 1,
 		/obj/item/clothing/head/powdered_wig = 1,
 		/obj/item/gun/magic/wand = 1,
 		/obj/item/clothing/mask/balaclava =1,
 		/obj/item/clothing/under/syndicate/blackops_civ = 1,
 		/obj/item/clothing/glasses/thermal_fake = 1,
 		/obj/item/clothing/mask/horsehead = 2,
+		/obj/item/clothing/under/bandit = 1,
+		/obj/item/clothing/under/goon = 1,
+		/obj/item/clothing/under/gopnik = 1,
+		/obj/item/clothing/under/chainsmoker = 1,
 	)
 
 	premium = list(

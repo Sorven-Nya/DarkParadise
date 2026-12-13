@@ -60,22 +60,25 @@
 	var/list/mobs_viewing
 	/// Increase "w_class" of storage when something inside it
 	var/dynamic_storage_size = FALSE
+	// "w_class" of storage when something inside it
+	var/storage_with_item_size = WEIGHT_CLASS_BULKY
 
 /obj/item/storage/Initialize(mapload)
 	. = ..()
 
 	can_hold = typecacheof(can_hold)
+	if(can_hold)
+		can_hold = string_assoc_list(can_hold)
 	cant_hold = typecacheof(cant_hold)
-
-	if(allow_quick_empty)
-		verbs += /obj/item/storage/verb/quick_empty
-	else
-		verbs -= /obj/item/storage/verb/quick_empty
+	if(cant_hold)
+		cant_hold = string_assoc_list(cant_hold)
+	if(w_class_override)
+		w_class_override = string_list(w_class_override)
 
 	if(allow_quick_gather)
-		verbs += /obj/item/storage/verb/toggle_gathering_mode
+		verbs += /obj/item/storage/proc/toggle_gathering_mode
 	else
-		verbs -= /obj/item/storage/verb/toggle_gathering_mode
+		verbs -= /obj/item/storage/proc/toggle_gathering_mode
 
 	populate_contents()
 
@@ -92,7 +95,7 @@
 	closer.master_ref = WEAKREF(src)
 
 	orient2hud()
-
+	RegisterSignal(src, COMSIG_MOUSEDROP_ONTO, PROC_REF(on_mouse_drop_dragged))
 
 /obj/item/storage/ComponentInitialize()
 	. = ..()
@@ -128,12 +131,14 @@
 		playsound(loc, SFX_RUSTLE, 50, TRUE, -5)
 		target.handle_item_insertion(thing, user)
 
-/obj/item/storage/mouse_drop_dragged(atom/over_object, mob/user, src_location, over_location, params)
+/obj/item/storage/proc/on_mouse_drop_dragged(atom/source, atom/over_object, mob/user)
+	SIGNAL_HANDLER
+
 	if(!isliving(user))
 		return
 
 	// Stops inventory actions in a mech, while ventcrawling and while being incapacitated
-	if(ismecha(user.loc) || is_ventcrawling(user) || user.incapacitated())
+	if(ismecha(user.loc) || is_ventcrawling(user) || user.incapacitated)
 		return
 
 	if(over_object == user && IsReachableBy(user)) // this must come before the screen objects only block
@@ -143,17 +148,17 @@
 	if(isstorage(over_object))
 		var/obj/item/storage = over_object
 		if(!(storage.item_flags & IN_STORAGE))
-			dump_storage(user, over_object)
+			INVOKE_ASYNC(src, PROC_REF(dump_storage), user, over_object)
 			return
 
+	if(ismodcontrol(over_object))
+		var/obj/item/mod/control/mod = over_object
+		if(mod.bag && !(mod.item_flags & IN_STORAGE))
+			INVOKE_ASYNC(src, PROC_REF(dump_storage), user, mod.bag)
+		return
+
 	if(istype(src, /obj/item/storage/lockbox) || (!istable(over_object) && !isfloorturf(over_object)) \
-		|| !length(contents) || loc != user || user.incapacitated() || !over_object.IsReachableBy(user))
-		return
-
-	if(tgui_alert(user, "Опустошить содержимое [declent_ru(GENITIVE)] на [over_object.declent_ru(ACCUSATIVE)]?", "Подтверждение", list("Да", "Нет")) != "Да")
-		return
-
-	if(!user || !over_object || user.incapacitated() || loc != user || !over_object.IsReachableBy(user))
+		|| !length(contents) || loc != user || user.incapacitated || !over_object.IsReachableBy(user))
 		return
 
 	if(user.s_active == src)
@@ -169,6 +174,7 @@
 		remove_from_storage(item, object_turf)
 
 	update_appearance() // For content-sensitive icons
+	return COMPONENT_CANCEL_MOUSEDROP_ONTO
 
 /obj/item/storage/click_alt(mob/user)
 	if(isobserver(user))
@@ -377,8 +383,8 @@
 		var/ui_color
 		if(user.client && user.client.prefs)
 			var/datum/preferences/prefs = user.client.prefs
-			ui_style = !(prefs.toggles3 & PREFTOGGLE_3_STORAGE_NEUTRAL) && prefs.UI_style
-			ui_color = (prefs.toggles3 & PREFTOGGLE_3_STORAGE_COLORFY) && prefs.UI_style_color
+			ui_style = !(prefs.toggles3 & PREFTOGGLE_3_STORAGE_NEUTRAL) && prefs.read_preference(/datum/preference/choiced/ui_style)
+			ui_color = (prefs.toggles3 & PREFTOGGLE_3_STORAGE_COLORFY) && prefs.read_preference(/datum/preference/color/ui_style_color)
 		storage_boxes[user].modify(line_width, lines_num, ui_style, ui_color, first_time)
 		first_time = FALSE
 
@@ -639,6 +645,9 @@
 				usr.balloon_alert(usr, "слишком далеко!")
 			return FALSE
 
+	if(SEND_SIGNAL(src, COMSIG_PRE_INSERT_INTO_STORAGE, usr) & BLOCK_INSERTING_ITEM)
+		return FALSE
+
 	if(length(contents) >= storage_slots)
 		if(!stop_messages)
 			usr.balloon_alert(usr, "нет места!")
@@ -680,7 +689,8 @@
 			usr.balloon_alert(usr, "нет места!")
 		return FALSE
 
-	if(W.w_class >= w_class && (isstorage(W)))
+	var/using_differentiant_size_component = SEND_SIGNAL(src, COMSIG_CHECK_DIFFERENTIATE_SIZE_COMPONENT) & HAS_DIFFERENTIATE_SIZE_COMPONENT
+	if(W.w_class >= w_class && (isstorage(W)) && !using_differentiant_size_component)
 		if(!istype(src, /obj/item/storage/backpack/holding))	//bohs should be able to hold backpacks again. The override for putting a boh in a boh is in backpack.dm.
 			if(!stop_messages)
 				usr.balloon_alert(usr, "слишком большой объект!")
@@ -702,11 +712,6 @@
 
 		if(!usr.can_unEquip(W))
 			return FALSE
-
-	if(dynamic_storage_size && isstorage(loc) && !istype(loc, /obj/item/storage/backpack/holding))
-		if(!stop_messages)
-			balloon_alert(usr, "не хватит места!")
-		return FALSE
 
 	return TRUE
 
@@ -784,11 +789,8 @@
 
 	if(new_location)
 		if(ismob(new_location) || get(new_location, /mob))
-			if(usr && !get(loc, /mob) && CONFIG_GET(flag/item_animations_enabled))
-				W.loc = get_turf(src)	// This bullshit is required since /image/ registered in turf contents only
-				W.pixel_x = pixel_x
-				W.pixel_y = pixel_y
-				W.do_pickup_animation(usr)
+			if(usr && !get(loc, /mob))
+				W.do_pickup_animation(usr, get_turf(src))
 			W.layer = ABOVE_HUD_LAYER
 			SET_PLANE_EXPLICIT(W, ABOVE_HUD_PLANE, src)
 			W.pixel_y = initial(W.pixel_y)
@@ -888,9 +890,7 @@
 		show_to(user)
 	return ..()
 
-/obj/item/storage/verb/toggle_gathering_mode()
-	set name = "Режим сбора"
-	set category = VERB_CATEGORY_OBJECT
+GAME_PROC_SRC(/obj/item/storage, toggle_gathering_mode, usr, "Режим сбора", VERB_CATEGORY_HIDDEN)
 
 	pickup_all_on_tile = !pickup_all_on_tile
 	switch(pickup_all_on_tile)
@@ -899,20 +899,14 @@
 		if(FALSE)
 			to_chat(usr, "[DECLENT_RU_CAP(src, NOMINATIVE)] теперь будет собирать один предмет с тайла за раз")
 
-/obj/item/storage/verb/quick_empty()
-	set name = "Выбросить содержимое"
-	set category = VERB_CATEGORY_OBJECT
-
-	if((!ishuman(usr) && (loc != usr)) || usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
-		return
-
-	drop_inventory(usr)
-
 /obj/item/storage/proc/drop_inventory(user)
+	if(user)
+		hide_from(user)
+
 	var/turf/current_turf = get_turf(src)
-	hide_from(user)
 	for(var/obj/item/item in contents)
 		remove_from_storage(item, current_turf)
+		item.scatter_atom()
 		CHECK_TICK
 
 /**
@@ -924,15 +918,12 @@
 	return // Override
 
 /obj/item/storage/emp_act(severity)
-	..()
+	. = ..()
+	if(. & EMP_PROTECT_CONTENTS)
+		return
 	for(var/i in contents)
 		var/atom/A = i
 		A.emp_act(severity)
-
-/obj/item/storage/hear_talk(mob/living/M, list/message_pieces)
-	..()
-	for(var/obj/O in contents)
-		O.hear_talk(M, message_pieces)
 
 /obj/item/storage/hear_message(mob/living/M, msg)
 	..()
@@ -1031,11 +1022,6 @@
 		orient2hud(user)
 		show_to(user)
 	return TRUE
-
-/obj/item/storage/examine(mob/user)
-	. = ..()
-	if(dynamic_storage_size)
-		. += span_notice("Размер <b>изменяется</b> в зависимости от наличия содержимого.")
 
 #undef STORAGE_CAP_WIDTH
 #undef STORED_CAP_WIDTH

@@ -64,6 +64,7 @@
 			RegisterSignal(surgery_target, COMSIG_CARBON_LOSE_ORGAN, PROC_REF(on_organ_remove))
 		else
 			RegisterSignal(surgery_target, COMSIG_CARBON_GAIN_ORGAN, PROC_REF(on_organ_insert))
+	SEND_SIGNAL(surgery_target, COMSIG_MOB_SURGERY_STARTED, src, surgery_location, surgery_bodypart)
 
 /datum/surgery/Destroy()
 	if(target)
@@ -375,8 +376,6 @@
 
 	var/step_result
 
-	CALCULATE_SKILL_MOD(user, SURGERY_SUCCESS_MOD, skill_success_mod)
-	prob_success *= skill_success_mod
 
 	if((prob(prob_success) || silicons_ignore_prob && isrobot(user)) && chem_check_result && !try_to_fail)
 		step_result = end_step(user, target, target_zone, tool, surgery)
@@ -646,6 +645,4 @@
 	var/basemod = 1.0
 	for(var/mod_id, mod_amt in patient.mob_surgery_speed_mods)
 		basemod *= mod_amt
-	CALCULATE_SKILL_MOD(surgeon, SURGERY_DURATION_MOD, surgery_skill_mod)
-	basemod *= surgery_skill_mod
 	return basemod

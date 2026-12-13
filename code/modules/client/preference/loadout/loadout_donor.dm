@@ -1,7 +1,7 @@
 /datum/gear/donor
+	abstract_type = /datum/gear/donor
 	donator_tier = 2
 	sort_category = "Донат"
-	subtype_path = /datum/gear/donor
 
 /datum/gear/donor/can_select(client/cl, job_name, species_name, silent = FALSE)
 	if(!..()) // there's no point in being here
@@ -43,54 +43,10 @@
 	index_name = "Leather Trenchcoat"
 	path = /obj/item/clothing/suit/storage/leather_trenchcoat/runner
 
-/datum/gear/donor/furgloves
-	index_name = "Fur Gloves"
-	path = /obj/item/clothing/gloves/furgloves
-
 /datum/gear/donor/ecig
 	index_name = "ecig"
 	donator_tier = 1
 	path = /obj/item/ecig
-
-/datum/gear/donor/noble_boot
-	index_name = "Noble Boots"
-	path = /obj/item/clothing/shoes/fluff/noble_boot
-
-/datum/gear/donor/kamina
-	index_name = "Spiky Orange-tinted Shades"
-	path = /obj/item/clothing/glasses/fluff/kamina
-
-/datum/gear/donor/green
-	index_name = "Spiky Green-tinted Shades"
-	path = /obj/item/clothing/glasses/fluff/kamina/green
-
-/datum/gear/donor/threedglasses
-	index_name = "Threed Glasses"
-	path = /obj/item/clothing/glasses/threedglasses
-
-/datum/gear/donor/blacksombrero
-	index_name = "Black Sombrero"
-	path = /obj/item/clothing/head/fluff/blacksombrero
-
-/datum/gear/donor/guardhelm
-	index_name = "Plastic Guard helm"
-	path = /obj/item/clothing/head/fluff/guardhelm
-
-/datum/gear/donor/goldtophat
-	index_name = "Gold-trimmed Top Hat"
-	path = /obj/item/clothing/head/fluff/goldtophat
-
-/datum/gear/donor/goldtophat/red
-	index_name = "Red Gold-trimmed Top Hat"
-	path = /obj/item/clothing/head/fluff/goldtophat/red
-
-/datum/gear/donor/goldtophat/blue
-	index_name = "Blue Gold-trimmed Top Hat"
-	path = /obj/item/clothing/head/fluff/goldtophat/blue
-
-/datum/gear/donor/mushhat
-	index_name = "Mushroom Hat"
-	path = /obj/item/clothing/head/fluff/mushhat
 
 /datum/gear/donor/mouse
 	index_name = "Mouse Headband"
@@ -186,8 +142,14 @@
 	path = /obj/item/lighter/zippo/gonzofist
 	donator_tier = 3
 
+/datum/gear/donor/zippogrenade
+	index_name = "grenade zippo lighter"
+	display_name = "Зажигалка в виде гранаты"
+	path = /obj/item/lighter/zippo/grenade
+	donator_tier = 1
+
 /datum/gear/donor/strip
-	subtype_path = /datum/gear/donor/strip
+	abstract_type = /datum/gear/donor/strip
 	subtype_cost_overlap = FALSE
 
 /datum/gear/donor/strip/cap
@@ -310,6 +272,26 @@
 /datum/gear/donor/strip/rat
 	index_name = "strip, Rat"
 	path = /obj/item/clothing/accessory/head_strip/ratstrip
+	donator_tier = 3
+
+/datum/gear/donor/strip/labrat
+	index_name = "strip, Lab rat"
+	path = /obj/item/clothing/accessory/head_strip/labratstrip
+	donator_tier = 3
+
+/datum/gear/donor/strip/krampus
+	index_name = "strip, Krampus"
+	path = /obj/item/clothing/accessory/head_strip/krampusstrip
+	donator_tier = 3
+
+/datum/gear/donor/strip/pursuit
+	index_name = "strip, Pursuit"
+	path = /obj/item/clothing/accessory/head_strip/pursuitstrip
+	donator_tier = 4
+
+/datum/gear/donor/strip/tv
+	index_name = "strip, TV"
+	path = /obj/item/clothing/accessory/head_strip/tvstrip
 	donator_tier = 3
 
 /datum/gear/donor/strip/devil
@@ -588,6 +570,16 @@
 	path = /obj/item/pda_case/beer
 	donator_tier = 1
 
+/datum/gear/donor/pda_rat
+	index_name = "PDA case \"RAT\""
+	path = /obj/item/pda_case/rat
+	donator_tier = 1
+
+/datum/gear/donor/pda_swaga
+	index_name = "PDA case \"SWAGA\""
+	path = /obj/item/pda_case/swaga
+	donator_tier = 1
+
 /datum/gear/donor/maid
 	index_name = "Short maid costume"
 	path = /obj/item/clothing/under/maid/short
@@ -606,6 +598,11 @@
 	donator_tier = 3
 	index_name = "CMO doll"
 	path = /obj/item/toy/plushie/cmoplushie
+
+/datum/gear/donor/hopplushie
+	donator_tier = 3
+	index_name = "HoPussy doll"
+	path = /obj/item/toy/plushie/hopplushie
 
 /datum/gear/donor/glorp
 	donator_tier = 3
@@ -647,8 +644,48 @@
 	index_name = "zaza-lord swag bomber"
 	path = /obj/item/clothing/suit/storage/zazalord
 
+/datum/gear/donor/patrick_mascot
+	donator_tier = DONATOR_TIER_IV
+	index_name = "patrick mascot costume"
+	path = /obj/item/clothing/suit/mascot/patrick
+	slot = ITEM_SLOT_CLOTH_OUTER
+
+/datum/gear/donor/spongebob_mascot
+	donator_tier = DONATOR_TIER_IV
+	index_name = "spongebob mascot costume"
+	path = /obj/item/clothing/suit/mascot/spongebob
+	slot = ITEM_SLOT_CLOTH_OUTER
+
 /datum/gear/donor/meta_banhammer
 	donator_tier = 4
 	cost = 2
 	index_name = "meta-banhammer"
 	path = /obj/item/banhammer/meta_hammer
+
+/datum/gear/donor/headphone_case
+	donator_tier = 1
+	index_name = "a wireless earbuds case, select"
+	display_name = "Кейс беспроводных наушников"
+	path = /obj/item/headphone_case
+
+/datum/gear/donor/headphone_case/New()
+	..()
+	var/list/cases = list(
+		"white" = /obj/item/headphone_case,
+		"black" = /obj/item/headphone_case/black,
+	)
+	gear_tweaks += new /datum/gear_tweak/path(cases, src)
+/datum/gear/donor/oldhumanhead
+	donator_tier = 1
+	index_name = "old human head"
+	path = /obj/item/clothing/head/oldhuman_head
+
+/datum/gear/donor/angel_wings
+	index_name = "angel wings"
+	display_name = "Ангельские крылья"
+	path = /obj/item/clothing/neck/angel_wings
+
+/datum/gear/donor/devil_wings
+	index_name = "devil wings"
+	display_name = "Дьявольские крылья"
+	path = /obj/item/clothing/neck/devil_wings

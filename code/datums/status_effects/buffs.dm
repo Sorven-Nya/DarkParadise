@@ -315,7 +315,7 @@
 		else
 			owner.visible_message(span_notice("Душа [owner] поглощается посохом, освобождая предыдущую змею от её обязанностей."))
 			var/mob/living/simple_animal/hostile/retaliate/poison/snake/healSnake = new(owner.loc)
-			var/list/chems = list("bicaridine", "perfluorodecalin", "kelotane")
+			var/list/chems = list(/datum/reagent/medicine/bicaridine, /datum/reagent/medicine/perfluorodecalin, /datum/reagent/medicine/kelotane)
 			healSnake.poison_type = pick(chems)
 			healSnake.name = "Asclepius's Snake"
 			healSnake.real_name = "Asclepius's Snake"
@@ -454,7 +454,7 @@
 			owner.updatehealth("fleshmend")
 
 		if(!HAS_TRAIT(owner, TRAIT_NO_BLOOD_RESTORE))
-			owner.setBlood(min(owner.blood_volume + blood_restore, BLOOD_VOLUME_NORMAL))
+			owner.setBlood(min(owner.blood_volume + blood_restore, owner.max_blood))
 
 		var/list/expired_instances = list()
 
@@ -470,6 +470,52 @@
 
 	if(length(active_instances) <= 0)
 		qdel(src)
+
+/atom/movable/screen/alert/status_effect/epinephrine
+	name = "Выброс адреналина"
+	desc = "Даёт защиту от оглушения."
+	icon_state = "epinephrine"
+
+/datum/status_effect/epinephrine
+	id = "epinephrine"
+	status_type = STATUS_EFFECT_REFRESH
+	alert_type = /atom/movable/screen/alert/status_effect/epinephrine
+	duration = 5 SECONDS
+
+/datum/status_effect/epinephrine/on_apply()
+	owner.balloon_alert(owner, "адреналин наполняет силой!")
+	owner.SetSleeping(0)
+	owner.SetParalysis(0)
+	owner.SetStunned(0)
+	owner.SetWeakened(0)
+	owner.SetKnockdown(0)
+	owner.setStaminaLoss(0)
+	owner.set_resting(FALSE, instant = TRUE)
+	owner.get_up(instant = TRUE)
+	owner.add_status_effect_absorption(source = id, effect_type = list(STUN, WEAKEN, STAMCRIT, PARALYZE, KNOCKDOWN))
+	owner.ignore_slowdown(TRAIT_STATUS_EFFECT(id))
+	var/mob/living/carbon/human/human_owner = owner
+	human_owner.add_fracture_ignore_trait(src)
+	return TRUE
+
+/datum/status_effect/epinephrine/on_remove()
+	owner.remove_status_effect_absorption(source = id, effect_type = list(STUN, WEAKEN, STAMCRIT, PARALYZE, KNOCKDOWN))
+	owner.unignore_slowdown(TRAIT_STATUS_EFFECT(id))
+	var/mob/living/carbon/human/human_owner = owner
+	human_owner.remove_fracture_ignore_trait(src)
+
+/datum/status_effect/epinephrine/refresh(effect, ...)
+	. = ..()
+
+	owner.balloon_alert(owner, "адреналин наполняет силой!")
+	owner.SetSleeping(0)
+	owner.SetParalysis(0)
+	owner.SetStunned(0)
+	owner.SetWeakened(0)
+	owner.SetKnockdown(0)
+	owner.setStaminaLoss(0)
+	owner.set_resting(FALSE, instant = TRUE)
+	owner.get_up(instant = TRUE)
 
 /datum/status_effect/speedlegs
 	id = "gottagofast"
@@ -536,18 +582,16 @@
 /datum/status_effect/panacea
 	id = "panacea"
 	duration = 20 SECONDS
-	tick_interval = 2 SECONDS
 	status_type = STATUS_EFFECT_REFRESH
 	alert_type = null
 
 /datum/status_effect/panacea/tick(seconds_between_ticks)
-	owner.heal_damages(tox = 5, brain = 5)	//Has the same healing as 20 charcoal, but happens faster
-	owner.adjustToxLoss(-70) //Same radiation healing as pentetic
-	owner.AdjustDrunk(-12 SECONDS) //50% stronger than antihol
-	owner.reagents.remove_all_type(/datum/reagent/consumable/ethanol, 10)
+	owner.heal_damages(tox = 30, brain = 5)
+	owner.AdjustDrunk(-12 SECONDS)
+	owner.reagents.remove_all_type(/datum/reagent/consumable/ethanol, 5)
 	for(var/datum/reagent/reagent in owner.reagents.reagent_list)
 		if(!reagent.harmless)
-			owner.reagents.remove_reagent(reagent.id, 2)
+			owner.reagents.remove_reagent(reagent.type, 2)
 
 /datum/status_effect/terror/regeneration
 	id = "terror_regen"
@@ -916,7 +960,7 @@
 /datum/status_effect/lavaland_blood_regen/tick(seconds_between_ticks)
 	if(ishuman(owner))
 		var/mob/living/carbon/human/H = owner
-		if(!HAS_TRAIT(H, TRAIT_NO_BLOOD) && !HAS_TRAIT(H, TRAIT_NO_BLOOD_RESTORE) && H.blood_volume < BLOOD_VOLUME_NORMAL)
+		if(!HAS_TRAIT(H, TRAIT_NO_BLOOD) && !HAS_TRAIT(H, TRAIT_NO_BLOOD_RESTORE) && H.blood_volume < H.max_blood)
 			H.blood_volume += 0.4
 
 /datum/status_effect/drask_coma
@@ -1000,7 +1044,7 @@
 /atom/movable/screen/alert/status_effect/heal
 	name = "Лечение нанитами"
 	desc = "Регенерация увеличена."
-	icon_state = "fleshmend"
+	icon_state = "red_cross"
 
 /datum/status_effect/heal
 	id = "heal"

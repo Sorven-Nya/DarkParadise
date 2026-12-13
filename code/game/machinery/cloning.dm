@@ -45,7 +45,7 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 
 	var/obj/effect/countdown/clonepod/countdown
 
-	var/static/list/brine_types = list("corazone", "perfluorodecalin", "epinephrine", "salglu_solution") //stops heart attacks, heart failure, shock, and keeps their O2 levels normal
+	var/static/list/brine_types = list(/datum/reagent/medicine/corazone, /datum/reagent/medicine/perfluorodecalin, /datum/reagent/medicine/epinephrine, /datum/reagent/medicine/salglu_solution) //stops heart attacks, heart failure, shock, and keeps their O2 levels normal
 	var/list/missing_organs
 	var/organs_number = 0
 
@@ -213,7 +213,7 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 	. = ..()
 	if(mess)
 		. += span_warning("Она заполнена мессивом из крови и внутренностей. Вам кажется или оно сейчас сдвинулось..?")
-	if(HAS_TRAIT(src, TRAIT_CMAGGED))
+	if(obj_flags & CMAGGED)
 		. += span_warning("Из камеры хранения органического сырья сочится жёлтая слизь...")
 	if(!occupant || stat & (NOPOWER|BROKEN))
 		return
@@ -300,8 +300,8 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 
 	H.dna = R.dna.Clone()
 
-	for(var/datum/language/L in R.languages)
-		H.add_language(L.name)
+	for(var/language in R.languages)
+		H.grant_language(language, source = LANGUAGE_MIND)
 
 	if(is_taipan(z))
 		H.faction.Add("syndicate")	// So that Syndie guys remain Syndie guys after cloning
@@ -329,7 +329,6 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 	if(grab_ghost_when == CLONER_FRESH_CLONE)
 		clonemind.transfer_to(H)
 		H.possess_by_player(R.ckey)
-		update_clone_antag(H) //Since the body's got the mind, update their antag stuff right now. Otherwise, wait until they get kicked out (as per the CLONER_MATURE_CLONE business) to do it.
 		var/message
 		message += "<b>Вы медленно обретаете сознание по мере того, как ваше тело восстанавливается.</b><br>"
 		message += "<i>Так вот как ощущается клонирование...</i>"
@@ -430,7 +429,7 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 		go_out()
 		return ATTACK_CHAIN_PROCEED_SUCCESS
 
-	if(HAS_TRAIT(src, TRAIT_CMAGGED))
+	if(obj_flags & CMAGGED)
 		add_fingerprint(user)
 		var/cleaning = FALSE
 		if(istype(I, /obj/item/reagent_containers/spray/cleaner))
@@ -451,7 +450,7 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 			span_notice("[user] убира[PLUR_ET_YUT(user)] слизь с [declent_ru(GENITIVE)]."),
 			span_notice("Вы убрали слизь с [declent_ru(GENITIVE)].")
 		)
-		REMOVE_TRAIT(src, TRAIT_CMAGGED, CMAGGED)
+		obj_flags &= ~CMAGGED
 		return ATTACK_CHAIN_PROCEED_SUCCESS
 
 	// A user can feed in biomass sources manually.
@@ -500,31 +499,21 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 		connected.pods -= src
 		connected = null
 
-/obj/machinery/clonepod/emag_act(mob/user)
+/obj/machinery/clonepod/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
 	if(isnull(occupant))
-		return
+		return FALSE
 	go_out()
+	return TRUE
 
-/obj/machinery/clonepod/cmag_act(mob/user)
-	if(HAS_TRAIT(src, TRAIT_CMAGGED))
-		return
+/obj/machinery/clonepod/cmag_act(mob/user, obj/item/card/cmag/cmag_card)
+	. = ..()
+	if(obj_flags & CMAGGED)
+		return FALSE
 	playsound(src, SFX_SPARKS, 75, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	balloon_alert(user, "хонкнуто!")
-	ADD_TRAIT(src, TRAIT_CMAGGED, CMAGGED)
-
-/obj/machinery/clonepod/proc/update_clone_antag(mob/living/carbon/human/H)
-	// Check to see if the clone's mind is an antagonist of any kind and handle them accordingly to make sure they get their spells, HUD/whatever else back.
-	if((H.mind in SSticker.mode:revolutionaries) || (H.mind in SSticker.mode:head_revolutionaries))
-		SSticker.mode.update_rev_icons_added() //So the icon actually appears
-	if(H.mind in SSticker.mode.cult)
-		SSticker.mode.update_cult_icons_added(H.mind) // Adds the cult antag hud
-		SSticker.mode.add_cult_actions(H.mind) // And all the actions
-		if(SSticker.mode.cult_risen)
-			SSticker.mode.rise(H)
-			if(SSticker.mode.cult_ascendant)
-				SSticker.mode.ascend(H)
-	if((H.mind in SSticker.mode.shadowling_thralls) || (H.mind in SSticker.mode.shadows))
-		SSticker.mode.update_shadow_icons_added(H.mind)
+	obj_flags |= CMAGGED
+	return TRUE
 
 //Put messages in the connected computer's temp var for display.
 /obj/machinery/clonepod/proc/connected_message(message)
@@ -559,11 +548,10 @@ GLOBAL_LIST_INIT(cloner_biomass_items, list(\
 		UnregisterSignal(clonemind, COMSIG_MIND_TRANSER_TO)
 		clonemind.transfer_to(occupant)
 		occupant.grab_ghost()
-		update_clone_antag(occupant)
 		to_chat(occupant, span_userdanger("Вы не можете ничего вспомнить с момента вашей смерти!"))
 		to_chat(occupant, span_notice("<b>Ваши глаза озаряет яркая вспышка!</b><br>\
 			<i>Вы будто бы заново родились.</i>"))
-		if(HAS_TRAIT(src, TRAIT_CMAGGED))
+		if(obj_flags & CMAGGED)
 			playsound(loc, 'sound/items/bikehorn.ogg', 50, TRUE)
 			occupant.force_gene_block(GLOB.clumsyblock, TRUE, TRUE)
 			occupant.force_gene_block(GLOB.comicblock,, TRUE, TRUE)	//Until Genetics fixes you, this is your life now

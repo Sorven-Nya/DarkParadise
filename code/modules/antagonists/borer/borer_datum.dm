@@ -4,7 +4,6 @@
 	job_rank = ROLE_BORER
 	special_role = SPECIAL_ROLE_BORER
 	antag_menu_name = "Борер"
-	has_skill_bonus = FALSE
 	var/mob/living/simple_animal/borer/user
 	/// Rank of our borer
 	var/datum/borer_rank/borer_rank
@@ -35,7 +34,7 @@
 	messages.Add(span_notice("Вы — Мозговой Червь!"))
 	messages.Add("Забирайтесь в голову своей жертвы, используйте скрытность, убеждение и свои способности к управлению разумом, чтобы сохранить себя, своё потомство и своего носителя в безопасности и тепле.")
 	messages.Add("Сахар сводит на нет ваши способности, избегайте его любой ценой!")
-	messages.Add("Вы можете разговаривать со своими коллегами-борерами, используя '[get_language_prefix(LANGUAGE_HIVE_BORER)]'.")
+	messages.Add("Вы можете разговаривать со своими коллегами-борерами, используя ':[/datum/saymode/hivemind/borer::key]'.")
 	messages.Add("Воспроизведение себе подобных увеличивает количество эволюционных очков и позволяет перейти на следующий ранг.")
 	return messages
 
@@ -66,7 +65,7 @@
 		return
 
 	var/need_points = focus.cost - evo_points
-	to_chat(user, span_notice("Вам требуется ещё [need_points] очк[declension_ru(need_points, "о", "а", "ов")] эволюции для получения [focus.name]."))
+	to_chat(user, span_notice("Вам требуется ещё [need_points] очк[DECL_O_A_OV(need_points)] эволюции для получения [focus.name]."))
 	return
 
 /datum/antagonist/borer/proc/entered_host(mob/source)
@@ -112,17 +111,18 @@
 	return
 
 /datum/antagonist/borer/Destroy(force)
-	UnregisterSignal(user, list(
-		COMSIG_BORER_ENTERED_HOST,
-		COMSIG_BORER_EARLY_LEFT_HOST,
-		COMSIG_LIVING_LIFE,
-		COMSIG_BORER_REPRODUCE,
-	))
+	if(user)
+		UnregisterSignal(user, list(
+			COMSIG_BORER_ENTERED_HOST,
+			COMSIG_BORER_EARLY_LEFT_HOST,
+			COMSIG_LIVING_LIFE,
+			COMSIG_BORER_REPRODUCE,
+		))
 
 	pre_remove_movable_effect()
 
 	QDEL_NULL(borer_rank)
-	QDEL_NULL(learned_focuses)
+	QDEL_LIST(learned_focuses)
 	QDEL_NULL(scaling)
 
 	user = null

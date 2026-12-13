@@ -29,6 +29,7 @@
 
 	/// External body part zone
 	var/limb_zone
+	var/list/parent_zones
 	/// Used to calculate protection from armor
 	var/limb_body_flag = NONE
 	/// Bodypart parent
@@ -92,9 +93,9 @@
 	var/emp_resistant = FALSE
 	/// Whether this bodypart can be used for grasping
 	var/can_grasp = FALSE
+	/// Trait that renders this bodypart unusable while its owner has it. Whoever grants it keeps usable_hands / usable_legs in sync.
+	var/paralysis_trait
 
-	/// Whether prosthetic bodypart is emagged, it will detonate when it fails
-	var/sabotaged = FALSE
 	/// Time when this organ was last splinted
 	var/splinted_count = 0
 	/// Lazy list of all embedded objects inside the bodypart
@@ -128,9 +129,17 @@
 /obj/item/organ/external/Initialize(mapload, special = ORGAN_MANIPULATION_NOEFFECT)
 	. = ..()
 
+	if(convertable_children)
+		convertable_children = string_list(convertable_children)
+
+	if(parent_zones)
+		parent_zones = string_list(parent_zones)
+
 	if(dna?.species)
 		icobase = dna.species.icobase
 		deform = dna.species.deform
+
+	apply_species_name()
 
 	if(ishuman(loc))
 		replaced(loc, special)
@@ -150,7 +159,7 @@
 	else
 		application_surgery = /datum/surgery/reattach_synth
 
-	AddElement(/datum/element/surgery_initiator/limb, forced_surgery = application_surgery)
+	AddComponent(/datum/component/surgery_initiator/limb, forced_surgery = application_surgery)
 
 /obj/item/organ/external/Destroy()
 	if(parent)
@@ -217,7 +226,7 @@
 		owner.bleeding_bodyparts |= src
 
 	for(var/atom/movable/thing in src)
-		thing.attempt_become_organ(src, owner, special)
+		thing.attempt_become_organ(src, owner, special, check_parents_zones = TRUE)
 
 	if(parent_organ_zone)
 		parent = owner.bodyparts_by_name[parent_organ_zone]
@@ -258,8 +267,8 @@
 	if(!ignore_children)
 		organ_owner.updatehealth("limb remove")
 
-	//Robotic limbs explode if sabotaged.
-	if(is_robotic() && sabotaged && !special)
+	//Robotic limbs explode if emagged.
+	if(is_robotic() && (obj_flags & EMAGGED) && !special)
 		organ_owner.visible_message(
 			span_danger("[DECLENT_RU_CAP(src, NOMINATIVE)] [organ_owner] взрыва[PLUR_ET_YUT(src)]ся!"),
 			span_danger("Ваш[GEND_A_E_I(src)] [declent_ru(NOMINATIVE)] взрыва[PLUR_ET_YUT(src)]ся!"),
@@ -269,9 +278,10 @@
 		do_sparks(5, FALSE, organ_owner)
 		qdel(src)
 
-/obj/item/organ/external/attempt_become_organ(obj/item/organ/external/parent, mob/living/carbon/human/target, special = ORGAN_MANIPULATION_DEFAULT)
+/obj/item/organ/external/attempt_become_organ(obj/item/organ/external/parent, mob/living/carbon/human/target, special = ORGAN_MANIPULATION_DEFAULT, check_parents_zones = FALSE)
 	if(parent_organ_zone != parent.limb_zone)
-		return FALSE
+		if(!check_parents_zones || !(parent_organ_zone in parent.parent_zones))
+			return FALSE
 	replaced(target, special)
 	return TRUE
 
@@ -521,19 +531,21 @@
 	external_receive_damage(max_damage, forced = TRUE)
 
 /obj/item/organ/external/emp_act(severity)
-	if(!is_robotic() || emp_proof)
-		return
+	. = ..()
+	if(. & EMP_PROTECT_SELF || !is_robotic())
+		return .
 	if(emp_shielded(severity))
-		return
+		. |= EMP_PROTECT_SELF
+		return .
 	if(tough) // Augmented limbs (remember they take -5 brute/-4 burn damage flat so any value below is compensated)
 		switch(severity)
-			if(1)
+			if(EMP_HEAVY)
 				// 44 total burn damage with 11 augmented limbs
 				if(owner)
 					owner.apply_damage(8 * owner.emp_damage_multiplier_external, BURN, def_zone = src)
 				else
 					external_receive_damage(0, 8)
-			if(2)
+			if(EMP_LIGHT)
 				// 22 total burn damage with 11 augmented limbs
 				if(owner)
 					owner.apply_damage(6 * owner.emp_damage_multiplier_external, BURN, def_zone = src)
@@ -565,6 +577,7 @@
 					owner.apply_damage(7 * owner.emp_damage_multiplier_external, BURN, def_zone = src)
 				else
 					external_receive_damage(0, 7)
+	return .
 
 /*
 This function completely restores a damaged organ to perfect condition.
@@ -572,14 +585,15 @@ This function completely restores a damaged organ to perfect condition.
 /obj/item/organ/external/rejuvenate()
 	damage_state = "00"
 	surgeryize()
-	heal_status_wounds(ALL)
+	heal_status_wounds(HAS_TRAIT(src, TRAIT_I_WANT_BRAINS_ORGAN) ? ALL & ~ORGAN_DEAD : ALL)
 	germ_level = 0
 	perma_injury = 0
 	brute_dam = 0
 	burn_dam = 0
 	bleeding_amount = 0
 	bleedsuppress = 0
-	open = ORGAN_CLOSED //Closing all wounds.
+	if(!HAS_TRAIT(src, TRAIT_I_WANT_BRAINS_ORGAN)) // zombies's wounds don't close. Because thats cool.
+		open = ORGAN_CLOSED //Closing all wounds.
 	fracture = null
 
 	// handle internal organs
@@ -598,6 +612,9 @@ This function completely restores a damaged organ to perfect condition.
 /obj/item/organ/external/proc/heal_status_wounds(flags_to_heal = ALL)
 	if(is_robotic())
 		status = ORGAN_ROBOT
+		return
+	if(HAS_TRAIT(src, TRAIT_I_WANT_BRAINS_ORGAN))
+		status = ORGAN_DEAD
 		return
 	if(flags_to_heal & ORGAN_MUTATED)
 		unmutate()
@@ -772,6 +789,14 @@ Note that amputating the affected organ does in fact remove the infection from t
 		return
 
 	if(HAS_TRAIT(owner, TRAIT_GODMODE))
+		return
+
+	// Blade heretic "Stance of the Torn Champion" — limbs cannot be dismembered.
+	if(HAS_TRAIT(owner, TRAIT_NODISMEMBER))
+		return
+
+	if(HAS_TRAIT(owner, TRAIT_I_WANT_BRAINS) && !clean)
+		fracture()
 		return
 
 	if(!silent)
@@ -1192,8 +1217,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	// override the existing initiator
 
 	if(!is_robotic())
-		RemoveElement(/datum/element/surgery_initiator/limb, forced_surgery = /datum/surgery/reattach)
-		AddElement(/datum/element/surgery_initiator/limb, forced_surgery = /datum/surgery/reattach_synth)
+		qdel(GetComponent(/datum/component/surgery_initiator/limb))
+		AddComponent(/datum/component/surgery_initiator/limb, forced_surgery = /datum/surgery/reattach_synth)
 
 	if(istext(company))
 		set_company(company)
@@ -1205,7 +1230,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 		if(convert_all || (convertable_children && (bodypart.type in convertable_children)))
 			bodypart.robotize(make_tough, company, convert_all)
 
-/obj/item/organ/external/necrotize(silent = FALSE)
+/obj/item/organ/external/necrotize(silent = FALSE, ignore_vital_death = FALSE)
 	if(status & (ORGAN_ROBOT|ORGAN_DEAD))
 		return
 	. = is_usable()
@@ -1217,7 +1242,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 		if(!silent)
 			owner.balloon_alert(owner, "конечность не двигается!")
 			to_chat(owner, span_danger("Вы перестаёте чувствовать [GEND_YOUR(src)] [declent_ru(ACCUSATIVE)]!"))
-		if(vital)
+		if(vital && !ignore_vital_death)
 			owner.death()
 
 /obj/item/organ/external/unnecrotize()
@@ -1268,6 +1293,10 @@ Note that amputating the affected organ does in fact remove the infection from t
 /obj/item/organ/external/proc/is_usable()
 	if((is_robotic() && get_damage() >= max_damage) && !tough) //robot limbs just become inoperable at max damage
 		return FALSE
+	if(owner && paralysis_trait && HAS_TRAIT(owner, paralysis_trait))
+		return FALSE
+	if(owner && HAS_TRAIT(owner, TRAIT_I_WANT_BRAINS))
+		return TRUE
 	return !(status & (ORGAN_MUTATED|ORGAN_DEAD))
 
 /obj/item/organ/external/proc/is_malfunctioning()

@@ -41,7 +41,7 @@
 
 	dat += "Please ensure that only holographic weapons are used in the holodeck if a combat simulation has been loaded.<br>"
 
-	if(emagged)
+	if(obj_flags & EMAGGED)
 /*			dat += "<a href='byond://?src=[UID()];burntest=1'>(<span style='color: red;' color=red>Begin Atmospheric Burn Simulation</span>)</a><br>"
 		dat += "Ensure the holodeck is empty before testing.<br>"
 		dat += "<br>"*/
@@ -139,15 +139,16 @@
 			loadProgram(target)
 */
 	else if(href_list["wildlifecarp"])
-		if(!emagged)	return
+		if(!(obj_flags & EMAGGED))
+			return
 		target = locate(/area/holodeck/source_wildlife)
 		if(target)
 			loadProgram(target)
 
 	else if(href_list["AIoverride"])
 		if(!issilicon(usr))	return
-		emagged = !emagged
-		if(emagged)
+		obj_flags ^= EMAGGED
+		if(obj_flags & EMAGGED)
 			message_admins("[key_name_admin(usr)] overrode the holodeck's safeties")
 			add_game_logs("overrode the holodeck's safeties", usr)
 		else
@@ -161,15 +162,17 @@
 /obj/machinery/computer/HolodeckControl/attackby(obj/item/I, mob/user, params)
 	return ATTACK_CHAIN_BLOCKED
 
-/obj/machinery/computer/HolodeckControl/emag_act(mob/user)
-	if(!emagged)
-		add_attack_logs(user, src, "emagged")
-		playsound(src.loc, 'sound/effects/sparks4.ogg', 75, TRUE)
-		emagged = 1
-		if(user)
-			to_chat(user, span_notice("You vastly increase projector power and override the safety and security protocols."))
-			to_chat(user, "Warning.  Automatic shutoff and derezing protocols have been corrupted.  Please call Nanotrasen maintenance and do not use the simulator.")
-		src.updateUsrDialog()
+/obj/machinery/computer/HolodeckControl/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	playsound(get_turf(src), SFX_SPARKS, 75, TRUE)
+	updateUsrDialog()
+	if(user)
+		to_chat(user, span_warning("Вы многократно увеличиваете мощность проекторов с помощью секвенсора и перезаписываете протоколы безопасности."))
+		to_chat(user, span_danger("Внимание. Протоколы автоматического отключения и дематериализации повреждены. Пожалуйста, свяжитесь с инженерным отделом \"Нанотрейзен\" и воздержитесь от использования симулятора."))
+	return TRUE
 
 /obj/machinery/computer/HolodeckControl/Initialize(mapload)
 	. = ..()
@@ -279,7 +282,7 @@
 
 	holographic_items = A.copy_contents_to(linkedholodeck, TRUE)
 
-	if(emagged)
+	if(obj_flags & EMAGGED)
 		for(var/obj/item/holo/H in linkedholodeck)
 			H.damtype = BRUTE
 
@@ -303,7 +306,6 @@
 
 // Holographic Items!
 /turf/simulated/floor/holofloor/
-	thermal_conductivity = 0
 	icon_state = "plating"
 /turf/simulated/floor/holofloor/grass
 	name = "Lush Grass"
@@ -382,6 +384,26 @@
 	anchored = TRUE
 	flags = ON_BORDER
 
+/obj/structure/holowindow/Initialize(mapload)
+	. = ..()
+	var/static/list/loc_connections = list(
+		COMSIG_ATOM_EXIT = PROC_REF(on_exit),
+	)
+	AddElement(/datum/element/connect_loc, loc_connections)
+
+/obj/structure/holowindow/CanAllowThrough(atom/movable/mover, border_dir)
+	return ..() || border_dir != dir
+
+/obj/structure/holowindow/CanAStarPass(to_dir, datum/can_pass_info/pass_info)
+	return ..() || to_dir != dir
+
+/obj/structure/holowindow/proc/on_exit(datum/source, atom/movable/leaving, direction)
+	SIGNAL_HANDLER
+
+	if(leaving != src && !CanPass(leaving, direction))
+		leaving.Bump(src)
+		return COMPONENT_ATOM_BLOCK_EXIT
+
 /obj/structure/rack/holorack/has_prints()
 	return FALSE
 
@@ -401,9 +423,7 @@
 	throwforce = 10
 	w_class = WEIGHT_CLASS_BULKY
 	attack_verb = list("атаковал", "полоснул", "уколол", "поранил", "порезал")
-
-/obj/item/holo/claymore/add_parry_component()
-	AddComponent(/datum/component/parry, _stamina_constant = 2, _stamina_coefficient = 0.5, _parryable_attack_types = NON_PROJECTILE_ATTACKS)
+	block_chance = 50
 
 /obj/item/holo/claymore/blue
 	icon_state = "claymoreblue"
@@ -423,9 +443,8 @@
 	throw_range = 5
 	w_class = WEIGHT_CLASS_SMALL
 	armour_penetration = 50
-
-/obj/item/holo/esword/add_parry_component()
-	AddComponent(/datum/component/parry, _stamina_constant = 2, _stamina_coefficient = 0.5, _parryable_attack_types = NON_PROJECTILE_ATTACKS, _requires_activation = TRUE)
+	block_chance = 50
+	var/active = 0
 
 /obj/item/holo/esword/green/Initialize(mapload)
 	. = ..()
@@ -435,34 +454,34 @@
 	. = ..()
 	item_color = "red"
 
+/obj/item/holo/esword/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "the attack", final_block_chance = 0, damage = 0, attack_type = ITEM_ATTACK)
+	if(active)
+		return ..()
+	return 0
+
 /obj/item/holo/esword/Initialize(mapload)
 	. = ..()
 	item_color = pick("red","blue","green","purple")
 
-/obj/item/holo/esword/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "the attack", final_block_chance = 0, damage = 0, attack_type = ITEM_ATTACK)
-	if(HAS_TRAIT(src, TRAIT_ITEM_ACTIVE))
-		return ..()
-	return HIT_RESULT_FAILED
-
 /obj/item/holo/esword/update_icon_state()
-	icon_state = HAS_TRAIT(src, TRAIT_ITEM_ACTIVE) ? "sword[item_color]" : "sword0"
+	icon_state = active ? "sword[item_color]" : "sword0"
 
-/obj/item/holo/esword/attack_self(mob/living/user)
-	if(!HAS_TRAIT(src, TRAIT_ITEM_ACTIVE))
-		ADD_TRAIT(src, TRAIT_ITEM_ACTIVE, GENERIC_TRAIT)
+/obj/item/holo/esword/attack_self(mob/living/user as mob)
+	active = !active
+	update_icon(UPDATE_ICON_STATE)
+	if(active)
 		force = 30
 		hitsound = 'sound/weapons/blade1.ogg'
 		w_class = WEIGHT_CLASS_BULKY
 		playsound(user, 'sound/weapons/saberon.ogg', 20, TRUE)
 		to_chat(user, span_notice("[src] is now active."))
 	else
-		REMOVE_TRAIT(src, TRAIT_ITEM_ACTIVE, GENERIC_TRAIT)
 		force = 3
 		hitsound = SFX_SWING_HIT
 		w_class = WEIGHT_CLASS_SMALL
 		playsound(user, 'sound/weapons/saberoff.ogg', 20, TRUE)
 		to_chat(user, span_notice("[src] can now be concealed."))
-	update_icon(UPDATE_ICON_STATE)
+
 	user.update_held_items()
 	add_fingerprint(user)
 	return
@@ -521,7 +540,8 @@
 	if(!isitem(mover) || isprojectile(mover))
 		return ..()
 
-	if((mover.throwing && mover.throwing.thrower && HAS_TRAIT(mover.throwing.thrower, TRAIT_BADASS)) || prob(50))
+	var/mob/thrower = mover.throwing?.get_thrower()
+	if((thrower && HAS_TRAIT(thrower, TRAIT_BADASS)) || prob(50))
 		mover.forceMove(get_turf(src))
 		visible_message(span_notice("Вжух! [mover.declent_ru(NOMINATIVE)] приземляется в [declent_ru(ACCUSATIVE)]."))
 
@@ -550,7 +570,8 @@
 	if(!isitem(AM) || isprojectile(AM))
 		return ..()
 
-	if(prob(50) && (!throwingdatum || !throwingdatum.thrower || !HAS_TRAIT(throwingdatum.thrower, TRAIT_BADASS)))
+	var/mob/thrower = throwingdatum?.get_thrower()
+	if(prob(50) && (!thrower || !HAS_TRAIT(thrower, TRAIT_BADASS)))
 		visible_message(span_danger("[AM.declent_ru(NOMINATIVE)] отскакивает от края [declent_ru(GENITIVE)]!"))
 		return ..()
 

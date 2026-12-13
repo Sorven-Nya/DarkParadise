@@ -98,6 +98,7 @@ Please contact me on #coderbus IRC. ~Carn x
 */
 
 GLOBAL_LIST_EMPTY(damage_icon_parts)
+GLOBAL_LIST_EMPTY(hand_gap_filled_icons)
 
 //DAMAGE OVERLAYS
 //constructs damage icon for each organ from mask * damage field and saves it in our overlays_ lists
@@ -211,7 +212,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 			if(isgolem(src))
 				var/datum/species/golem/G = src.dna.species
 				if(G.golem_colour)
-					base_icon.ColorTone(G.golem_colour)
+					base_icon?.ColorTone(G.golem_colour)
 			if(husk)
 				base_icon.ColorTone(husk_color_mod)
 			else if(hulk)
@@ -245,28 +246,25 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	//Underwear
 	var/icon/underwear_standing = new /icon('icons/mob/clothing/underwear.dmi', "nude")
 	if(underwear && dna.species.clothing_flags & HAS_UNDERWEAR)
-		var/datum/sprite_accessory/underwear/U = GLOB.underwear_list[underwear]
+		var/datum/sprite_accessory/underwear/U = SSaccessories.underwear_list[underwear]
 		if(U)
-			var/u_icon = U.sprite_sheets && (dna.species.name in U.sprite_sheets) ? U.sprite_sheets[dna.species.name] : U.icon //Species-fit the undergarment.
-			var/icon/underwear_icon = new (u_icon, "uw_[U.icon_state]_s")
+			var/icon/underwear_icon = fitted_underwear_icon(dna.species, U, "uw_[U.icon_state]_s") //Species-fit the undergarment.
 			if(U.allow_change_color)
 				underwear_icon.Blend(color_underwear, ICON_MULTIPLY)
 			underwear_standing.Blend(underwear_icon, ICON_OVERLAY)
 
 	if(undershirt && dna.species.clothing_flags & HAS_UNDERSHIRT)
-		var/datum/sprite_accessory/undershirt/U2 = GLOB.undershirt_list[undershirt]
+		var/datum/sprite_accessory/undershirt/U2 = SSaccessories.undershirt_list[undershirt]
 		if(U2)
-			var/u2_icon = U2.sprite_sheets && (dna.species.name in U2.sprite_sheets) ? U2.sprite_sheets[dna.species.name] : U2.icon
-			var/icon/undershirt_icon = new(u2_icon, "us_[U2.icon_state]_s")
+			var/icon/undershirt_icon = fitted_underwear_icon(dna.species, U2, "us_[U2.icon_state]_s")
 			if(U2.allow_change_color)
 				undershirt_icon.Blend(color_undershirt, ICON_MULTIPLY)
 			underwear_standing.Blend(undershirt_icon, ICON_OVERLAY)
 
 	if(socks && dna.species.clothing_flags & HAS_SOCKS)
-		var/datum/sprite_accessory/socks/U3 = GLOB.socks_list[socks]
+		var/datum/sprite_accessory/socks/U3 = SSaccessories.socks_list[socks]
 		if(U3)
-			var/u3_icon = U3.sprite_sheets && (dna.species.name in U3.sprite_sheets) ? U3.sprite_sheets[dna.species.name] : U3.icon
-			underwear_standing.Blend(new /icon(u3_icon, "sk_[U3.icon_state]_s"), ICON_OVERLAY)
+			underwear_standing.Blend(fitted_underwear_icon(dna.species, U3, "sk_[U3.icon_state]_s"), ICON_OVERLAY)
 
 	if(underwear_standing)
 		overlays_standing[UNDERWEAR_LAYER] = mutable_appearance(underwear_standing, layer = -UNDERWEAR_LAYER)
@@ -297,7 +295,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/obj/item/organ/external/chest/chest_organ = get_organ(BODY_ZONE_CHEST)
 	if(chest_organ && m_styles["body"])
 		var/body_marking = m_styles["body"]
-		var/datum/sprite_accessory/body_marking_style = GLOB.marking_styles_list[body_marking]
+		var/datum/sprite_accessory/body_marking_style = SSaccessories.body_markings_list[body_marking]
 		if(body_marking_style?.species_allowed && (dna.species.name in body_marking_style.species_allowed))
 			var/icon/b_marking_s = icon("icon" = body_marking_style.icon, "icon_state" = "[body_marking_style.icon_state]_s")
 			if(body_marking_style.do_colouration)
@@ -307,7 +305,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/obj/item/organ/external/head/head_organ = get_organ(BODY_ZONE_HEAD)
 	if(head_organ && m_styles["head"]) //If the head is destroyed, forget the head markings. This prevents floating optical markings on decapitated IPCs, for example.
 		var/head_marking = m_styles["head"]
-		var/datum/sprite_accessory/head_marking_style = GLOB.marking_styles_list[head_marking]
+		var/datum/sprite_accessory/head_marking_style = SSaccessories.body_markings_list[head_marking]
 		if(head_marking_style?.species_allowed && (head_organ.dna.species.name in head_marking_style.species_allowed))
 			var/icon/h_marking_s = icon("icon" = head_marking_style.icon, "icon_state" = "[head_marking_style.icon_state]_s")
 			if(head_marking_style.do_colouration)
@@ -317,7 +315,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	overlays_standing[MARKINGS_LAYER] = mutable_appearance(markings_standing, layer = -MARKINGS_LAYER)
 	apply_overlay(MARKINGS_LAYER)
 	var/body_marking = m_styles["body"]
-	var/datum/sprite_accessory/body_marking_style = GLOB.marking_styles_list[body_marking]
+	var/datum/sprite_accessory/body_marking_style = SSaccessories.body_markings_list[body_marking]
 	if(body_marking_style.visible_over_uniform && istype(w_uniform, /obj/item/clothing/under))
 		update_worn_undersuit()
 
@@ -335,7 +333,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	if((head && (head.flags_inv & HIDEHAIR)) || (wear_mask && (wear_mask.flags_inv & HIDEHAIR)))
 		return
 
-	var/datum/sprite_accessory/head_accessory/head_accessory = GLOB.head_accessory_styles_list[head_organ.ha_style]
+	var/datum/sprite_accessory/head_accessory/head_accessory = SSaccessories.head_accessory_list[head_organ.ha_style]
 	if(!head_accessory || !(head_accessory.species_allowed && (head_organ.dna.species.name in head_accessory.species_allowed)))
 		return
 
@@ -344,6 +342,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/icon/head_accessory_s = icon(head_accessory.icon, "[head_accessory.icon_state]_s")
 	if(head_accessory.do_colouration)
 		head_accessory_s.Blend(head_organ.headacc_colour, ICON_ADD)
+	apply_zombie_tone(head_accessory_s)
 	//head_accessory_standing.Blend(head_accessory_s, ICON_OVERLAY)
 	//Having it this way preserves animations. Useful for animated antennae.
 	head_accessory_standing = head_accessory_s
@@ -371,44 +370,13 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	//masks and helmets can obscure our hair, unless we're a synthetic
 	if((head && (head.flags_inv & (HIDEHAIR|HIDEHEADHAIR))) || (wear_mask && (wear_mask.flags_inv & (HIDEHAIR|HIDEHEADHAIR))))
 		return
-
-	var/datum/sprite_accessory/hair/hair = GLOB.hair_styles_full_list[head_organ.h_style]
-	if(!hair || !((hair.species_allowed && (head_organ.dna.species.name in hair.species_allowed)) || (head_organ.dna.species.bodyflags & ALL_RPARTS)))
+	if(isclothing(head) && get_species_fit(dna.species.fit_profile)?.hides_hair(head.onmob_sheets[ITEM_SLOT_HEAD_STRING], head.icon_state))
 		return
 
-	//base icons
-	var/mutable_appearance/MA = new()
-	MA.appearance_flags = KEEP_TOGETHER
+	var/mutable_appearance/MA = head_organ.build_hair_appearance()
+	if(!MA)
+		return
 	MA.layer = -HAIR_LAYER
-
-	// Base hair
-	var/mutable_appearance/img_hair = mutable_appearance(hair.icon, "[hair.icon_state]_s")
-	if(head_organ.dna.species.name == SPECIES_SLIMEPERSON)
-		img_hair.color = COLOR_MATRIX_OVERLAY("[skin_colour]A0")
-	else if(hair.do_colouration)
-		img_hair.color = COLOR_MATRIX_ADD(head_organ.hair_colour)
-	MA.overlays += img_hair
-
-	// Gradient
-	var/datum/sprite_accessory/hair_gradient/gradient = GLOB.hair_gradients_list[head_organ.h_grad_style]
-	if(gradient)
-		var/icon/icn_alpha_mask = icon(gradient.icon, gradient.icon_state)
-		var/icon/icn_gradient = icon(gradient.icon, "full")
-		var/list/icn_color = rgb2num(head_organ.h_grad_colour)
-		icn_gradient.MapColors(rgb(icn_color[1], 0, 0), rgb(0, icn_color[2], 0), rgb(0, 0, icn_color[3]))
-		icn_gradient.ChangeOpacity(head_organ.h_grad_alpha / 200)
-		icn_gradient.AddAlphaMask(icn_alpha_mask)
-		icn_gradient.Shift(EAST, head_organ.h_grad_offset_x)
-		icn_gradient.Shift(NORTH, head_organ.h_grad_offset_y)
-		icn_gradient.AddAlphaMask(icon(hair.icon, "[hair.icon_state]_s"))
-		MA.overlays += icn_gradient
-
-	// Secondary style
-	if(hair.secondary_theme)
-		var/mutable_appearance/img_secondary = mutable_appearance(hair.icon, "[hair.icon_state]_[hair.secondary_theme]_s")
-		if(!hair.no_sec_colour)
-			img_secondary.color = COLOR_MATRIX_ADD(head_organ.sec_hair_colour)
-		MA.overlays += img_secondary
 
 	update_mutant_ears()
 	overlays_standing[HAIR_LAYER] = MA
@@ -432,7 +400,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	if((head && (head.flags_inv & (HIDEHAIR|HIDEFACIALHAIR))) || (wear_mask && (wear_mask.flags_inv & (HIDEHAIR|HIDEFACIALHAIR))))
 		return
 
-	var/datum/sprite_accessory/facial_hair/facial_hair = GLOB.facial_hair_styles_list[head_organ.f_style]
+	var/datum/sprite_accessory/facial_hair/facial_hair = SSaccessories.facial_hairstyles_list[head_organ.f_style]
 	//If the head's species is in the list of allowed species for the hairstyle, or the head's species is one flagged to have bodies comprised wholly of cybernetics...
 	if(!facial_hair || !((facial_hair.species_allowed && (head_organ.dna.species.name in facial_hair.species_allowed)) || (head_organ.dna.species.bodyflags & ALL_RPARTS)))
 		return
@@ -468,29 +436,58 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/g = "m"
 	if(gender == FEMALE)
 		g = "f"
+	var/list/underlay_states = list()
 	// DNA2 - Drawing underlays.
 	for(var/datum/dna/gene/gene as anything in GLOB.dna_genes)
 		if(gene.is_active(src))
 			var/underlay = gene.OnDrawUnderlays(src, g)
 			if(underlay)
-				standing.underlays += underlay
+				underlay_states += underlay
 				add_image = TRUE
 
 	if(HAS_TRAIT_FROM(src, TRAIT_RESIST_COLD, DNA_TRAIT) && HAS_TRAIT_FROM(src, TRAIT_RESIST_HEAT, DNA_TRAIT))
-		standing.underlays -= "cold_s"
-		standing.underlays -= "fire_s"
-		standing.underlays += "coldfire_s"
+		underlay_states -= "cold_s"
+		underlay_states -= "fire_s"
+		underlay_states += "coldfire_s"
+
+	for(var/underlay_state in underlay_states)
+		standing.underlays += fitted_mutation_appearance(underlay_state)
 
 	if(HAS_TRAIT(src, TRAIT_LASEREYES))
-		standing.overlays += "lasereyes_s"
+		standing.overlays += fitted_mutation_appearance("lasereyes_s")
 		add_image = TRUE
 
 	if(add_image)
 		overlays_standing[MUTATIONS_LAYER] = standing
 	apply_overlay(MUTATIONS_LAYER)
 
+/mob/living/carbon/human/proc/fitted_mutation_appearance(state)
+	if(is_monkeybasic(src))
+		return state
+	var/datum/species_fit/fit = get_species_fit(dna.species.fit_profile)
+	if(!fit?.has_pixel_map('icons/effects/genetics.dmi'))
+		return state
+	var/icon/fitted = fit.fit_worn_icon(null, 'icons/effects/genetics.dmi', state)
+	return fitted ? mutable_appearance(fitted, "") : state
+
 /mob/living/carbon/human/proc/update_mutant_ears()
 	remove_overlay(MUTANT_EARS_LAYER)
+	var/obj/item/organ/internal/ears/cybernetic/cat/cyber_ears = get_organ_slot(INTERNAL_ORGAN_EARS)
+	if(istype(cyber_ears))
+		var/mutable_appearance/ears_appearance = fitted_mutation_appearance("catears_cyber")
+		if(istext(ears_appearance))
+			ears_appearance = mutable_appearance('icons/effects/genetics.dmi', ears_appearance)
+		ears_appearance.layer = -MUTANT_EARS_LAYER
+		var/mutable_appearance/inner_ears = fitted_mutation_appearance("catearsinner_cyber")
+		if(istext(inner_ears))
+			inner_ears = mutable_appearance('icons/effects/genetics.dmi', inner_ears)
+		inner_ears.color = cyber_ears.inner_color
+		ears_appearance.overlays += inner_ears
+		ears_appearance.overlays += emissive_appearance(inner_ears.icon, inner_ears.icon_state, src, alpha = 0.75 * 255)
+		overlays_standing[MUTANT_EARS_LAYER] = ears_appearance
+		apply_overlay(MUTANT_EARS_LAYER)
+		return
+
 	var/datum/dna/gene/disability/catears/ears_gene = locate(/datum/dna/gene/disability/catears) in GLOB.dna_genes
 	if(!ears_gene.is_active(src))
 		return
@@ -576,15 +573,17 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 
 	for(var/obj/item/clothing/accessory/accessory as anything in w_uniform.accessories)
 		var/acc_state_type = accessory.item_state ? accessory.item_state : accessory.icon_state
-		var/mutable_appearance/acc_olay = mutable_appearance(accessory.onmob_sheets[ITEM_SLOT_ACCESSORY_STRING], acc_state_type, alpha = accessory.alpha)
+		var/acc_sheet = accessory.onmob_sheets[ITEM_SLOT_ACCESSORY_STRING]
+		var/species_acc_sheet = accessory.species_worn_sheet(dna.species.name, acc_state_type)
+		var/icon/fitted_accessory = species_acc_sheet ? null : get_fitted_worn_icon(dna.species, accessory, acc_sheet, acc_state_type)
+		acc_sheet = species_acc_sheet || dna.species.worn_sheets?[acc_sheet] || acc_sheet
+		var/mutable_appearance/acc_olay = mutable_appearance(fitted_accessory || acc_sheet, fitted_accessory ? "" : acc_state_type, alpha = accessory.alpha)
 		acc_olay.color = accessory.color
-		if(accessory.sprite_sheets?[dna.species.name])
-			acc_olay.icon = accessory.sprite_sheets[dna.species.name]
 		uniform_overlay.overlays += acc_olay
 
 	// over_uniform body marks
 	var/body_marking = m_styles["body"]
-	var/datum/sprite_accessory/body_marking_style = GLOB.marking_styles_list[body_marking]
+	var/datum/sprite_accessory/body_marking_style = SSaccessories.body_markings_list[body_marking]
 	if(body_marking_style.visible_over_uniform || body_marking_style.name != /datum/sprite_accessory/body_markings/none::name)
 		var/obj/item/organ/external/chest/chest_organ = get_organ(BODY_ZONE_CHEST)
 		if(chest_organ && m_styles["body"])
@@ -694,7 +693,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 
 	update_item_on_hud(glasses, ui_glasses, togleable_inventory = TRUE)
 	var/glasses_layer = GLASSES_LAYER
-	var/datum/sprite_accessory/hair/hair_style = GLOB.hair_styles_full_list[head_organ.h_style]
+	var/datum/sprite_accessory/hair/hair_style = SSaccessories.hairstyles_list[head_organ.h_style]
 	var/obj/item/clothing/glasses/real_glasses = glasses
 	var/is_real_glasses = istype(real_glasses)
 
@@ -879,7 +878,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 
 	var/datum/sprite_accessory/alt_heads/alternate_head
 	if(head_organ.alt_head && head_organ.alt_head != "None")
-		alternate_head = GLOB.alt_heads_list[head_organ.alt_head]
+		alternate_head = SSaccessories.alt_heads_list[head_organ.alt_head]
 
 	var/override_icon_state
 	if(alternate_head)
@@ -939,15 +938,22 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 			return
 		bodypart_wing.body_accessory = GLOB.body_accessory_by_name[dna.species.default_bodyacc]
 
+	var/zombified = HAS_TRAIT(src, TRAIT_I_WANT_BRAINS)
 	var/mutable_appearance/wings = mutable_appearance(bodypart_wing.body_accessory.icon, bodypart_wing.body_accessory.icon_state, layer = -WING_LAYER)
-	wings.pixel_w = bodypart_wing.body_accessory.pixel_x_offset
-	wings.pixel_z = bodypart_wing.body_accessory.pixel_y_offset
+	if(zombified)
+		var/icon/wings_icon = icon(bodypart_wing.body_accessory.icon, bodypart_wing.body_accessory.icon_state)
+		apply_zombie_tone(wings_icon)
+		wings.icon = wings_icon
+		wings.icon_state = null
 	overlays_standing[WING_LAYER] = wings
 
 	if(bodypart_wing.body_accessory.has_behind)
 		var/mutable_appearance/under_wing = mutable_appearance(bodypart_wing.body_accessory.icon, "[bodypart_wing.body_accessory.icon_state]_BEHIND", layer = -WING_UNDERLIMBS_LAYER)
-		under_wing.pixel_w = bodypart_wing.body_accessory.pixel_x_offset
-		under_wing.pixel_z = bodypart_wing.body_accessory.pixel_y_offset
+		if(zombified)
+			var/icon/under_wing_icon = icon(bodypart_wing.body_accessory.icon, "[bodypart_wing.body_accessory.icon_state]_BEHIND")
+			apply_zombie_tone(under_wing_icon)
+			under_wing.icon = under_wing_icon
+			under_wing.icon_state = null
 		overlays_standing[WING_UNDERLIMBS_LAYER] = under_wing
 
 		var/icon/accessory_s = icon(bodypart_wing.body_accessory.icon, bodypart_wing.body_accessory.icon_state)
@@ -960,6 +966,13 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	bodypart_wing.get_icon()
 	apply_overlay(WING_UNDERLIMBS_LAYER)
 	apply_overlay(WING_LAYER)
+
+/mob/living/carbon/human/proc/apply_zombie_tone(icon/target_icon)
+	if(!HAS_TRAIT(src, TRAIT_I_WANT_BRAINS))
+		return FALSE
+	target_icon.ColorTone(COLORTONE_DEAD_EXT_ORGAN)
+	target_icon.SetIntensity(0.7)
+	return TRUE
 
 /mob/living/carbon/human/proc/update_tail_layer()
 	remove_overlay(TAIL_UNDERLIMBS_LAYER) // SEW direction icons, overlayed by LIMBS_LAYER.
@@ -976,17 +989,24 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/datum/sprite_accessory/body_markings/tail/tail_marking_style
 	if(bodypart_tail.m_styles["tail"] != "None" && (bodypart_tail.dna.species.bodyflags & HAS_TAIL_MARKINGS))
 		var/tail_marking = bodypart_tail.m_styles["tail"]
-		tail_marking_style = GLOB.marking_styles_list[tail_marking]
+		tail_marking_style = SSaccessories.body_markings_list[tail_marking]
 		tail_marking_icon = new/icon("icon" = tail_marking_style.icon, "icon_state" = "[tail_marking_style.icon_state]_s")
 		tail_marking_icon.Blend(bodypart_tail.m_colours["tail"], ICON_ADD)
 
 	if(bodypart_tail.body_accessory)
-		if(bodypart_tail.body_accessory.try_restrictions(src))
+		var/datum/species_fit/species_fit = get_species_fit(bodypart_tail.dna.species.fit_profile)
+		var/suit_tail_color
+		if(species_fit?.paints_covered_tail && wear_suit && (wear_suit.flags_inv & HIDETAIL))
+			suit_tail_color = species_fit.covered_tail_color(wear_suit)
+		if(suit_tail_color || bodypart_tail.body_accessory.try_restrictions(src))
 			var/icon/accessory_s = new/icon("icon" = bodypart_tail.body_accessory.icon, "icon_state" = bodypart_tail.body_accessory.icon_state)
-			if(bodypart_tail.dna.species.bodyflags & HAS_SKIN_COLOR)
+			var/zombified = !suit_tail_color && apply_zombie_tone(accessory_s)
+			if(suit_tail_color)
+				accessory_s.Blend(suit_tail_color, ICON_ADD)
+			else if(!zombified && (bodypart_tail.dna.species.bodyflags & HAS_SKIN_COLOR))
 				if(!(bodypart_tail.dna.species.bodyflags & HAS_ICON_SKIN_TONE))
 					accessory_s.Blend(bodypart_tail.s_col, bodypart_tail.body_accessory.blend_mode)
-			if(tail_marking_icon && (bodypart_tail.body_accessory.name in tail_marking_style.tails_allowed))
+			if(tail_marking_icon && !suit_tail_color && !zombified && (bodypart_tail.body_accessory.name in tail_marking_style.tails_allowed))
 				accessory_s.Blend(tail_marking_icon, ICON_OVERLAY)
 			if(istype(bodypart_tail.body_accessory, /datum/body_accessory/tail) && bodypart_tail.dna.species.bodyflags & TAIL_OVERLAPPED) // If the player has a species whose tail is overlapped by limbs... (having a non-tail body accessory like the snake body will override this)
 				// Gives the underlimbs layer SEW direction icons since it's overlayed by limbs and just about everything else anyway.
@@ -996,8 +1016,6 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 				under.Insert(new/icon(accessory_s, dir=WEST), dir=WEST)
 
 				var/mutable_appearance/underlimbs = mutable_appearance(under, layer = -TAIL_UNDERLIMBS_LAYER)
-				underlimbs.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-				underlimbs.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 				overlays_standing[TAIL_UNDERLIMBS_LAYER] = underlimbs
 
 				// Creates a blank icon, and copies accessory_s' north direction sprite into it
@@ -1006,13 +1024,9 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 				over.Insert(new/icon(accessory_s, dir=NORTH), dir=NORTH)
 
 				var/mutable_appearance/tail = mutable_appearance(over, layer = -TAIL_LAYER)
-				tail.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-				tail.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 				overlays_standing[TAIL_LAYER] = tail
 			else // Otherwise, since the user's tail isn't overlapped by limbs, go ahead and use default icon generation.
 				var/mutable_appearance/tail = mutable_appearance(accessory_s, layer = -TAIL_LAYER)
-				tail.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-				tail.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 				overlays_standing[TAIL_LAYER] = tail
 
 			var/icon/tempicon = new/icon(accessory_s,dir=NORTH)
@@ -1037,11 +1051,12 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 					tail_s = new/icon("icon" = 'icons/effects/species.dmi', "icon_state" = "[bodypart_tail.dna.species.tail]_dgrn_s")
 				else  //Default behaviour
 					tail_s = new/icon("icon" = 'icons/effects/species.dmi', "icon_state" = "[bodypart_tail.dna.species.tail]_s")
-			if(bodypart_tail.dna.species.bodyflags & HAS_SKIN_COLOR)
-				if(!(bodypart_tail.dna.species.bodyflags & HAS_ICON_SKIN_TONE))
-					tail_s.Blend(bodypart_tail.s_col, ICON_ADD)
-			if(tail_marking_icon && !tail_marking_style.tails_allowed)
-				tail_s.Blend(tail_marking_icon, ICON_OVERLAY)
+			if(!apply_zombie_tone(tail_s))
+				if(bodypart_tail.dna.species.bodyflags & HAS_SKIN_COLOR)
+					if(!(bodypart_tail.dna.species.bodyflags & HAS_ICON_SKIN_TONE))
+						tail_s.Blend(bodypart_tail.s_col, ICON_ADD)
+				if(tail_marking_icon && !tail_marking_style.tails_allowed)
+					tail_s.Blend(tail_marking_icon, ICON_OVERLAY)
 			if(istype(bodypart_tail.body_accessory, /datum/body_accessory/tail) && bodypart_tail.dna.species.bodyflags & TAIL_OVERLAPPED) // If the player has a species whose tail is overlapped by limbs... (having a non-tail body accessory like the snake body will override this)
 				// Gives the underlimbs layer SEW direction icons since it's overlayed by limbs and just about everything else anyway.
 				var/icon/under = new/icon("icon" = 'icons/effects/species.dmi', "icon_state" = "blank")
@@ -1083,7 +1098,7 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	var/datum/sprite_accessory/body_markings/tail/tail_marking_style
 	if(bodypart_tail.m_styles["tail"] != "None" && (bodypart_tail.dna.species.bodyflags & HAS_TAIL_MARKINGS))
 		var/tail_marking = bodypart_tail.m_styles["tail"]
-		tail_marking_style = GLOB.marking_styles_list[tail_marking]
+		tail_marking_style = SSaccessories.body_markings_list[tail_marking]
 		tail_marking_icon = new/icon("icon" = tail_marking_style.icon, "icon_state" = "[tail_marking_style.icon_state]w_s")
 		tail_marking_icon.Blend(bodypart_tail.m_colours["tail"], ICON_ADD)
 
@@ -1102,8 +1117,6 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 			under.Insert(new/icon(accessory_s, dir=WEST), dir=WEST)
 
 			var/mutable_appearance/underlimbs = mutable_appearance(under, layer = -TAIL_UNDERLIMBS_LAYER)
-			underlimbs.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-			underlimbs.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 			overlays_standing[TAIL_UNDERLIMBS_LAYER] = underlimbs
 
 			// Creates a blank icon, and copies accessory_s' north direction sprite into it before passing that to the tail layer that overlays uniforms and such.
@@ -1111,13 +1124,9 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 			over.Insert(new/icon(accessory_s, dir=NORTH), dir=NORTH)
 
 			var/mutable_appearance/tail = mutable_appearance(over, layer = -TAIL_LAYER)
-			tail.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-			tail.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 			overlays_standing[TAIL_LAYER] = tail
 		else // Otherwise, since the user's tail isn't overlapped by limbs, go ahead and use default icon generation.
 			var/mutable_appearance/tail = mutable_appearance(accessory_s, layer = -TAIL_LAYER)
-			tail.pixel_w = bodypart_tail.body_accessory.pixel_x_offset
-			tail.pixel_z = bodypart_tail.body_accessory.pixel_y_offset
 			overlays_standing[TAIL_LAYER] = tail
 
 	else
@@ -1175,6 +1184,19 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 
 	overlays_standing[INTORGAN_LAYER] = standing
 	apply_overlay(INTORGAN_LAYER)
+	update_hand_int_organs()
+
+/mob/living/carbon/human/proc/update_hand_int_organs()
+	remove_overlay(HAND_INTORGAN_LAYER)
+
+	var/list/standing = list()
+	for(var/obj/item/organ/internal/organ as anything in internal_organs)
+		var/extra_render = organ.extra_render()
+		if(extra_render)
+			standing += extra_render
+
+	overlays_standing[HAND_INTORGAN_LAYER] = standing
+	apply_overlay(HAND_INTORGAN_LAYER)
 
 /mob/living/carbon/human/handle_transform_change()
 	..()
@@ -1183,24 +1205,26 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 
 //Adds a collar overlay above the helmet layer if the suit has one
 //	Suit needs an identically named sprite in icons/mob/clothing/collar.dmi
-//  For suits with sprite_sheets, an identically named sprite needs to exist in a file like this icons/mob/clothing/species/[species_name_here]/collar.dmi.
+//  For suits with sprite_sheets, a hand-drawn collar is looked up in a file like this icons/mob/clothing/species/[species_name_here]/collar.dmi,
+//  and the fitted or human collar is drawn when that file has no sprite for this suit.
 /mob/living/carbon/human/proc/update_collar()
 	remove_overlay(COLLAR_LAYER)
-	var/icon/C = null
 	var/mutable_appearance/standing = null
 
 	if(wear_suit)
-		C = new(wear_suit.onmob_sheets[ITEM_SLOT_COLLAR_STRING])
-		if(wear_suit.sprite_sheets && wear_suit.sprite_sheets[dna.species.name])
-			var/icon_path = "[wear_suit.sprite_sheets[dna.species.name]]"
-			icon_path = "[copytext(icon_path, 1, findtext(icon_path, "/suit.dmi"))]/collar.dmi" //If this file doesn't exist, the end result is that COLLAR_LAYER will be unchanged (empty).
-			if(fexists(icon_path)) //Just ensuring the nonexistance of a file with the above path won't cause a runtime.
-				var/icon/icon_file = new(icon_path)
-				if(wear_suit.icon_state in icon_file.IconStates())
-					standing = mutable_appearance(icon_file, "[wear_suit.icon_state]", layer = -COLLAR_LAYER)
+		var/collar_sheet = wear_suit.onmob_sheets[ITEM_SLOT_COLLAR_STRING]
+		var/species_sheet = "[wear_suit.sprite_sheets?[dna.species.name]]"
+		var/suit_suffix = findtext(species_sheet, "/suit.dmi")
+		var/species_collar = suit_suffix ? "[copytext(species_sheet, 1, suit_suffix)]/collar.dmi" : null
+		if(species_collar && fexists(species_collar) && icon_exists(species_collar, wear_suit.icon_state))
+			standing = mutable_appearance(new /icon(species_collar), wear_suit.icon_state, layer = -COLLAR_LAYER)
 		else
-			if(wear_suit.icon_state in C.IconStates())
-				standing = mutable_appearance(C, "[wear_suit.icon_state]", layer = -COLLAR_LAYER)
+			var/icon/fitted_collar = get_fitted_worn_icon(dna.species, wear_suit, collar_sheet, wear_suit.icon_state)
+			var/human_collar = dna.species.worn_sheets?[collar_sheet] || collar_sheet
+			if(fitted_collar)
+				standing = mutable_appearance(fitted_collar, "", layer = -COLLAR_LAYER)
+			else if(icon_exists(human_collar, wear_suit.icon_state))
+				standing = mutable_appearance(human_collar, wear_suit.icon_state, layer = -COLLAR_LAYER)
 
 		overlays_standing[COLLAR_LAYER]	= standing
 	apply_overlay(COLLAR_LAYER)
@@ -1320,6 +1344,10 @@ GLOBAL_LIST_EMPTY(damage_icon_parts)
 	. = list()
 	SEND_SIGNAL(src, COMSIG_ITEM_GET_SEPARATE_WORN_OVERLAYS, ., standing, draw_target, isinhands, icon_file)
 
+/obj/item/proc/species_worn_sheet(species_name, state_name, isinhands = FALSE)
+	var/sheet = isinhands ? sprite_sheets_inhand?[species_name] : sprite_sheets?[species_name]
+	return icon_exists(sheet, state_name) ? sheet : null
+
 /*
 Does everything in relation to building the /mutable_appearance used in the mob's overlays list
 covers:
@@ -1352,6 +1380,12 @@ use_item_state: SS1984 legacy var, used to fix fact, that item_state randomly us
 	use_item_state = FALSE
 )
 
+	// Items with TRAIT_NO_WORN_ICON render no worn sprite at all (e.g. heretic void cloak with the hood up).
+	// Inhand rendering is unaffected. Nothing in master220 sets this trait except the heretic port, so this
+	// is a no-op for everything else.
+	if(!isinhands && HAS_TRAIT(src, TRAIT_NO_WORN_ICON))
+		return
+
 	var/mob/living/carbon/wearer = loc
 	var/species
 	if(istype(wearer))
@@ -1360,13 +1394,23 @@ use_item_state: SS1984 legacy var, used to fix fact, that item_state randomly us
 	//Find a valid icon_state from variables+arguments
 	var/t_state = override_state || (isinhands || use_item_state) && item_state || icon_state
 	//Find a valid icon file from variables+arguments
-	var/file2use = override_file || (species ? (isinhands ? sprite_sheets_inhand?[species] : sprite_sheets?[species]) : null)  || default_icon_file
+	var/species_sheet = species ? species_worn_sheet(species, t_state, isinhands) : null
+	var/file2use = override_file || species_sheet || default_icon_file
+	var/icon/fitted_icon
+	if(!isinhands && !species_sheet && istype(wearer))
+		var/datum/species/wearer_species = wearer.dna?.species
+		fitted_icon = get_fitted_worn_icon(wearer_species, src, file2use, t_state)
+		file2use = wearer_species?.worn_sheets?[file2use] || file2use
+	if(!isinhands && ishuman(wearer))
+		var/mob/living/carbon/human/human_wearer = wearer
+		if(src == human_wearer.w_uniform || src == human_wearer.wear_suit)
+			fitted_icon = human_wearer.fill_missing_hand_gaps(fitted_icon || file2use, fitted_icon ? "" : t_state) || fitted_icon
 	//Find a valid layer from variables+arguments
-	var/layer2use = default_layer
+	var/layer2use = alternate_worn_layer || default_layer
 
 	var/mutable_appearance/draw_target // MA of the item itself, not the final result
 
-	draw_target = mutable_appearance(file2use, t_state, layer = -layer2use)
+	draw_target = mutable_appearance(fitted_icon || file2use, fitted_icon ? "" : t_state, layer = -layer2use)
 
 	//Get the overlays for this item when it's being worn
 	//eg: ammo counters, primed grenade flashes, etc.
@@ -1388,10 +1432,72 @@ use_item_state: SS1984 legacy var, used to fix fact, that item_state randomly us
 
 	standing = center_image(standing, isinhands ? inhand_x_dimension : worn_x_dimension, isinhands ? inhand_y_dimension : worn_y_dimension)
 
+	if(isinhands && ishuman(wearer))
+		var/datum/species/wearer_species = wearer.dna.species
+		standing.pixel_z += wearer_species.inhand_offset_y
+		if(wearer_species.inhand_scale != 1)
+			standing.transform = matrix().Scale(wearer_species.inhand_scale)
+
 	standing.alpha = alpha
 	standing.color = color
 
 	return standing
+
+#define HAND_GAP_FILL_DISTANCE 4
+
+/mob/living/carbon/human/proc/fill_missing_hand_gaps(worn_icon_file, worn_state)
+	var/list/missing_hands = list()
+	for(var/hand_zone in list(BODY_ZONE_PRECISE_L_HAND, BODY_ZONE_PRECISE_R_HAND))
+		if(!get_organ(hand_zone) && (hand_zone in dna.species.has_limbs))
+			missing_hands += hand_zone
+	if(!length(missing_hands))
+		return
+
+	var/cache_key = "[isicon(worn_icon_file) ? "\ref[worn_icon_file]" : worn_icon_file]|[worn_state]|[dna.species.icobase]|[jointext(missing_hands, ",")]"
+	var/icon/filled_icon = GLOB.hand_gap_filled_icons[cache_key]
+	if(filled_icon)
+		return filled_icon
+
+	filled_icon = icon(worn_icon_file, worn_state)
+	if(filled_icon.Width() != ICON_SIZE_X || filled_icon.Height() != ICON_SIZE_Y)
+		return
+	var/icon/fabric_from_west
+	var/icon/fabric_from_east
+	for(var/distance in 1 to HAND_GAP_FILL_DISTANCE)
+		var/icon/shifted_east = icon(filled_icon)
+		shifted_east.Shift(EAST, distance)
+		var/icon/shifted_west = icon(filled_icon)
+		shifted_west.Shift(WEST, distance)
+		if(fabric_from_west)
+			fabric_from_west.Blend(shifted_east, ICON_UNDERLAY)
+			fabric_from_east.Blend(shifted_west, ICON_UNDERLAY)
+		else
+			fabric_from_west = shifted_east
+			fabric_from_east = shifted_west
+
+	var/icon/hand_mask = icon(filled_icon)
+	hand_mask.MapColors(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+	for(var/side_dir in list(EAST, WEST))
+		var/icon/side_hands
+		for(var/hand_zone in missing_hands)
+			var/icon/hand_icon = icon(dna.species.icobase, hand_zone, side_dir)
+			if(side_hands)
+				side_hands.Blend(hand_icon, ICON_OVERLAY)
+			else
+				side_hands = hand_icon
+		hand_mask.Insert(side_hands, dir = side_dir)
+	var/icon/gap_mask = icon(fabric_from_west)
+	gap_mask.Blend(fabric_from_east, ICON_MULTIPLY)
+	gap_mask.Blend(hand_mask, ICON_MULTIPLY)
+	gap_mask.MapColors(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0)
+
+	fabric_from_east.Insert(icon(fabric_from_west, dir = WEST), dir = WEST)
+	fabric_from_east.Blend(gap_mask, ICON_MULTIPLY)
+	filled_icon.Blend(fabric_from_east, ICON_UNDERLAY)
+	GLOB.hand_gap_filled_icons[cache_key] = filled_icon
+	return filled_icon
+
+#undef HAND_GAP_FILL_DISTANCE
 
 // Wide organs or bodyparts shouldn't offset human HUD directly
 /mob/living/carbon/human/get_hud_x_offset()

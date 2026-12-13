@@ -1,8 +1,11 @@
 /datum/species/skeleton
 	name = SPECIES_SKELETON
+	species_language_holder = /datum/language_holder/skeleton
 	name_plural = "Skeletons"
+	ru_genitive = "скелета"
 
-	blurb = "Spoopy and scary."
+	blurb = "Оживлённые скелеты — нежить, поднятая магией. Им не нужны воздух, еда и кровь, их не берут радиация, болезни и \
+	жар, а шприцы и осколки в них не застревают."
 
 	icobase = 'icons/mob/human_races/r_skeleton.dmi'
 	deform = 'icons/mob/human_races/r_skeleton.dmi'
@@ -56,20 +59,12 @@
 	disliked_food = NONE
 	liked_food = DAIRY
 
-/datum/species/skeleton/on_species_gain(mob/living/carbon/human/H)
-	. = ..()
-	add_verb(H, /mob/living/carbon/human/proc/emote_rattle)
-
 /datum/species/skeleton/gain_muscles(mob/living/target, default, max_level, can_become_stronger)
 	..(target, default, max_level, FALSE)
 
-/datum/species/skeleton/on_species_loss(mob/living/carbon/human/H)
-	. = ..()
-	remove_verb(H, /mob/living/carbon/human/proc/emote_rattle)
-
 /datum/species/skeleton/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
 	// Crazylemon is still silly
-	if(R.id == "milk")
+	if(R.type == /datum/reagent/consumable/drink/milk)
 		H.heal_overall_damage(1, 1)
 		if(prob(5)) // 5% chance per proc to find a random limb, and mend it
 			var/list/our_organs = H.bodyparts.Copy()

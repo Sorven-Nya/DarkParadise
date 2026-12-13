@@ -71,7 +71,6 @@
 	var/mob/remoteview_target = null
 	var/meatleft = 3 //For chef item
 	var/decaylevel = 0 // For rotting bodies
-	var/max_blood = BLOOD_VOLUME_NORMAL // For stuff in the vessel
 	var/bleed_rate = 0
 
 	var/heartbeat = 0
@@ -97,8 +96,8 @@
 	/// Map organ zones to external organs.
 	var/list/bodyparts_by_name = list()
 
-	var/mob/living/carbon/human/partner
-	var/mob/living/carbon/human/last_interract
+	var/datum/weakref/partner
+	COOLDOWN_DECLARE(last_interract)
 
 	/// Store what the body last looked like, so we only have to update it if something changed
 	var/previous_damage_appearance

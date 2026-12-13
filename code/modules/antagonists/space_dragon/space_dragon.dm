@@ -21,6 +21,7 @@
  * - Can tear through any type of wall.  This takes 4 seconds for most walls, and 12 seconds for reinforced walls.
  */
 /mob/living/simple_animal/hostile/space_dragon
+	initial_language_holder = /datum/language_holder/carp/dragon
 	name = "Space Dragon"
 	desc = "Ужасное существо, схожее с классом левиафан, которое летает самым неестественным способом. Схож внешне с космическим карпом."
 	gender = NEUTER
@@ -54,7 +55,7 @@
 	pressure_resistance = 200
 	sentience_type = SENTIENCE_BOSS
 	see_in_dark = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	sight = SEE_TURFS|SEE_MOBS|SEE_OBJS
 	/// How much endlag using Wing Gust should apply.  Each use of wing gust increments this, and it decreases over time.
 	var/tiredness = 0

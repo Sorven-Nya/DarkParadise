@@ -23,7 +23,7 @@
 		display_value = "[display_value]:[icon_state]"
 
 	var/display_ref = get_vv_link_ref()
-	return "<a href='byond://?_src_=vars;Vars=[display_ref]'>[display_name] ([span_value("[display_value]")]) [display_ref]</a>"
+	return "<a href='byond://?_src_=vars;[HrefToken()];Vars=[display_ref]'>[display_name] ([span_value("[display_value]")]) [display_ref]</a>"
 
 /// Returns the ref string to use when displaying this image in the vv menu of something else
 /image/proc/get_vv_link_ref()
@@ -67,6 +67,10 @@
 	var/value = vars[var_name]
 	return "<li style='backgroundColor:white'>(READ ONLY) [var_name] = [_debug_variable_value(var_name, value, 0, src, sanitize = TRUE, display_flags = NONE)]</li>"
 
+/mutable_appearance/vv_get_dropdown()
+	. = ..()
+	VV_DROPDOWN_OPTION(VV_HK_DEBUG_APPEARANCE, "Debug Appearance")
+
 /mutable_appearance/appearance_mirror/vv_get_dropdown()
 	SHOULD_CALL_PARENT(FALSE)
 
@@ -77,6 +81,7 @@
 	VV_DROPDOWN_OPTION(VV_HK_TAG, "Tag Datum")
 	VV_DROPDOWN_OPTION(VV_HK_DELETE, "Delete")
 	VV_DROPDOWN_OPTION(VV_HK_EXPOSE, "Show VV To Player")
+	VV_DROPDOWN_OPTION(VV_HK_DEBUG_APPEARANCE, "Debug Appearance")
 
 /proc/get_vv_appearance(mutable_appearance/appearance) // actually appearance yadeeyada
 	return new /mutable_appearance/appearance_mirror(appearance)

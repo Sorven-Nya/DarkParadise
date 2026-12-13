@@ -130,7 +130,7 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 		GLOB.poi_list |= src
 		LAZYADD(GLOB.mob_spawners[name], src)
 
-/obj/effect/mob_spawn/Destroy()
+/obj/effect/mob_spawn/Destroy(force)
 	GLOB.poi_list -= src
 	var/list/spawners = GLOB.mob_spawners[name]
 	LAZYREMOVE(spawners, src)
@@ -195,7 +195,7 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 
 	mob.color = mob_color
 	if(plr && prefs)
-		plr.client?.prefs.copy_to(mob)
+		plr.client?.prefs.apply_prefs_to(mob)
 
 	equip(mob, use_prefs = prefs, _mob_name = _mob_name, _mob_gender = _mob_gender, _mob_species = _mob_species)
 
@@ -271,8 +271,6 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 
 	var/list/del_types = list(/obj/item/pda, /obj/item/radio/headset)
 	var/use_antag_skills = FALSE
-	var/skills_ref_job
-	var/alist/skills
 
 /obj/effect/mob_spawn/human/Initialize(mapload)
 	if(ispath(outfit))
@@ -298,11 +296,11 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 	if(use_prefs != "Yes")
 		return FALSE
 
-	if(user.client.prefs.real_name in GLOB.human_names_list)
+	if(user.client.prefs.read_preference(/datum/preference/name/real_name) in GLOB.human_names_list)
 		to_chat(user, span_warning("You have already entered the round with this name, choose another slot."))
 		return FALSE
 
-	var/char_species = user.client.prefs.species
+	var/char_species = user.client.prefs.read_preference(/datum/preference/choiced/species)
 	if(!(char_species in pickable_species))
 		to_chat(user, span_warning("Your character's current species is not suitable for this role."))
 		return FALSE
@@ -426,12 +424,6 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 			W.assignment = id_job
 		W.registered_name = H.real_name
 		W.update_label()
-
-/obj/effect/mob_spawn/human/after_possess(mob/living/carbon/human/H)
-	H.mind.job_alt_skills = skills?.Copy()
-	if(use_antag_skills)
-		ADD_TRAIT(H.mind, TRAIT_HAS_ANTAG_SKILLS, UNIQUE_TRAIT_SOURCE(src))
-	H.mind.refresh_skills(ref_job = skills_ref_job)
 
 /obj/effect/mob_spawn/human/special(mob/living/carbon/human/H)
 	if(!HAS_TRAIT(H, TRAIT_NO_DNA))
@@ -690,7 +682,7 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 	suit = /obj/item/clothing/suit/armor/vest
 	belt = /obj/item/storage/belt/bandolier/full
 	shoes = /obj/item/clothing/shoes/color/black
-	glasses = /obj/item/clothing/glasses/sunglasses/reagent
+	glasses = /obj/item/clothing/glasses/science/sunglasses
 	id = /obj/item/card/id
 
 /obj/effect/mob_spawn/human/beach
@@ -808,7 +800,7 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 	back = /obj/item/storage/backpack
 	shoes = /obj/item/clothing/shoes/color/black
 	suit = /obj/item/clothing/suit/armor/vest
-	glasses = /obj/item/clothing/glasses/sunglasses/reagent
+	glasses = /obj/item/clothing/glasses/science/sunglasses
 
 //For dead simple mobs
 
@@ -866,7 +858,7 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 	shoes = /obj/item/clothing/shoes/combat
 	back = /obj/item/storage/backpack
 	gloves = /obj/item/clothing/gloves/color/black/forensics
-	belt = /obj/item/gun/projectile/automatic/pistol
+	belt = /obj/item/gun/projectile/automatic/pistol/stechkin
 	mask = /obj/item/clothing/mask/balaclava
 	suit = /obj/item/clothing/suit/armor/vest/combat
 
@@ -912,3 +904,43 @@ GLOBAL_VAR_INIT(off_mob_spawns, FALSE)
 	icon_state = "stokkey1"
 	mob_species = /datum/species/monkey/unathi
 	mob_type = /mob/living/carbon/human/lesser/stok
+
+/obj/effect/mob_spawn/human/alive/zombie
+	name = "NPC Zombie (Infectious)"
+	icon = 'icons/mob/human.dmi'
+	icon_state = "zombie_s"
+	roundstart = TRUE
+
+/obj/effect/mob_spawn/human/alive/zombie/equip(mob/living/carbon/human/H, use_prefs = FALSE, _mob_name = FALSE, _mob_gender = FALSE, _mob_species = FALSE)
+	. = ..()
+	scramble(TRUE, H, 100)
+	ADD_TRAIT(H, TRAIT_NPC_ZOMBIE, ROUNDSTART_TRAIT)
+	var/datum/disease/virus/zombie/zombie_virus = new
+	zombie_virus.Contract(H)
+	H.zone_selected = BODY_ZONE_CHEST
+	for(var/datum/disease/virus/zombie/infection in H.diseases)
+		infection.stage = 8
+	H.AddComponent( \
+		/datum/component/ghost_direct_control, \
+		ban_type = ROLE_ZOMBIE, \
+		role_name = "зомби", \
+		poll_question = "Хотите занять тело зомби?", \
+		poll_candidates = SSticker.HasRoundStarted(), \
+		poll_length = 20 SECONDS, \
+		assumed_control_message = "Вы — зомби! Голод ведёт вас к живым.", \
+		after_assumed_control = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(awaken_npc_zombie)), \
+	)
+
+/proc/awaken_npc_zombie(mob/living/carbon/human/zombie)
+	if(HAS_TRAIT(zombie, TRAIT_I_WANT_BRAINS) && !zombie.mind.has_antag_datum(/datum/antagonist/zombie))
+		zombie.mind.add_antag_datum(/datum/antagonist/zombie)
+
+/obj/effect/mob_spawn/human/alive/zombie/non_infectious
+	name = "NPC Zombie (Non-infectious)"
+
+/obj/effect/mob_spawn/human/alive/zombie/non_infectious/equip(mob/living/carbon/human/H, use_prefs = FALSE, _mob_name = FALSE, _mob_gender = FALSE, _mob_species = FALSE)
+	ADD_TRAIT(H, TRAIT_NON_INFECTIOUS_ZOMBIE, ROUNDSTART_TRAIT)
+	. = ..()
+	for(var/datum/disease/virus/zombie/infection in H.diseases)
+		infection.spread_flags = NON_CONTAGIOUS
+		infection.visibility_flags = HIDDEN_PANDEMIC

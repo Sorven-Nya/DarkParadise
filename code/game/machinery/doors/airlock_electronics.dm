@@ -8,6 +8,9 @@
 	usesound = 'sound/items/deconstruct.ogg'
 
 	multitool_menu_type = /datum/multitool_menu/idtag/airlock_electronics
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 
 	var/obj/item/access_control/access_electronics = null
 	var/id
@@ -31,7 +34,7 @@
 		if(access_electronics)
 			to_chat(user, span_warning("There is already [access_electronics] installed!"))
 			return ATTACK_CHAIN_PROCEED
-		if(control.emagged)
+		if(control.obj_flags & EMAGGED)
 			to_chat(user, span_warning("The [control.name] is broken"))
 			return ATTACK_CHAIN_PROCEED
 		if(!user.drop_transfer_item_to_loc(I, src))

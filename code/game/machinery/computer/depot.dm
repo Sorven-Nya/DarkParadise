@@ -7,6 +7,7 @@
 	light_color = LIGHT_COLOR_ELECTRIC_CYAN
 	req_access = list(ACCESS_SYNDICATE)
 	bubble_icon = "syndibot"
+	obj_flags = parent_type::obj_flags|NO_EMAG
 	var/window_height = 400 // should be roughly 100 per section. Allow extra space for the lockout alert.
 	var/window_width = 400
 	var/security_lockout = FALSE
@@ -20,19 +21,17 @@
 /obj/machinery/computer/syndicate_depot/Initialize(mapload)
 	. = ..()
 	depotarea = get_area(src)
+	AddElement(/datum/element/empprotection, EMP_PROTECT_ALL)
+
+/obj/machinery/computer/syndicate_depot/Destroy()
+	depotarea = null
+	return ..()
 
 /obj/machinery/computer/syndicate_depot/attack_ai(mob/user)
 	if(length(req_access) && !("syndicate" in user.faction))
 		to_chat(user, span_warning("A firewall blocks your access."))
 		return TRUE
 	return ..()
-
-/obj/machinery/computer/syndicate_depot/emp_act(severity)
-	return
-
-/obj/machinery/computer/syndicate_depot/emag_act(mob/user)
-	if(user)
-		to_chat(user, span_notice("The electronic systems in this console are far too advanced for your primitive hacking peripherals."))
 
 /obj/machinery/computer/syndicate_depot/allowed(mob/user)
 	if(user.can_advanced_admin_interact())
@@ -418,8 +417,7 @@
 		if(mybeacon.enabled)
 			mybeacon.toggle()
 	if(portal_enabled)
-		portal_enabled = FALSE
-		update_portal()
+		close_portals()
 
 /obj/machinery/computer/syndicate_depot/teleporter/proc/findbeacon()
 	if(mybeacon)
@@ -465,8 +463,10 @@
 	return(L[desc])
 
 /obj/machinery/computer/syndicate_depot/teleporter/proc/update_portal()
-	if(portal_enabled && !myportal &&!myportal2)
+	if(portal_enabled && !myportal && !myportal2)
 		var/turf/tele_target = choosetarget()
+		if(QDELETED(src) || !portal_enabled)
+			return
 		log_debug("[last_opener] attempted to open a two-way portal using [src.name]")
 		if(!in_range(usr, src) || !tele_target || myportal || myportal2)
 			return
@@ -484,12 +484,12 @@
 		P2.name = "Mysterious portal"
 		log_debug("Second Portal: [P2] opened at ([tele_target.x],[tele_target.y],[tele_target.z])")
 	else if(!portal_enabled)
-		if(myportal)
-			qdel(myportal)
-			myportal = null
-		if(myportal2)
-			qdel(myportal2)
-			myportal2 = null
+		close_portals()
+
+/obj/machinery/computer/syndicate_depot/teleporter/proc/close_portals()
+	portal_enabled = FALSE
+	QDEL_NULL(myportal)
+	QDEL_NULL(myportal2)
 
 /obj/machinery/computer/syndicate_depot/teleporter/ui_data(mob/user)
 	findbeacon()

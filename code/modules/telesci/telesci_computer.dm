@@ -53,7 +53,7 @@
 
 /obj/machinery/computer/telescience/examine(mob/user)
 	. = ..()
-	. += span_notice("В слотах для кристаллов [crystals ? "[crystals] кристалл[DECL_CREDIT(crystals)]" : "нет кристаллов"] блюспейса.")
+	. += span_notice("В слотах для кристаллов [crystals ? "[crystals] кристалл[DECL_0_A_OV(crystals)]" : "нет кристаллов"] блюспейса.")
 
 /obj/machinery/computer/telescience/attackby(obj/item/I, mob/user, params)
 	if(user.a_intent == INTENT_HARM)
@@ -109,13 +109,16 @@
 	updateUsrDialog()
 	to_chat(user, span_notice("Вы загрузили данные из буфера [multitool.declent_ru(GENITIVE)]."))
 
-/obj/machinery/computer/telescience/emag_act(mob/user)
-	if(!emagged)
+/obj/machinery/computer/telescience/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
 		if(user)
-			to_chat(user, span_notice("Вы шифруете ключ аутентификации телепортации с неизвестным сигналом. Теперь у вас есть возможность перемещаться в ещё больше мест!"))
-		emagged = 1
-	else if(user)
-		to_chat(user, span_warning("Машина никак не реагирует на проведение картой..."))
+			to_chat(user, span_warning("Машина никак не реагирует на проведение картой..."))
+		return FALSE
+	obj_flags |= EMAGGED
+	if(user)
+		to_chat(user, span_notice("Вы шифруете ключ аутентификации телепортации с неизвестным сигналом. Теперь у вас есть возможность перемещаться в ещё больше мест!"))
+	return TRUE
 
 /obj/machinery/computer/telescience/attack_ai(mob/user)
 	src.attack_hand(user)

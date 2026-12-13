@@ -24,6 +24,7 @@ GLOBAL_DATUM(test_runner, /datum/test_runner)
 		enable_debugging()
 
 	load_configuration()
+	initialize_seeker_auth()
 	// Right off the bat, load up the DB
 	SSdbcore.CheckSchemaVersion() // This doesnt just check the schema version, it also connects to the db! This needs to happen super early! I cannot stress this enough!
 	SSdbcore.SetRoundID() // Set the round ID here
@@ -68,11 +69,20 @@ GLOBAL_DATUM(test_runner, /datum/test_runner)
 
 	Master.Initialize(10, FALSE, TRUE)
 
+	RunUnattendedFunctions()
+
+	return
+
+/// Runs after the call to Master.Initialize, but before the delay kicks in. Used to turn the world execution into some single function then exit
+/world/proc/RunUnattendedFunctions()
 	#ifdef TEST_RUNNER
 	GLOB.test_runner = new
 	GLOB.test_runner.Start()
 	#endif
 
+	#ifdef PERFORMANCE_TESTS
+	queue_performance_tests()
+	#endif
 	return
 
 // This is basically a replacement for hook/startup. Please dont shove random bullshit here
@@ -80,6 +90,7 @@ GLOBAL_DATUM(test_runner, /datum/test_runner)
 /world/proc/startup_procs()
 	LoadBans() // Load up who is banned and who isnt. DONT PUT THIS IN A SUBSYSTEM IT WILL TAKE TOO LONG TO BE CALLED
 	jobban_loadbanfile() // Load up jobbans. Again, DO NOT PUT THIS IN A SUBSYSTEM IT WILL TAKE TOO LONG TO BE CALLED
+	load_launcher_aliases()
 	load_motd() // Loads up the MOTD (Welcome message players see when joining the server)
 	load_mode() // Loads up the gamemode
 
@@ -90,7 +101,13 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 
 /world/Topic(T, addr, master, key)
 	TGS_TOPIC
-	log_misc("WORLD/TOPIC: \"[T]\", from:[addr], master:[master], key:[key == CONFIG_GET(string/comms_password) ? "*secret*" : key]")
+	var/list/input = params2list(T)
+	var/logged_query = T
+	if(input["key"])
+		var/list/logged_input = input.Copy()
+		logged_input["key"] = "SECRET"
+		logged_query = list2params(logged_input)
+	log_misc("WORLD/TOPIC: \"[logged_query]\", from:[addr], master:[master], key:[key == CONFIG_GET(string/comms_password) ? "*secret*" : key]")
 
 	// Handle spam prevention
 	if(!(addr in CONFIG_GET(str_list/topic_filtering_whitelist)))
@@ -102,8 +119,6 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 		// Lock the user out and cancel their topic if needed
 		if(sph.check_lockout())
 			return
-
-	var/list/input = params2list(T)
 
 	var/datum/world_topic_handler/wth
 
@@ -255,7 +270,7 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 	if(config && CONFIG_GET(string/server_extra_features))
 		features += CONFIG_GET(string/server_extra_features)
 
-	if(config && CONFIG_GET(flag/allow_vote_mode))
+	if(config && CONFIG_GET(flag/allow_vote_gamemode))
 		features += "vote"
 
 	if(config && CONFIG_GET(string/wikiurl))
@@ -286,6 +301,7 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 	GLOB.sql_log = "[GLOB.log_directory]/sql.log"
 	GLOB.mapmanip_log = "[GLOB.log_directory]/mapmanip.log"
 	GLOB.signal_log = "[GLOB.log_directory]/signal.log"
+	GLOB.circuit_log = "[GLOB.log_directory]/circuit.log"
 
 	start_log(GLOB.world_game_log)
 	start_log(GLOB.world_href_log)
@@ -296,6 +312,7 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 	start_log(GLOB.sql_log)
 	start_log(GLOB.mapmanip_log)
 	start_log(GLOB.signal_log)
+	start_log(GLOB.circuit_log)
 
 	#ifdef REFERENCE_TRACKING
 	GLOB.gc_log = "[GLOB.log_directory]/gc_debug.log"
@@ -322,37 +339,27 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 	GLOB.changelog_hash = fexists(latest_changelog) ? md5(latest_changelog) : 0 //for telling if the changelog has changed recently
 
 /**
- * This proc kills DreamDaemon (DreamSeeker if locally debugging) instance via shell command.
+ * This proc kills DreamDaemon (DreamSeeker if locally debugging) instance via rust std::process::exit(0).
  * This is not a normal routine and it should be used under certain circumstances (like world can't shutdown itself properly)
  * Please close spawned threads with separate PIDs (if any)
  */
 /world/proc/KillImmediately()
 	PrepareShutdown()
-	log_world("Shutting down current instance via forceful killing from shell...")
+	log_world("Shutting down current instance via forceful killing from rust...")
 
-	log_debug("Kill via shell initiated...")
+	log_debug("Kill via rust initiated...")
 	rustlib_clear_uuid_storage()
 	rustg_log_close_all() // Past this point, no logging procs can be used, at risk of data loss.
-
-	var/process_id = UNLINT(world.process) // SpacemanDMM does not know about world.process, which returns PID of the current instance.
-
-	if(world.system_type == UNIX)
-		shell("kill -15 [process_id]")
-
-	if(world.system_type == MS_WINDOWS)
-		shell("taskkill /pid [process_id]")
+	rustlib_exit_byond_process()
 
 /world/Del()
 	PrepareShutdown()
 	return ..()
 
 /world/proc/PrepareShutdown()
-	rustg_close_async_http_client() // Close the HTTP client. If you dont do this, youll get phantom threads which can crash DD from memory access violations
 	var/debug_server = world.GetConfig("env", "AUXTOOLS_DEBUG_DLL")
 	if(debug_server)
 		CALL_EXT(debug_server, "auxtools_shutdown")()
-	if(SSredis.connected)
-		rustg_redis_disconnect() // Disconnects the redis connection. See above.
 	prof_stop()
 
 /world/proc/update_hub_visibility(new_visibility)
@@ -404,4 +411,23 @@ GLOBAL_LIST_EMPTY(world_topic_handlers)
 	maxz++
 	SSmobs.MaxZChanged()
 	SSidlenpcpool.MaxZChanged()
+
+/world/proc/queue_performance_tests()
+	//trigger things to run the whole process
+	Master.sleep_offline_after_initializations = FALSE
+	SSticker.force_start = TRUE
+	var/datum/callback/cb = CALLBACK(src, PROC_REF(run_performance_tests))
+	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(addtimer), cb, 10 SECONDS))
+
+/// Stub proc intended to be filled with code that does some test, profiles it, and logs that test.
+/// Intended to be used with line by line macros, but you should live your truth
+/world/proc/run_performance_tests()
+	// In case we do somethin that could otherwise end the round
+	SSticker.delay_end = TRUE
+	// Your code goes here
+
+	// Logging goes here
+	// (sample line by line) stat_tracking_export_to_csv_later("file_name.csv", GLOB.cost_list, GLOB.count_list)
+	SSticker.delay_end = FALSE
+	shutdown()
 

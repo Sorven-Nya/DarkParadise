@@ -15,12 +15,12 @@
 
 /obj/item/implant/explosive/death_trigger(mob/source, gibbed)
 	if(!HAS_TRAIT(imp_in, TRAIT_PREVENT_IMPLANT_AUTO_EXPLOSION))
-		activate("death")
+		INVOKE_ASYNC(src, PROC_REF(activate), "death")
 
 /obj/item/implant/explosive/activate(cause)
 	if(!cause || QDELETED(imp_in))
 		return FALSE
-	if(cause == "action_button" && alert(imp_in, "Are you sure you want to activate your microbomb bio-chip? This will cause you to explode!", "Microbomb Bio-chip Confirmation", "Yes", "No") != "Yes")
+	if(cause == "action_button" && tgui_alert(imp_in, "Are you sure you want to activate your microbomb bio-chip? This will cause you to explode!", "Microbomb Bio-chip Confirmation", list("Yes", "No")) != "Yes")
 		return FALSE
 	if(detonating)
 		return FALSE

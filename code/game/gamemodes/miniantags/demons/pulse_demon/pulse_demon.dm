@@ -42,7 +42,7 @@
 	has_unlimited_silicon_privilege = TRUE
 	can_buckle_to = FALSE
 	// this makes the demon able to speak through holopads, due to the overriden say, PD cannot speak normally regardless
-	universal_speak = TRUE
+	initial_language_holder = /datum/language_holder/universal
 	loot = list(/obj/item/organ/internal/heart/demon/pulse)
 
 	/// List of sounds that is picked from when the demon speaks.
@@ -121,6 +121,18 @@
 	var/list/hijacked_apcs = list()
 	/// Reference to the APC currently being hijacked.
 	var/obj/machinery/power/apc/apc_being_hijacked
+	var/list/datum/action/cooldown/spell/spells = list(
+		/datum/action/cooldown/spell/pulse_demon_cycle_camera,
+		/datum/action/cooldown/spell/pulse_demon_toggle/do_drain,
+		/datum/action/cooldown/spell/pulse_demon_toggle/can_exit_cable,
+		/datum/action/cooldown/spell/pointed/pulse_demon/cablehop,
+		/datum/action/cooldown/spell/pointed/pulse_demon/emagtamper,
+		/datum/action/cooldown/spell/pointed/pulse_demon/emp,
+		/datum/action/cooldown/spell/pointed/pulse_demon/overload,
+		/datum/action/cooldown/spell/pointed/pulse_demon/remotehijack,
+		/datum/action/cooldown/spell/pointed/pulse_demon/remotedrain,
+		/datum/action/cooldown/spell/pulse_demon_menu,
+	)
 
 /mob/living/simple_animal/demon/pulse_demon/Initialize(mapload)
 	. = ..()
@@ -213,8 +225,8 @@
 /mob/living/simple_animal/demon/pulse_demon/proc/make_pulse_antagonist(demon)
 	SIGNAL_HANDLER
 	mind.assigned_role = SPECIAL_ROLE_DEMON
-	mind.special_role = SPECIAL_ROLE_DEMON
-	give_objectives()
+	mind.wipe_memory()
+	mind.add_antag_datum(/datum/antagonist/demon/pulse)
 
 /mob/living/simple_animal/demon/pulse_demon/vv_edit_var(var_name, var_value)
 	if(var_name == NAMEOF(src, charge))
@@ -247,41 +259,9 @@
 		var/obj/item/stock_parts/cell/C = loc
 		C.rigged = FALSE
 
-/mob/living/simple_animal/demon/pulse_demon/proc/give_objectives()
-	if(!mind)
-		return
-	mind.wipe_memory()
-	var/list/greeting = list()
-	greeting.Add(span_warningbig("<b>You are a pulse demon.</b></font>"))
-	greeting.Add(span_clock("<b>A being made of pure electrical energy, you travel through the station's wires and infest machinery.</b>"))
-	greeting.Add(span_clock("<b>Navigate the station's power cables to find power sources to steal from, and hijack APCs to interact with their connected machines.</b>"))
-	greeting.Add(span_clock("<b>If the wire or power source you're connected to runs out of power you'll start losing health and eventually die, but you are otherwise immune to damage.</b>"))
-	var/datum/objective/pulse_demon/infest/infestapc = new
-	var/datum/objective/pulse_demon/drain/drainpower = new
-	var/datum/objective/pulse_demon/tamper/tampermach = new
-	mind.objectives += infestapc
-	mind.objectives += drainpower
-	mind.objectives += tampermach
-	infestapc.owner = mind
-	drainpower.owner = mind
-	tampermach.owner = mind
-	greeting.Add(mind.prepare_announce_objectives(FALSE))
-	greeting.Add(span_motd("С полной информацией вы можете ознакомиться на вики: <a href=\"[CONFIG_GET(string/wikiurl)]/index.php/Pulse_Demon\">Электродемон</a>"))
-	to_chat(src, custom_boxed_message("yellow_box", greeting.Join("<br>")))
-	SSticker.mode.traitors |= mind
-	return
-
 /mob/living/simple_animal/demon/pulse_demon/proc/give_spells()
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/cycle_camera)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/toggle/do_drain(do_drain))
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/toggle/can_exit_cable(can_exit_cable))
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/cablehop)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/emagtamper)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/emp)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/overload)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/remotehijack)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/remotedrain)
-	AddSpell(new /obj/effect/proc_holder/spell/pulse_demon/open_upgrades)
+	for(var/spell_type in spells)
+		AddSpell(new spell_type)
 
 /mob/living/simple_animal/demon/pulse_demon/get_status_tab_items()
 	var/list/status_tab_data = ..()
@@ -317,7 +297,7 @@
 	forceMove(T)
 	Move(T)
 	if(!current_cable && !current_power)
-		var/obj/effect/proc_holder/spell/pulse_demon/toggle/can_exit_cable/S = locate() in mob_spell_list
+		var/datum/action/cooldown/spell/pulse_demon_toggle/can_exit_cable/S = locate() in actions
 		if(S && !S.locked && !can_exit_cable)
 			can_exit_cable = TRUE
 			S.do_toggle(can_exit_cable)
@@ -336,11 +316,8 @@
 
 	if((!prev && !controlling_area) || (prev && controlling_area))
 		return // only update icons when we get or no longer have ANY area
-	for(var/obj/effect/proc_holder/spell/pulse_demon/S in mob_spell_list)
-		if(!S.action || S.locked)
-			continue
-		if(S.requires_area)
-			S.action.UpdateButtonIcon()
+	var/datum/action/action = locate() in actions
+	action.build_all_button_icons()
 
 // can enter an apc at all?
 /mob/living/simple_animal/demon/pulse_demon/proc/is_valid_apc(obj/machinery/power/apc/A)
@@ -416,9 +393,6 @@
 		update_controlling_area()
 
 /mob/living/simple_animal/demon/pulse_demon/move_up()
-	set name = "Подняться"
-	set category = VERB_CATEGORY_IC
-
 	var/turf/current_turf = get_turf(src)
 	if(!locate(/obj/structure/cable/multiz) in current_turf)
 		to_chat(src, span_warning("You need to be on multi z cable hub to move up and down!"))
@@ -433,9 +407,6 @@
 		to_chat(src, span_notice("You move upwards."))
 
 /mob/living/simple_animal/demon/pulse_demon/move_down()
-	set name = "Опуститься"
-	set category = VERB_CATEGORY_IC
-
 	var/turf/current_turf = get_turf(src)
 	if(!locate(/obj/structure/cable/multiz) in current_turf)
 		to_chat(src, span_warning("You need to be on multi z cable hub to move up and down!"))
@@ -478,13 +449,8 @@
 		charge_drained += realdelta
 
 	update_glow()
-	for(var/obj/effect/proc_holder/spell/pulse_demon/S in mob_spell_list)
-		if(!S.action || S.locked || !S.cast_cost)
-			continue
-		var/dist = S.cast_cost - orig
-		// only update icon if the amount is actually enough to change a spell's availability
-		if(dist == 0 || (dist > 0 && realdelta >= dist) || (dist < 0 && realdelta <= dist))
-			S.action.UpdateButtonIcon()
+	var/datum/action/action = locate() in actions
+	action.build_all_button_icons()
 	return realdelta
 
 // logarithmic scale for glow strength, see table:
@@ -560,8 +526,20 @@
 	for(var/i = 1 to 10)
 		. += pick("!", "@", "#", "$", "%", "^", "&", "*")
 
-/mob/living/simple_animal/demon/pulse_demon/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
-	if(check_mute(ckey, MUTE_IC))
+/mob/living/simple_animal/demon/pulse_demon/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
+	if(check_mute(get_account_ckey(), MUTE_IC))
 		to_chat(src, span_danger("You cannot speak in IC (Muted)."))
 		return FALSE
 
@@ -579,34 +557,18 @@
 		log_admin("[key_name_admin(src)] made [key_name_admin(current_robot)] say: [message]")
 		message_admins(span_notice("[key_name_admin(src)] made [key_name_admin(current_robot)] say: [message]"))
 		// don't sanitize again
-		current_robot.say(message, null, FALSE, ignore_speech_problems, ignore_atmospherics, ignore_languages)
+		current_robot.say(message, sanitize = FALSE, language = language, message_mods = message_mods)
 		return TRUE
 
-	var/message_mode = parse_message_mode(message, HEADSET_MODE)
+	message = get_message_mods(message, message_mods)
+	var/message_mode = message_mods[RADIO_EXTENSION]
 
-	if(message_mode)
-		if(message_mode == HEADSET_MODE)
-			message = copytext(message, 2)
-		else
-			message = copytext(message, 3)
-
-	message = trim_left(message)
-
-	var/list/message_pieces = list()
-	if(ignore_languages)
-		message_pieces = message_to_multilingual(message)
-	else
-		message_pieces = parse_languages(message)
-
-	// hivemind languages
-	if(istype(message_pieces, /datum/multilingual_say_piece))
-		var/datum/multilingual_say_piece/S = message_pieces
-		S.speaking.broadcast(src, S.message)
+	saymode = SSradio.get_available_say_mode(src, message_mods[RADIO_KEY])
+	if(saymode && (saymode.handle_message(src, message, spans, language, message_mods) & SAYMODE_MESSAGE_HANDLED))
 		return TRUE
 
-	if(!LAZYLEN(message_pieces))
-		. = FALSE
-		CRASH("Message failed to generate pieces. [message] - [json_encode(message_pieces)]")
+	language ||= message_mods[LANGUAGE_EXTENSION] || get_selected_language()
+	message_mods[SAY_MOD_VERB] ||= say_mod(message, message_mods, language)
 
 	create_log(SAY_LOG, "[message_mode ? "([message_mode])" : ""] '[message]'")
 
@@ -614,27 +576,25 @@
 	if(isradio(loc))
 		var/obj/item/radio/R = loc
 		name = gen_speech_name()
-		R.talk_into(src, message_pieces, message_mode, verb)
+		R.talk_into(src, message, message_mode, spans, language, message_mods)
 		name = real_name
 		return TRUE
 	else if(istype(loc, /obj/machinery/hologram/holopad))
 		var/obj/machinery/hologram/holopad/H = loc
 		name = "[H]"
 		for(var/mob/M in get_hearers_in_view(7, H))
-			M.hear_say(message_pieces, verb, FALSE, src)
+			M.Hear(src, language, message, null, null, null, spans, message_mods, 7)
 		name = real_name
 		return TRUE
 
 	emote("me", message = "[pick(emote_hear)]")
 	return TRUE
 
-/mob/living/simple_animal/demon/pulse_demon/visible_message(message, self_message, blind_message, list/ignored_mobs, chat_message_type, projectile_message = FALSE)
+/mob/living/simple_animal/demon/pulse_demon/visible_message(message, self_message, blind_message, list/ignored_mobs, chat_message_type)
 	// overriden because pulse demon is quite often in non-turf locs, and /mob/visible_message acts differently there
 	for(var/mob/mob in get_hearers_in_view(7, src))
 		if(mob.see_invisible < invisibility)
 			continue //can't view the invisible
-		if(projectile_message && (mob?.client?.prefs.toggles2 & PREFTOGGLE_2_OFF_PROJECTILE_MESSAGES))
-			continue
 		var/msg = message
 		if(self_message && mob == src)
 			msg = self_message
@@ -666,7 +626,7 @@
 	return 20000 * clamp(hijacked_apcs, 0, 20) + 500000 * clamp(hijacked_apcs - 20, 0, 30) + 1000000 * clamp(hijacked_apcs - 50, 0, 50) + 500000000 * max(0, hijacked_apcs - 100)
 
 /mob/living/simple_animal/demon/pulse_demon/proc/finish_hijack_apc(obj/machinery/power/apc/A, remote = FALSE)
-	var/image/apc_image = image('icons/obj/engines_and_power/power.dmi', A, "apcemag", ABOVE_LIGHTING_LAYER, A.dir)
+	var/image/apc_image = image('icons/obj/machines/wallmounts.dmi', A, "apcemag", ABOVE_LIGHTING_LAYER, A.dir)
 	SET_PLANE_EXPLICIT(apc_image, PIPECRAWL_IMAGES_PLANE, A)
 	LAZYADD(apc_images[get_turf(A)], apc_image)
 	client.images += apc_image
@@ -743,7 +703,7 @@
 		if(T.z != apc_turf.z)
 			continue
 		// parent of image is the APC, not the turf because of how clicking on images works
-		var/image/apc_image = image('icons/obj/engines_and_power/power.dmi', A, "apcemag", ABOVE_LIGHTING_LAYER, A.dir)
+		var/image/apc_image = image('icons/obj/machines/wallmounts.dmi', A, "apcemag", ABOVE_LIGHTING_LAYER, A.dir)
 		SET_PLANE_EXPLICIT(apc_image, PIPECRAWL_IMAGES_PLANE, A)
 		LAZYADD(apc_images[apc_turf], apc_image)
 		client.images += apc_image
@@ -822,7 +782,7 @@
 /mob/living/simple_animal/demon/pulse_demon/bullet_act(obj/projectile/proj)
 	if(istype(proj, /obj/projectile/ion))
 		return ..()
-	visible_message(span_warning("[proj] goes right through [src]!"), projectile_message = TRUE)
+	visible_message(span_warning("[proj] goes right through [src]!"))
 
 /mob/living/simple_animal/demon/pulse_demon/electrocute_act(shock_damage, atom/source, siemens_coeff = 1, flags = NONE, jitter_time = 10 SECONDS, stutter_time = 6 SECONDS, stun_duration = 4 SECONDS)
 	return FALSE

@@ -13,7 +13,7 @@
 	var/list/insultmsg = list("ИДИТЕ НАХУЙ!", "Я АГЕНТ \"Синдиката\"!", "СБ, ЗАСТРЕЛИТЕ МЕНЯ НЕМЕДЛЕННО!", "У МЕНЯ БОМБА!", "КАПИТАН ГАНДОН!", "ЗА Синдикат!")
 
 /obj/item/megaphone/attack_self(mob/living/user)
-	if(check_mute(user.ckey, MUTE_IC))
+	if(check_mute(user.get_account_ckey(), MUTE_IC))
 		to_chat(src, span_warning("You cannot speak in IC (muted)."))
 		return
 	if(!ishuman(user))
@@ -29,7 +29,7 @@
 			return
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(H?.mind && H.mind.miming)
+		if(H?.mind && HAS_MIND_TRAIT(H, TRAIT_MIMING))
 			to_chat(user, span_warning("Your vow of silence prevents you from speaking."))
 			return
 		if(HAS_TRAIT(H, TRAIT_COMIC) || H.get_int_organ(/obj/item/organ/internal/cyberimp/brain/clown_voice))
@@ -45,11 +45,11 @@
 	if(!message)
 		return
 	message = capitalize(message)
-	var/list/message_pieces = message_to_multilingual(message)
-	user.handle_speech_problems(message_pieces)
-	message = multilingual_to_message(message_pieces)
-	if((loc == user && !user.incapacitated()))
-		if(emagged)
+	message = user.treat_message(message, list(), list())
+	if(!message)
+		return
+	if(loc == user && !user.incapacitated)
+		if(obj_flags & EMAGGED)
 			if(insults)
 				saymsg(user, pick(insultmsg))
 				insults--
@@ -69,8 +69,10 @@
 	var/message_tts = message
 	message = replace_characters(message, list("+"))
 	audible_message(span_gamesay("[span_name("[user.GetVoice()]")] [user.GetAltName()] broadcasts, [span_reallybig("\"[message]\"")]"), hearing_distance = 14)
-	for(var/obj/O in range(14, get_turf(src)))
-		O.hear_talk(user, message_to_multilingual(span_reallybig("[message]")))
+	var/list/message_mods = list(SAY_MOD_VERB = "вещает")
+	for(var/atom/movable/hearer as anything in get_hearers_in_range(14, src))
+		if(!ismob(hearer))
+			hearer.Hear(user, user.get_selected_language(), message, null, null, null, list("reallybig"), message_mods, 14)
 
 	for(var/mob/M in get_hearers_in_view(7, src))
 		if((M.client?.prefs.toggles2 & PREFTOGGLE_2_RUNECHAT) && !HAS_TRAIT(M, TRAIT_DEAF) && M.stat != UNCONSCIOUS)
@@ -81,9 +83,12 @@
 		INVOKE_ASYNC(GLOBAL_PROC, /proc/tts_cast, user, M, message_tts, user.tts_seed, FALSE, effect)
 		//log_debug("megaphone.saymsg(): [message]")
 
-/obj/item/megaphone/emag_act(mob/user)
-	if(!emagged)
-		if(user)
-			to_chat(user, span_warning("You overload \the [src]'s voice synthesizer."))
-		emagged = 1
-		insults = rand(1, 3)//to prevent dickflooding
+/obj/item/megaphone/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
+	insults = rand(1, 3)//to prevent dickflooding
+	if(user)
+		to_chat(user, span_warning("You overload \the [src]'s voice synthesizer."))
+	return TRUE

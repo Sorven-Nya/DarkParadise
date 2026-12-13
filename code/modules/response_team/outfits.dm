@@ -157,7 +157,7 @@
 		/obj/item/storage/box/zipties = 1,
 		/obj/item/storage/box/teargas = 1,
 		/obj/item/flashlight/seclite = 1,
-		/obj/item/gun/energy/laser/sibyl = 1,
+		/obj/item/gun/energy/laser/hitscan/carbine/sibyl = 1,
 	)
 
 /datum/outfit/job/centcom/response_team/security/red
@@ -270,6 +270,10 @@
 		/obj/item/rpd = 1,
 		/obj/item/flashlight = 1,
 	)
+	cybernetic_implants = list(
+		/obj/item/organ/internal/cyberimp/brain/wire_interface/hardened,
+		/obj/item/organ/internal/cyberimp/eyes/shield,
+	)
 
 /datum/outfit/job/centcom/response_team/engineer/red
 	name = "Инженер ОБР \"Ред\""
@@ -300,6 +304,7 @@
 		/obj/item/organ/internal/cyberimp/eyes/map/ert,
 		/obj/item/organ/internal/cyberimp/eyes/shield,
 		/obj/item/organ/internal/cyberimp/chest/nutriment_old,
+		/obj/item/organ/internal/cyberimp/brain/wire_interface/hardened,
 	)
 	implants = list(
 		/obj/item/implant/mindshield/ert,
@@ -336,6 +341,7 @@
 		/obj/item/organ/internal/cyberimp/brain/anti_stun/hardened,
 		/obj/item/organ/internal/cyberimp/eyes/shield,
 		/obj/item/organ/internal/cyberimp/arm/toolset,
+		/obj/item/organ/internal/cyberimp/brain/wire_interface/hardened,
 	)
 	implants = list(
 		/obj/item/implant/mindshield/ert,
@@ -478,13 +484,13 @@
 	backpack_contents = list(
 		/obj/item/storage/box/zipties = 1,
 		/obj/item/flashlight/seclite = 1,
-		/obj/item/reagent_containers/food/drinks/bottle/holywater = 1,
+		/obj/item/reagent_containers/cup/glass/bottle/holywater = 1,
 	)
 
 /datum/outfit/job/centcom/response_team/paranormal/pre_equip(mob/living/carbon/human/H, visualsOnly = FALSE)
 	. = ..()
 	if(H.mind)
-		H.mind.isholy = TRUE
+		ADD_TRAIT(H.mind, TRAIT_HOLY, INNATE_TRAIT)
 
 /datum/outfit/job/centcom/response_team/paranormal/amber
 	name = "Инквизитор ОБР \"Эмбер\""
@@ -518,7 +524,7 @@
 	backpack_contents = list(
 		/obj/item/gun/projectile/automatic/pistol/sp8 = 1,
 		/obj/item/ammo_box/magazine/sp8 = 2,
-		/obj/item/reagent_containers/food/drinks/bottle/holywater = 1,
+		/obj/item/reagent_containers/cup/glass/bottle/holywater = 1,
 	)
 	cybernetic_implants = list(
 		/obj/item/organ/internal/cyberimp/eyes/map/ert,
@@ -547,7 +553,7 @@
 	backpack_contents = list(
 		/obj/item/gun/projectile/automatic/pistol/sp8 = 1,
 		/obj/item/ammo_box/magazine/sp8 = 2,
-		/obj/item/reagent_containers/food/drinks/bottle/holywater = 1,
+		/obj/item/reagent_containers/cup/glass/bottle/holywater = 1,
 	)
 	cybernetic_implants = list(
 		/obj/item/organ/internal/cyberimp/chest/nutriment_old/plus,

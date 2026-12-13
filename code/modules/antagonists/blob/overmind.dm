@@ -9,7 +9,7 @@ GLOBAL_LIST_EMPTY(overminds)
 	nightvision = 8
 	sight = SEE_TURFS|SEE_MOBS|SEE_OBJS
 	invisibility = INVISIBILITY_OBSERVER
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	mouse_opacity = MOUSE_OPACITY_OPAQUE
 	see_invisible = SEE_INVISIBLE_LIVING
 	pass_flags = PASSBLOB
@@ -102,7 +102,7 @@ GLOBAL_LIST_EMPTY(overminds)
 		return FALSE
 	sync_mind()
 	update_health_hud()
-	sync_lighting_plane_alpha()
+	sync_lighting_plane_cutoff()
 	add_points(0)
 	var/turf/T = get_turf(src)
 	if(isturf(T))
@@ -165,13 +165,21 @@ GLOBAL_LIST_EMPTY(overminds)
 /mob/camera/blob/say(
 	message,
 	bubble_type,
+	list/spans = list(),
 	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
 )
 	if(!message)
 		return
 
 	if(client)
-		if(GLOB.admin_mutes_assoc[ckey] & MUTE_IC)
+		if(GLOB.admin_mutes_assoc[get_account_ckey()] & MUTE_IC)
 			to_chat(src, span_boldwarning("Вы не можете писать IC сообщения (мут)."))
 			return
 		if(client.handle_spam_prevention(message, MUTE_IC))
@@ -191,7 +199,7 @@ GLOBAL_LIST_EMPTY(overminds)
 
 	add_say_logs(src, message, language = "BLOB")
 
-	var/message_a = say_quote(message)
+	var/message_a = genderize_decode(src, say_mod(message))
 	var/rendered = span_big(span_blob("<b>\[Blob Telepathy\] [span_name(name)](<font color=\"[blobstrain.color]\">[blobstrain.name]</font>)</b> [message_a], [message]"))
 	relay_to_list_and_observers(rendered, GLOB.blob_telepathy_mobs, src)
 

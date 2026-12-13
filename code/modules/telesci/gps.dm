@@ -17,6 +17,9 @@ GLOBAL_LIST_EMPTY(GPS_list)
 	origin_tech = "materials=2;magnets=1;bluespace=2"
 	interaction_flags_click = NEED_HANDS | ALLOW_RESTING | NEED_DEXTERITY
 	interaction_flags_mouse_drop = ALLOW_RESTING | ALLOW_PAI | NEED_HANDS
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	/// Whether the GPS is on.
 	var/tracking = TRUE
 	/// The tag that is visible to other GPSes.
@@ -56,6 +59,7 @@ GLOBAL_LIST_EMPTY(GPS_list)
 		. += "working"
 
 /obj/item/gps/emp_act(severity)
+	. = ..()
 	emped = TRUE
 	update_icon(UPDATE_OVERLAYS)
 	addtimer(CALLBACK(src, PROC_REF(reboot)), EMP_DISABLE_TIME)
@@ -220,6 +224,9 @@ GLOBAL_LIST_EMPTY(GPS_list)
 	gpstag = "Eerie Signal"
 	desc = "Report to a coder immediately."
 	invisibility = INVISIBILITY_ABSTRACT
+
+/obj/item/gps/internal/megafauna
+	gpstag = "Mysterious Signal"
 
 /obj/item/gps/internal/mining
 	icon_state = "gps-m"

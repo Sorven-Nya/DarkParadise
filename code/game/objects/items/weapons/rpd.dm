@@ -4,6 +4,7 @@
 
 #define RPD_COOLDOWN_TIME 4 //How long should we have to wait between dispensing pipes?
 #define RPD_DISPOSAL_PIPE_CONSTRUCT_DELAY (2 SECONDS)
+#define RPD_TRANSIT_TUBE_CONSTRUCT_DELAY (0.5 SECONDS)
 #define RPD_WALLBUILD_TIME 40 //How long should drilling into a wall take?
 #define RPD_MENU_ROTATE "Rotate pipes" //Stuff for radial menu
 #define RPD_MENU_FLIP "Flip pipes" //Stuff for radial menu
@@ -27,6 +28,9 @@
 	resistance_flags = FIRE_PROOF
 	origin_tech = "engineering=4;materials=2"
 	toolbox_radial_menu_compatibility = TRUE
+	sound_vary = TRUE
+	pickup_sound = 'sound/items/handling/tools/rpd_pickup.ogg'
+	drop_sound = 'sound/items/handling/tools/rpd_drop.ogg'
 	var/datum/effect_system/spark_spread/spark_system
 	var/lastused
 	var/iconrotation = 0 //Used to orient icons and pipes
@@ -34,10 +38,11 @@
 	var/pipe_category = RPD_ATMOS_PIPING //For TGUI menus, this is a subtype of pipes e.g. scrubbers pipes, devices
 	var/whatpipe = PIPE_SIMPLE_STRAIGHT //What kind of atmos pipe is it?
 	var/whatdpipe = PIPE_DISPOSALS_STRAIGHT //What kind of disposals pipe is it?
+	var/whatlpipe = PIPE_LOGISTICS_STRAIGHT
+	var/whattpipe = PIPE_TRANSIT_STRAIGHT
 	var/spawndelay = RPD_COOLDOWN_TIME
 	var/walldelay = RPD_WALLBUILD_TIME
 	var/ranged = FALSE
-	var/use_duration = 1 SECONDS
 	var/primary_sound = 'sound/machines/click.ogg'
 	var/alt_sound = null
 	var/obj/item/wrench/integrated_wrench = new
@@ -47,6 +52,8 @@
 	var/list/mainmenu = list(
 		list("category" = "Atmospherics", "mode" = RPD_ATMOS_MODE, "icon" = "wrench"),
 		list("category" = "Disposals", "mode" = RPD_DISPOSALS_MODE, "icon" = "recycle"),
+		list("category" = "Logistics", "mode" = RPD_LOGISTICS_MODE, "icon" = "boxes"),
+		list("category" = "Transit", "mode" = RPD_TRANSIT_MODE, "icon" = "subway"),
 		list("category" = "Rotate", "mode" = RPD_ROTATE_MODE, "icon" = "sync-alt"),
 		list("category" = "Flip", "mode" = RPD_FLIP_MODE, "icon" = "arrows-alt-h"),
 		list("category" = "Recycle", "mode" = RPD_DELETE_MODE, "icon" = "trash"))
@@ -99,9 +106,6 @@
 /obj/item/rpd/proc/create_atmos_pipe(mob/user, turf/T) //Make an atmos pipe, meter, or gas sensor
 	if(!can_dispense_pipe(whatpipe, RPD_ATMOS_MODE))
 		CRASH("Failed to spawn [get_pipe_name(whatpipe, PIPETYPE_ATMOS)] - possible tampering detected")
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, T, max_interact_count = 1))
-		return
 	var/obj/item/pipe/P
 	if(whatpipe == PIPE_GAS_SENSOR)
 		P = new /obj/item/pipe_gsensor(T)
@@ -123,14 +127,11 @@
 		P.wrench_act(user, integrated_wrench)
 	else if(iswrench(inactive_hand_item) && (P.IsReachableBy(user, inactive_hand_item.reach)))
 		P.wrench_act(user, inactive_hand_item)
-	activate_rpd(TRUE)
+	activate_rpd()
 
 /obj/item/rpd/proc/create_disposals_pipe(mob/user, turf/T) //Make a disposals pipe / construct
 	if(!can_dispense_pipe(whatdpipe, RPD_DISPOSALS_MODE))
 		CRASH("Failed to spawn [get_pipe_name(whatdpipe, PIPETYPE_DISPOSAL)] - possible tampering detected")
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, T, max_interact_count = 1))
-		return
 	var/rotate_dir = iconrotation ? iconrotation : user.dir
 	var/obj/structure/disposalconstruct/construct = new(null, whatdpipe, rotate_dir)
 	if(construct.density)
@@ -139,7 +140,7 @@
 			qdel(construct)
 			return
 		do_sparks(3, TRUE, T)
-		if(!do_after(user, RPD_DISPOSAL_PIPE_CONSTRUCT_DELAY * atmos_mod, T, category = DA_CAT_TOOL, max_interact_count = 1))
+		if(!do_after(user, RPD_DISPOSAL_PIPE_CONSTRUCT_DELAY, T, category = DA_CAT_TOOL, max_interact_count = 1))
 			user?.balloon_alert(user, "прервано!")
 			qdel(construct)
 			return
@@ -154,28 +155,65 @@
 		construct.wrench_act(user, inactive_hand_item)
 	activate_rpd(TRUE)
 
-/obj/item/rpd/proc/rotate_all_pipes(mob/user, turf/T) //Rotate all pipes on a turf
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, T, max_interact_count = 1))
+/obj/item/rpd/proc/create_logistics_pipe(mob/user, turf/target_turf)
+	if(!can_dispense_pipe(whatlpipe, PIPETYPE_LOGISTICS))
+		CRASH("Failed to spawn [get_pipe_name(whatlpipe, PIPETYPE_LOGISTICS)] - possible tampering detected")
+	var/rotate_dir = iconrotation ? iconrotation : user.dir
+	var/obj/structure/logistics_construct/construct = new(target_turf, whatlpipe, rotate_dir)
+	to_chat(user, span_notice("[src] rapidly dispenses the [construct.pipename]!"))
+	var/obj/item/inactive_hand_item = user.get_inactive_hand()
+	if(auto_wrench)
+		construct.wrench_act(user, integrated_wrench)
+	else if(iswrench(inactive_hand_item) && (construct.IsReachableBy(user, inactive_hand_item.reach)))
+		construct.wrench_act(user, inactive_hand_item)
+	activate_rpd(TRUE)
+
+/obj/item/rpd/proc/create_transit_tube(mob/user, turf/T)
+	if(!can_dispense_pipe(whattpipe, PIPETYPE_TRANSIT))
+		CRASH("Failed to spawn [get_pipe_name(whattpipe, PIPETYPE_TRANSIT)] - possible tampering detected")
+	if(T.is_blocked_turf(exclude_mobs = TRUE))
+		user.balloon_alert(user, "что-то мешает!")
 		return
+	var/rotate_dir = iconrotation ? iconrotation : user.dir
+	var/construct_type = get_transit_tube_construct(whattpipe)
+	if(!do_after(user, RPD_TRANSIT_TUBE_CONSTRUCT_DELAY, T, category = DA_CAT_TOOL, max_interact_count = 1))
+		return
+	if(QDELETED(src))
+		return
+	var/obj/structure/construct = new construct_type(T)
+	construct.setDir(rotate_dir)
+	construct.add_fingerprint(user)
+	to_chat(user, span_notice("[src] rapidly dispenses [construct]!"))
+	activate_rpd(TRUE)
+	if(!istype(construct, /obj/structure/c_transit_tube))
+		return
+	var/obj/item/inactive_hand_item = user.get_inactive_hand()
+	if(auto_wrench)
+		construct.wrench_act(user, integrated_wrench)
+	else if(iswrench(inactive_hand_item) && (construct.IsReachableBy(user, inactive_hand_item.reach)))
+		construct.wrench_act(user, inactive_hand_item)
+
+/obj/item/rpd/proc/rotate_all_pipes(mob/user, turf/T) //Rotate all pipes on a turf
 	for(var/obj/item/pipe/P in T)
 		P.rotate()
 	for(var/obj/structure/disposalconstruct/D in T)
 		D.rotate()
+	for(var/obj/structure/logistics_construct/L in T)
+		L.rotate()
+	for(var/obj/structure/c_transit_tube/tube in T)
+		tube.rotate()
 
 /obj/item/rpd/proc/flip_all_pipes(mob/user, turf/T) //Flip all pipes on a turf
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, T, max_interact_count = 1))
-		return
 	for(var/obj/item/pipe/P in T)
 		P.flip()
 	for(var/obj/structure/disposalconstruct/D in T)
 		D.flip()
+	for(var/obj/structure/logistics_construct/L in T)
+		L.flip()
+	for(var/obj/structure/c_transit_tube/tube in T)
+		tube.flip()
 
 /obj/item/rpd/proc/delete_all_pipes(mob/user, turf/T) //Delete all pipes on a turf
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, T, max_interact_count = 1))
-		return
 	var/eaten
 	for(var/obj/item/pipe/P in T)
 		QDEL_NULL(P)
@@ -190,6 +228,16 @@
 		if(!D.anchored)
 			QDEL_NULL(D)
 			eaten = TRUE
+	for(var/obj/structure/logistics_construct/construct in T)
+		if(!construct.anchored)
+			QDEL_NULL(construct)
+			eaten = TRUE
+	for(var/obj/structure/c_transit_tube/tube in T)
+		QDEL_NULL(tube)
+		eaten = TRUE
+	for(var/obj/structure/c_transit_tube_pod/pod in T)
+		QDEL_NULL(pod)
+		eaten = TRUE
 	if(eaten)
 		to_chat(user, "<span class='notice'>[src] sucks up the loose pipes on [T].")
 		activate_rpd()
@@ -197,9 +245,6 @@
 		to_chat(user, span_notice("There were no loose pipes on [T]."))
 
 /obj/item/rpd/proc/delete_single_pipe(mob/user, obj/P) //Delete a single pipe
-	CALCULATE_SKILL_MOD(user, ATMOS_SPEED_MOD, atmos_mod)
-	if(!do_after(user, use_duration * atmos_mod, P, max_interact_count = 1))
-		return
 	to_chat(user, span_notice("[src] sucks up [P]."))
 	QDEL_NULL(P)
 	activate_rpd()
@@ -232,6 +277,8 @@
 	data["pipemenu"] = pipemenu
 	data["pipe_category"] = pipe_category
 	data["whatdpipe"] = whatdpipe
+	data["whatlpipe"] = whatlpipe
+	data["whattpipe"] = whattpipe
 	data["whatpipe"] = whatpipe
 	data["auto_wrench"] = auto_wrench
 	return data
@@ -241,6 +288,7 @@
 		return
 
 	. = TRUE
+	playsound(src, SFX_TOOL_SWITCH, 20, TRUE)
 
 	switch(action)
 		if("iconrotation")
@@ -252,6 +300,12 @@
 		if("whatdpipe")
 			if(isnum(params["whatdpipe"]))
 				whatdpipe = params["whatdpipe"]
+		if("whatlpipe")
+			if(isnum(params["whatlpipe"]))
+				whatlpipe = params["whatlpipe"]
+		if("whattpipe")
+			if(isnum(params["whattpipe"]))
+				whattpipe = params["whattpipe"]
 		if("pipe_category")
 			if(isnum(params["pipe_category"]))
 				pipe_category = params["pipe_category"]
@@ -265,7 +319,7 @@
 /obj/item/rpd/proc/check_menu(mob/living/user)
 	if(!istype(user))
 		return
-	if(user.incapacitated())
+	if(user.incapacitated)
 		return
 	if(loc != user)
 		return
@@ -384,6 +438,7 @@
 
 #undef RPD_COOLDOWN_TIME
 #undef RPD_DISPOSAL_PIPE_CONSTRUCT_DELAY
+#undef RPD_TRANSIT_TUBE_CONSTRUCT_DELAY
 #undef RPD_WALLBUILD_TIME
 #undef RPD_MENU_ROTATE
 #undef RPD_MENU_FLIP

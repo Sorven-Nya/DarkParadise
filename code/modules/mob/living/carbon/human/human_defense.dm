@@ -12,33 +12,33 @@ emp_act
 	if(!dna.species.bullet_act(P, src))
 		add_attack_logs(P.firer, src, "hit by [P.type] but got deflected by species '[dna.species]'")
 		return FALSE
+	// Additive heretic hook (tg's COMSIG_ATOM_PRE_BULLET_ACT): a listener may re-aim the projectile
+	// and deflect it entirely - returning -1 keeps the projectile alive (see void ascension storm).
+	if(SEND_SIGNAL(src, COMSIG_HUMAN_TRY_DEFLECT_BULLET, P, def_zone) & COMPONENT_BULLET_DEFLECTED)
+		add_attack_logs(P.firer, src, "hit by [P.type] but got deflected")
+		return -1
 	if(P.is_reflectable(REFLECTABILITY_ENERGY))
 		var/can_reflect = check_reflect(def_zone)
 		var/reflected = FALSE
 
 		switch(can_reflect)
-			if(1) // proper reflection
+			if(REFLECT_NORMAL)
 				reflected = TRUE
-			if(2) //If target is holding a toy sword
+			if(REFLECT_TOY) //If target is holding a toy sword
 				var/static/list/safe_list = list(/obj/projectile/beam/lasertag, /obj/projectile/beam/practice)
 				reflected = is_type_in_list(P, safe_list) //And it's safe
 
 		if(reflected)
 			visible_message(span_danger("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P.declent_ru(ACCUSATIVE)]!"), \
-							span_userdanger("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P.declent_ru(ACCUSATIVE)]!"),\
-							projectile_message = TRUE)
+							span_userdanger("[DECLENT_RU_CAP(src, NOMINATIVE)] отражает [P.declent_ru(ACCUSATIVE)]!"))
 			add_attack_logs(P.firer, src, "hit by [P.type] but got reflected")
 			P.reflect_back(src)
 			return -1
 
 	//Shields
-	var/shield_check_result = check_shields(P, P.damage, "[P.declent_ru(ACCUSATIVE)]", PROJECTILE_ATTACK, P.armour_penetration)
-	if(shield_check_result == HIT_RESULT_SUCCESS)
+	if(check_shields(P, P.damage, "[P.declent_ru(ACCUSATIVE)]", PROJECTILE_ATTACK, P.armour_penetration))
 		P.on_hit(src, 100, def_zone)
 		return 2
-	else if(shield_check_result == HIT_RESULT_REFLECY_BACK)
-		P.reflect_back(src)
-		return -1
 
 	if(mind?.martial_art?.can_reflect) //Some martial arts users can even reflect projectiles!
 		if(body_position != LYING_DOWN && !HAS_TRAIT(src, TRAIT_HULK) && prob(mind.martial_art.reflection_chance)) //But only if they're not lying down, and hulks can't do it
@@ -66,7 +66,7 @@ emp_act
 				T.bullet_act(P)
 				visible_message(span_danger("[src] отбива[PLUR_ET_YUT(src)] [P.declent_ru(ACCUSATIVE)] в сторону!"), \
 								span_userdanger("Вы отбиваете [P.declent_ru(ACCUSATIVE)] в сторону!"))
-				playsound(src, pick('sound/weapons/bulletflyby.ogg', 'sound/weapons/bulletflyby2.ogg', 'sound/weapons/bulletflyby3.ogg'), 75, TRUE)
+				playsound(src, SFX_BULLET_MISS_ALT, 75, TRUE)
 			if(mind.martial_art.reroute_deflection)
 				P.firer = src
 				P.set_angle(rand(0, 360))
@@ -167,7 +167,7 @@ emp_act
 					damtype = DROPLIMB_BLUNT
 				if(BURN)
 					damtype = DROPLIMB_BURN
-		if(P.dismember_head && istype(affecting, /obj/item/organ/external/head))
+		if(P.dismember_head && ishead(affecting))
 			damtype = DROPLIMB_SHARP
 		affecting.droplimb(FALSE, damtype)
 
@@ -245,32 +245,33 @@ emp_act
 	return 0
 
 //End Here
+
 /mob/living/carbon/human/proc/check_shields(atom/AM, damage, attack_text = "атаку", attack_type = ITEM_ATTACK, armour_penetration = 0, shields_penetration = 0)
-	var/obj/item/shield = get_best_shield()
-
-	var/shield_result = shield?.hit_reaction(src, AM, attack_text, 0, damage, attack_type)
-	if(shield_result >= HIT_RESULT_SUCCESS)
-		return HIT_RESULT_SUCCESS
-
-	if(shield_result == HIT_RESULT_REFLECY_BACK)
-		return HIT_RESULT_REFLECY_BACK
-
+	var/block_chance_modifier = round(damage / -3) - shields_penetration
+	var/is_crawling = (body_position == LYING_DOWN)
+	if(l_hand && !isclothing(l_hand))
+		var/final_block_chance = is_crawling ? 0 : l_hand.block_chance - (clamp((armour_penetration-l_hand.armour_penetration)/2,0,100)) + block_chance_modifier //So armour piercing blades can still be parried by other blades, for example
+		if(l_hand.hit_reaction(src, AM, attack_text, final_block_chance, damage, attack_type))
+			return TRUE
+	if(r_hand && !isclothing(r_hand))
+		var/final_block_chance = is_crawling ? 0 : r_hand.block_chance - (clamp((armour_penetration-r_hand.armour_penetration)/2,0,100)) + block_chance_modifier //Need to reset the var so it doesn't carry over modifications between attempts
+		if(r_hand.hit_reaction(src, AM, attack_text, final_block_chance, damage, attack_type))
+			return TRUE
+	if(wear_suit)
+		var/final_block_chance = wear_suit.block_chance - (clamp((armour_penetration-wear_suit.armour_penetration)/2,0,100)) + block_chance_modifier
+		if(wear_suit.hit_reaction(src, AM, attack_text, final_block_chance, damage, attack_type))
+			return TRUE
+	if(neck)
+		var/final_block_chance = neck.block_chance - (clamp((armour_penetration-neck.armour_penetration)/2,0,100)) + block_chance_modifier
+		if(neck.hit_reaction(src, AM, attack_text, final_block_chance, damage, attack_type))
+			return TRUE
+	if(w_uniform)
+		var/final_block_chance = w_uniform.block_chance - (clamp((armour_penetration-w_uniform.armour_penetration)/2,0,100)) + block_chance_modifier
+		if(w_uniform.hit_reaction(src, AM, attack_text, final_block_chance, damage, attack_type))
+			return TRUE
 	if(SEND_SIGNAL(src, COMSIG_HUMAN_CHECK_SHIELDS, AM, attack_text, 0, damage, attack_type) & SHIELD_BLOCK)
-		return HIT_RESULT_SUCCESS
-	return HIT_RESULT_FAILED
-
-/mob/living/carbon/human/proc/get_best_shield()
-	var/datum/component/parry/left_hand_parry = l_hand?.GetComponent(/datum/component/parry)
-	var/datum/component/parry/right_hand_parry = r_hand?.GetComponent(/datum/component/parry)
-	if(!right_hand_parry && !left_hand_parry)
-		return null // no parry component
-
-	if(right_hand_parry && left_hand_parry)
-		if(right_hand_parry.stamina_coefficient > left_hand_parry.stamina_coefficient) // try and parry with your best item
-			return left_hand_parry.parent
-		else
-			return right_hand_parry.parent
-	return right_hand_parry?.parent || left_hand_parry?.parent // parry with whichever hand has an item that can parry
+		return TRUE
+	return FALSE
 
 /mob/living/carbon/human/proc/check_martial_art_defense(mob/living/carbon/human/defender, mob/living/carbon/human/attacker, obj/item/item, visible_message, self_message)
 	if(mind?.martial_art)
@@ -398,7 +399,7 @@ emp_act
 			continue
 		if(affecting.brute_dam != brute_was || affecting.burn_dam != burn_was)
 			should_update_health = TRUE
-		if(!istype(affecting, /obj/item/organ/external/head) || !prob(min(acidpwr * acid_volume / 10, 90)))	//Applies disfigurement
+		if(!ishead(affecting) || !prob(min(acidpwr * acid_volume / 10, 90)))	//Applies disfigurement
 			continue
 		var/obj/item/organ/external/head/head_organ = affecting
 		if(has_pain())
@@ -431,20 +432,21 @@ emp_act
 		item.acid_act(acidpwr, acid_volume)
 	return 1
 
-/mob/living/carbon/human/emag_act(mob/user, obj/item/organ/external/affecting)
-	if(!istype(affecting))
-		return
-	if(!affecting.is_robotic())
+/mob/living/carbon/human/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(!user || !emag_card)
+		return FALSE
+	var/obj/item/organ/external/selected_limb = get_organ(user.zone_selected)
+	if(!selected_limb || !istype(selected_limb))
+		return FALSE
+	if(!selected_limb.is_robotic())
 		balloon_alert(user, "конечность не синтетическая!")
-		return
-	if(affecting.sabotaged)
-		balloon_alert(user, "уже взломано!")
-	else
-		add_attack_logs(user, src, "emagged [p_their()] [affecting.name]")
-		to_chat(user, span_warning("Вы аккуратно подносите карту к сканеру на [affecting.declent_ru(INSTRUMENTAL)] [src] и отключаете защитные протоколы."))
-		balloon_alert(user, "конечность взломана!")
-		affecting.sabotaged = 1
-	return 1
+		return FALSE
+	add_attack_logs(user, src, "emagged [p_their()] [selected_limb.name]")
+	to_chat(user, span_warning("Вы аккуратно подносите карту к сканеру на [selected_limb.declent_ru(INSTRUMENTAL)] [src] и отключаете защитные протоколы."))
+	balloon_alert(user, "конечность взломана!")
+	selected_limb.obj_flags |= EMAGGED
+	return TRUE
 
 /mob/living/carbon/human/grippedby(mob/living/grabber, grab_state_override)
 	. = ..()
@@ -494,7 +496,7 @@ emp_act
 	if(check_martial_art_defense(src, user, item, span_warning("[src] блокиру[PLUR_ET_YUT(src)] [item.declent_ru(ACCUSATIVE)]!")))
 		return ATTACK_CHAIN_BLOCKED
 
-	if(istype(item, /obj/item/card/emag) && emag_act(user, affecting))
+	if(istype(item, /obj/item/card/emag) && emag_act(user, item))
 		return ATTACK_CHAIN_BLOCKED_ALL
 
 	send_item_attack_message(item, user, affecting.limb_zone)
@@ -545,8 +547,8 @@ emp_act
 					)
 					apply_effect(4 SECONDS, KNOCKDOWN, armor)
 					AdjustConfused(30 SECONDS)
-				if(mind?.special_role == SPECIAL_ROLE_REV && prob(item.force + ((100 - health)/2)) && src != user && item.damtype == BRUTE)
-					SSticker.mode.remove_revolutionary(mind)
+					if(item.damtype == BRUTE && !item.get_sharpness() && prob(10))
+						gain_trauma(/datum/brain_trauma/mild/concussion)
 
 			if(bloody)//Apply blood
 				if(wear_mask)
@@ -576,7 +578,7 @@ emp_act
 					update_worn_undersuit()
 
 	if(apply_damage_result && (item.force > 10 || (item.force >= 5 && prob(33))))
-		forcesay(GLOB.hit_appends)	//forcesay checks stat already
+		force_say(GLOB.hit_appends)	//forcesay checks stat already
 
 	. |= dna.species.spec_proceed_attack_results(item, src, user, affecting)
 
@@ -641,6 +643,7 @@ emp_act
 
 	else if(item && (((throwingdatum ? throwingdatum.speed : item.throw_speed) >= EMBED_THROWSPEED_THRESHOLD) || item.embedded_ignore_throwspeed_threshold) && can_embed(item) && !HAS_TRAIT(src, TRAIT_EMBEDIMMUNE) && prob(item.embed_chance))
 		embed_item_inside(item)
+		item.on_human_ebedded(src)
 		hitpush = FALSE
 		skipcatch = TRUE //can't catch the now embedded item
 
@@ -884,3 +887,8 @@ emp_act
 		if(FIRE_VARIANT_TYPE_B) //Armor Shredding Greenfire
 			SetSlowed(1 SECONDS, (SLOWDOWN_AMT_GREENFIRE))
 			to_chat(src, span_danger("Вязкий напалм обволакивает ваши конечности, и вы с трудом двигаетесь сквозь пламя!"))
+
+/mob/living/carbon/human/get_emp_protection()
+	. = ..()
+	for(var/obj/item/clothing/each_clothing in get_equipped_items())
+		. += each_clothing.emp_protection

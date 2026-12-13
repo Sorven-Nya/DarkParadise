@@ -9,14 +9,25 @@
 /datum/species/moth
 	name = SPECIES_MOTH
 	name_plural = "Nianae"
-	language = LANGUAGE_MOTH
+	ru_genitive = "луам"
+	blurb = "Ниан, или ткачи, — раса, похожая на земных мотыльков. Крылья позволяют им свободно летать в невесомости, а в \
+	коконе они залечивают повреждённые крылья и усики. Однако токсины и электричество бьют по ниан сильнее, чем по \
+	другим, а удар мухобойкой наносит им десятикратный урон.<br/><br/>Сами себя они называют луам. Их родная \
+	планета Лумла давно потеряна, и за прошедшие века ниан объединились на борту Великого Кочевого Флота — \
+	огромной разношёрстной армады кораблей самых разных типов. Жизнь на Флоте сделала их отличными \
+	инженерами.<br/><br/>Денег на Флоте нет, поэтому ниан относятся к ним очень по-разному: одни копят каждую \
+	монету, другие без всякой причины влезают в долги. Первые контакты с ткачами оставили у людей не лучшие \
+	впечатления, и предубеждение отчасти живо до сих пор.<br/><br/>Ниан почитают три древних божества: Того, Кто \
+	Направляет Ветра, Ту, Что Переплетает Судьбы, и Бестию. Между собой они общаются не только на ткачьем языке, \
+	но и прерывистыми жестами усиков, крыльев и челюстей."
+	species_language_holder = /datum/language_holder/moth
 	icobase = 'icons/mob/human_races/r_moth.dmi'
 	deform = 'icons/mob/human_races/r_moth.dmi'
 	inherent_factions = list("moth")
 	inherent_traits = list(
 		TRAIT_HAS_REGENERATION,
 	)
-	clothing_flags = HAS_UNDERWEAR | HAS_UNDERSHIRT
+	clothing_flags = HAS_UNDERWEAR | HAS_UNDERSHIRT | HAS_SOCKS
 	bodyflags = HAS_HEAD_ACCESSORY | HAS_HEAD_MARKINGS | HAS_BODY_MARKINGS | HAS_WING | HAS_SKIN_COLOR
 	reagent_tag = ORGANIC
 	tox_mod = 1.5
@@ -89,17 +100,10 @@
 		JOB_MIN_AGE_COMMAND = 15,
 	)
 
-	max_select_skills = list(
-		/datum/skill/service/cleaning = 3,
-		/datum/skill/combat/accuracy = 1,
-	)
 
 /datum/species/moth/on_species_gain(mob/living/carbon/human/H)
 	. = ..()
 	H.add_movespeed_mod_immunities(type, /datum/movespeed_modifier/limbless)
-	add_verb(H, /mob/living/carbon/human/proc/emote_flap)
-	add_verb(H, /mob/living/carbon/human/proc/emote_aflap)
-	add_verb(H, /mob/living/carbon/human/proc/emote_flutter)
 	var/datum/action/innate/cocoon/cocoon = locate() in H.actions
 	if(!cocoon)
 		cocoon = new
@@ -116,9 +120,6 @@
 /datum/species/moth/on_species_loss(mob/living/carbon/human/H)
 	. = ..()
 	H.remove_movespeed_mod_immunities(type, /datum/movespeed_modifier/limbless)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_flap)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_aflap)
-	remove_verb(H, /mob/living/carbon/human/proc/emote_flutter)
 	var/datum/action/innate/cocoon/cocoon = locate() in H.actions
 	cocoon?.Remove(H)
 	UnregisterSignal(H, COMSIG_LIVING_FIRE_TICK)
@@ -129,9 +130,9 @@
 	H.remove_status_effect(STATUS_EFFECT_BURNT_WINGS)
 
 /datum/species/moth/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
-	if(R.id == "pestkiller")
+	if(R.type == /datum/reagent/pestkiller)
 		H.adjustToxLoss(3)
-		H.reagents.remove_reagent(R.id, REAGENTS_METABOLISM)
+		H.reagents.remove_reagent(R.type, REAGENTS_METABOLISM)
 		return TRUE
 
 	return ..()
@@ -199,7 +200,7 @@
 		return
 	H.visible_message(span_notice("[H] замирает, начиная плести кокон..."), span_notice("Вы концентрируетесь на создании кокона... (Это займёт [COCOON_WEAVE_DELAY / 10] секунд, вы должны оставаться неподвижным.)"))
 	if(do_after(H, COCOON_WEAVE_DELAY, H, DEFAULT_DOAFTER_IGNORE|DA_IGNORE_HELD_ITEM))
-		if(H.incapacitated())
+		if(H.incapacitated)
 			to_chat(H, span_warning("Вы не можете создать кокон в текущем состоянии."))
 			return
 		H.visible_message(span_notice("[H] заканчивает плести кокон!"), span_notice("Вы заканчиваете плести свой кокон."))

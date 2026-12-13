@@ -76,6 +76,7 @@
 	component_parts += new /obj/item/stock_parts/micro_laser(null)
 	component_parts += new /obj/item/stack/sheet/glass(null)
 	RefreshParts()
+	ADD_TRAIT(src, TRAIT_LOGISTICS_COMPATIBLE, INNATE_TRAIT)
 	if(is_taipan(z))
 		req_access = list(ACCESS_SYNDICATE)
 
@@ -100,6 +101,12 @@
 		PROTOLATHE_CATEGORY_MEDICAL,
 		MECH_FAB_CATEGORY_MISC,
 	)
+
+/obj/machinery/mecha_part_fabricator/logistics
+
+/obj/machinery/mecha_part_fabricator/logistics/Initialize(mapload)
+	. = ..()
+	install_logistics_interface(LOGISTICS_MODE_RECEIVE)
 
 /obj/machinery/mecha_part_fabricator/Destroy()
 	var/datum/component/material_container/materials = GetComponent(/datum/component/material_container)
@@ -197,10 +204,9 @@
 
 	// Start building the design
 	var/build_time = get_design_build_time(D)
-	CALCULATE_SKILL_MOD(usr, MECH_CONSTRUCT_DURATION_MOD, skill_duration_mod)
 	being_built = D
 	build_start = world.time
-	build_end = build_start + build_time * skill_duration_mod
+	build_end = build_start + build_time
 	use_power = ACTIVE_POWER_USE
 	add_overlay("fabricator_active")
 	addtimer(CALLBACK(src, PROC_REF(build_design_timer_finish), D, final_cost), build_time)
@@ -412,6 +418,7 @@
 		data["buildStart"] = null
 		data["buildEnd"] = null
 
+	data["logistics_enabled"] = logistics_board_installed()
 	return data
 
 /obj/machinery/mecha_part_fabricator/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -419,6 +426,8 @@
 		return
 
 	. = TRUE
+	if(try_logistics_ui_act(action, usr))
+		return
 	switch(action)
 		if("category")
 			var/new_cat = params["cat"]
@@ -437,10 +446,6 @@
 			if(!(id in local_designs.known_designs))
 				return
 			var/datum/design/D = local_designs.known_designs[id]
-			CALCULATE_SKILL_MOD(ui.user, MECH_CONSTRUCT_RAND_BUILD_PROB, skill_rand_prob)
-			skill_rand_prob *= 100
-			if(prob(skill_rand_prob))
-				D = pick(local_designs.known_designs)
 			if(!(D.build_type & allowed_design_types) || length(D.reagents_list))
 				return
 			LAZYADD(build_queue, D)

@@ -234,7 +234,6 @@
 /obj/machinery/customat/update_overlays()
 	. = ..()
 
-	underlays.Cut()
 
 	if((stat & NOPOWER) || force_no_power_icon_state || !COOLDOWN_FINISHED(src, emp_cooldown))
 		if(broken_overlay && (stat & BROKEN))
@@ -248,7 +247,7 @@
 		if(broken_overlay)
 			. += broken_overlay
 		if(broken_lightmask_overlay)
-			underlays += emissive_appearance(icon, broken_lightmask_overlay, src)
+			. += emissive_appearance(icon, broken_lightmask_overlay, src)
 		if(panel_overlay && panel_open)
 			. += panel_overlay
 		return
@@ -270,7 +269,7 @@
 			. += deny_lightmask
 
 	if(!lightmask_used && lightmask_overlay)
-		underlays += emissive_appearance(icon, lightmask_overlay, src)
+		. += emissive_appearance(icon, lightmask_overlay, src)
 
 	if(panel_overlay && panel_open)
 		. += panel_overlay
@@ -287,7 +286,6 @@
 /obj/machinery/customat/extinguish_light(force = FALSE)
 	if(light_on)
 		set_light_on(FALSE)
-		underlays.Cut()
 
 /obj/machinery/customat/proc/flick_vendor_overlay(flick_flag = FLICK_NONE)
 	if(flick_sequence & (FLICK_VEND|FLICK_DENY))
@@ -375,7 +373,7 @@
 	var/datum/data/customat_product/product
 	if(!(key in products))
 		product = new /datum/data/customat_product(I)
-		product.price = !emagged ? cost : 0
+		product.price = !(obj_flags & EMAGGED) ? cost : 0
 		product.key = key
 		products[key] = product
 
@@ -497,15 +495,17 @@
 
 	return TRUE
 
-/obj/machinery/customat/emag_act(mob/user)
-	emagged = TRUE
+/obj/machinery/customat/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(obj_flags & EMAGGED)
+		return FALSE
+	obj_flags |= EMAGGED
 	for(var/key in products)
 		var/datum/data/customat_product/product = products[key]
 		product.price = 0
 		products[key] = product
-
-	if(user)
-		balloon_alert(user, "взломано")
+	balloon_alert(user, "взломано")
+	return TRUE
 
 /obj/machinery/customat/attack_ai(mob/user)
 	return attack_hand(user)
@@ -548,7 +548,7 @@
 		var/obj/item/stack/spacecash/S = H.get_active_hand()
 		if(istype(S))
 			data["userMoney"] = S.amount
-			data["guestNotice"] = "Принимаем наличные. У вас есть: [S.amount] кредит[DECL_CREDIT(S.amount)]."
+			data["guestNotice"] = "Принимаем наличные. У вас есть: [S.amount] кредит[DECL_0_A_OV(S.amount)]."
 		else if(istype(H))
 			var/obj/item/card/id/idcard = H.get_id_card()
 			if(istype(account))
@@ -762,10 +762,11 @@
 	return CLICK_ACTION_SUCCESS
 
 /obj/machinery/customat/emp_act(severity)
+	. = ..()
 	switch(severity)
-		if(1)
+		if(EMP_HEAVY)
 			COOLDOWN_START(src, emp_cooldown, weak_emp_cooldown)
-		if(2)
+		if(EMP_LIGHT)
 			COOLDOWN_START(src, emp_cooldown, strong_emp_cooldown)
 
 /obj/machinery/customat/proc/expel(obj/structure/disposalholder/holder)

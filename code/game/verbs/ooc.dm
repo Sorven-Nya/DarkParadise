@@ -4,15 +4,19 @@ GLOBAL_VAR_INIT(devs_ooc_colour, "#129c00")
 GLOBAL_VAR_INIT(mentor_ooc_colour, "#00B0EB")
 GLOBAL_VAR_INIT(moderator_ooc_colour, "#184880")
 GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
+GLOBAL_VAR_INIT(discord_ooc_colour, "#7289DA")
 
-/client/verb/ooc(msg = "" as text)
-	set name = "OOC"
-	set category = VERB_CATEGORY_OOC
+GLOBAL_LIST_INIT(ooc_allowed_links, list("discord.gg/5N55TJgTa9", "discord.com/invite/5N55TJgTa9", "github.com/KINGDICE666", "boosty.to/king_dice"))
 
+/proc/has_allowed_ooc_link(msg)
+	for(var/allowed_link in GLOB.ooc_allowed_links)
+		if(findtext(msg, allowed_link))
+			return TRUE
+	return FALSE
+
+GAME_VERB(/client, ooc, VERB_OOC, VERB_CATEGORY_OOC)
+	VERB_ARG(msg, VERB_ARG_TYPE_TEXT, VERB_ARG_SOURCE_INPUT)
 	if(!mob)
-		return
-	if(is_guest_key(key))
-		to_chat(src, span_danger("Guests may not use OOC."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 		return
 
 	if(!check_rights(R_ADMIN|R_MOD, FALSE))
@@ -22,7 +26,7 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 		if(!CONFIG_GET(flag/dooc_allowed) && (mob.stat == DEAD))
 			to_chat(usr, span_danger("OOC for dead mobs has been turned off."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 			return
-		if(check_mute(ckey, MUTE_OOC))
+		if(check_mute(account_ckey, MUTE_OOC))
 			to_chat(src, span_danger("You cannot use OOC (muted)."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 			return
 
@@ -50,13 +54,15 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 			message_admins("[key_name_admin(src)] has attempted to advertise in OOC: [msg]")
 			return
 		if(findtext(msg, "https://") || findtext(msg, "http://"))
-			if(!findtext(msg, "ss220.space"))
+			if(!has_allowed_ooc_link(msg))
 				to_chat(src, "<b>Advertising other sites is not allowed.</b>")
 				log_admin("[key_name_log(src)] has attempted to advertise in OOC: [msg]")
 				message_admins("[key_name_admin(src)] has attempted to advertise in OOC: [msg]")
 				return
 
-	msg = handleDiscordEmojis(msg)
+	GLOB.discord_manager.queue_ooc(holder?.fakekey || display_key(), emojisToDiscord(msg))
+
+	msg = handle_emojis(msg)
 
 	add_ooc_logs(src, msg)
 
@@ -67,7 +73,7 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 			display_colour = GLOB.moderator_ooc_colour
 		else if(check_rights(R_ADMIN, FALSE))
 			if(CONFIG_GET(flag/allow_admin_ooccolor))
-				display_colour = src.prefs.ooccolor
+				display_colour = src.prefs.read_preference(/datum/preference/color/ooc_color)
 			else
 				display_colour = GLOB.admin_ooc_colour
 		else if(check_rights(R_VIEWRUNTIMES, FALSE))
@@ -80,22 +86,28 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 
 	for(var/client/C in GLOB.clients)
 		if(C.prefs.toggles & PREFTOGGLE_CHAT_OOC)
-			var/display_name = key
+			var/display_name = display_key()
+			var/list/key_tags
+			var/key_prefix = ""
+			var/visible_unlock = prefs.unlock_content && (prefs.toggles & PREFTOGGLE_MEMBER_PUBLIC)
+			if(visible_unlock)
+				LAZYADD(key_tags, "byond_member")
 
-			if(prefs.unlock_content)
-				if(prefs.toggles & PREFTOGGLE_MEMBER_PUBLIC)
-					var/icon/byond = icon('icons/member_content.dmi', "blag")
-					display_name = "[icon2html(byond, C)][display_name]"
+			if(donator_level > 0 && prefs.toggles & PREFTOGGLE_DONATOR_PUBLIC)
+				LAZYADD(key_tags, "donator")
 
-			if(donator_level > 0)
-				if(prefs.toggles & PREFTOGGLE_DONATOR_PUBLIC)
-					var/icon/donator = icon('icons/ooc_tag_16x.png')
-					display_name = "[icon2html(donator, C)][display_name]"
+			if(LAZYLEN(key_tags))
+				var/datum/asset/spritesheet_batched/chat/sheet = get_asset_datum(/datum/asset/spritesheet_batched/chat)
+				for(var/icon_name in key_tags)
+					key_prefix = "[key_prefix][sheet.icon_tag(icon_name)]"
+			key_prefix = "<span style='vertical-align: text-top; padding-right: 0.2em'>[key_prefix]</span>"
+
+			display_name = "[key_prefix][display_name]"
 
 			if(holder)
 				if(holder.fakekey)
 					if(C.holder && C.holder.rights & R_ADMIN)
-						display_name = "[holder.fakekey]/([key])"
+						display_name = "[holder.fakekey]/([display_key()])"
 					else
 						display_name = holder.fakekey
 
@@ -116,15 +128,10 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 	if(CONFIG_GET(flag/auto_toggle_ooc_during_round) && CONFIG_GET(flag/ooc_allowed) != on)
 		toggle_ooc()
 
-/client/verb/looc(msg = "" as text)
-	set name = "LOOC"
-	set desc = "Local OOC, seen only by those in view."
-	set category = VERB_CATEGORY_OOC
+GAME_VERB_DESC(/client, looc, VERB_LOOC, "Local OOC, seen only by those in view.", VERB_CATEGORY_OOC)
+	VERB_ARG(msg, VERB_ARG_TYPE_TEXT, VERB_ARG_SOURCE_INPUT)
 
 	if(!mob)
-		return
-	if(is_guest_key(key))
-		to_chat(src, span_danger("Guests may not use LOOC."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 		return
 
 	if(!check_rights(R_ADMIN|R_MOD, FALSE))
@@ -134,7 +141,7 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 		if(!CONFIG_GET(flag/dooc_allowed) && (mob.stat == DEAD))
 			to_chat(usr, span_danger("LOOC for dead mobs has been turned off."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 			return
-		if(check_mute(ckey, MUTE_OOC))
+		if(check_mute(account_ckey, MUTE_OOC))
 			to_chat(src, span_danger("You cannot use LOOC (muted)."), MESSAGE_TYPE_WARNING, confidential = TRUE)
 			return
 
@@ -158,21 +165,21 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 			message_admins("[key_name_admin(src)] has attempted to advertise in LOOC: [msg]")
 			return
 		if(findtext(msg, "https://") || findtext(msg, "http://"))
-			if(!findtext(msg, "ss220.space"))
+			if(!has_allowed_ooc_link(msg))
 				to_chat(src, "<b>Advertising other sites is not allowed.</b>")
 				log_admin("[key_name_log(src)] has attempted to advertise in OOC: [msg]")
 				message_admins("[key_name_admin(src)] has attempted to advertise in OOC: [msg]")
 				return
 
 	var/msg_runechat = msg
-	msg = handleDiscordEmojis(msg)
+	msg = handle_emojis(msg)
 
 	add_ooc_logs(src, msg, TRUE)
 
 	var/mob/source = mob.get_looc_source()
 	var/list/heard = get_hearers_in_view(7, source)
 
-	var/display_name = key
+	var/display_name = display_key()
 	if(holder?.fakekey)
 		display_name = holder.fakekey
 	if(mob.stat != DEAD)
@@ -211,7 +218,7 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 
 				if(target.mob && target.prefs.toggles3 & PREFTOGGLE_3_RUNECHAT_LOOC)
 					var/mob/source_mob = mob.get_looc_source()
-					target.mob.create_chat_message(source_mob, "<b>LOOC:</b> [msg_runechat]", list("looc"), null)
+					target.mob.create_chat_message(source_mob, "<b>LOOC:</b> [msg_runechat]", list("looc"), null, in_character = FALSE)
 
 /mob/proc/get_looc_source()
 	return src
@@ -220,3 +227,10 @@ GLOBAL_VAR_INIT(admin_ooc_colour, "#b82e00")
 	if(eyeobj)
 		return eyeobj
 	return src
+
+//Checks admin notice
+GAME_VERB_DESC(/client, admin_notice, "Adminnotice", "Check the admin notice if it has been set", VERB_CATEGORY_OOC)
+	if(GLOB.admin_notice)
+		to_chat(src, "[span_boldnotice("Admin Notice:")]\n \t [GLOB.admin_notice]")
+	else
+		to_chat(src, span_notice("There are no admin notices at the moment."))

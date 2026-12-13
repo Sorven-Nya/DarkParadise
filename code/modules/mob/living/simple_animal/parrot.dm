@@ -56,7 +56,7 @@
 	response_disarm = "аккуратно отодвигает"
 	response_harm = "бьёт крылом"
 	stop_automated_movement = TRUE
-	universal_speak = TRUE
+	initial_language_holder = /datum/language_holder/universal
 	mob_size = MOB_SIZE_SMALL
 	holder_type = /obj/item/holder/parrot
 
@@ -119,12 +119,10 @@
 
 	parrot_sleep_dur = parrot_sleep_max //In case someone decides to change the max without changing the duration var
 
-	verbs.Add(
-		/mob/living/simple_animal/parrot/proc/steal_from_ground, \
-		/mob/living/simple_animal/parrot/proc/steal_from_mob, \
-		/mob/living/simple_animal/parrot/verb/drop_held_item_player, \
-		/mob/living/simple_animal/parrot/proc/perch_player
-	)
+	ASSIGN_GAME_VERB(src, /mob/living/simple_animal/parrot, steal_from_ground)
+	ASSIGN_GAME_VERB(src, /mob/living/simple_animal/parrot, steal_from_mob)
+	ASSIGN_GAME_VERB(src, /mob/living/simple_animal/parrot, drop_held_item_player)
+	ASSIGN_GAME_VERB(src, /mob/living/simple_animal/parrot, perch_player)
 
 	desired_perches = typecacheof(list( \
 		/obj/structure/computerframe, /obj/structure/displaycase, \
@@ -519,6 +517,8 @@
 
 		// Can we find a path to it?
 		var/turf/T = get_turf(O)
+		if(!T)
+			continue
 		if(my_turf != T)
 			var/cache_id = "[my_turf.UID()]_[T.UID()]"
 			computed_paths[cache_id] = computed_paths[cache_id] || get_path_to(src, T)
@@ -531,10 +531,7 @@
 /*
  * Verbs - These are actually procs, but can be used as verbs by player-controlled parrots.
  */
-/mob/living/simple_animal/parrot/proc/steal_from_ground()
-	set name = "Схватить предмет"
-	set category = VERB_CATEGORY_PARROT
-	set desc = "Grabs a nearby item."
+GAME_VERB_PROC_DESC(/mob/living/simple_animal/parrot, steal_from_ground, "Схватить предмет", "Grabs a nearby item.", VERB_CATEGORY_PARROT)
 
 	if(stat)
 		return -1
@@ -563,10 +560,7 @@
 	balloon_alert(src, "здесь нечего взять")
 	return 0
 
-/mob/living/simple_animal/parrot/proc/steal_from_mob()
-	set name = "Украсть из рук"
-	set category = VERB_CATEGORY_PARROT
-	set desc = "Steals an item right out of a person's hand!"
+GAME_VERB_PROC_DESC(/mob/living/simple_animal/parrot, steal_from_mob, "Украсть из рук", "Steals an item right out of a person's hand!", VERB_CATEGORY_PARROT)
 
 	if(stat)
 		return -1
@@ -596,10 +590,7 @@
 	balloon_alert(src, "здесь нечего взять!")
 	return 0
 
-/mob/living/simple_animal/parrot/verb/drop_held_item_player()
-	set name = "Выбросить предмет"
-	set category = VERB_CATEGORY_PARROT
-	set desc = "Drop the item you're holding."
+GAME_VERB_PROC_DESC(/mob/living/simple_animal/parrot, drop_held_item_player, "Выбросить предмет", "Drop the item you're holding.", VERB_CATEGORY_PARROT)
 
 	if(stat)
 		return
@@ -607,10 +598,6 @@
 	drop_held_item()
 
 /mob/living/simple_animal/parrot/proc/drop_held_item(drop_gently = TRUE)
-	set name = "Выбросить предмет"
-	set category = VERB_CATEGORY_PARROT
-	set desc = "Drop the item you're holding."
-
 	if(stat)
 		return -1
 
@@ -637,10 +624,7 @@
 	update_held_icon()
 	return 1
 
-/mob/living/simple_animal/parrot/proc/perch_player()
-	set name = "Присесть"
-	set category = VERB_CATEGORY_PARROT
-	set desc = "Sit on a nice comfy perch."
+GAME_VERB_PROC_DESC(/mob/living/simple_animal/parrot, perch_player, "Присесть", "Sit on a nice comfy perch.", VERB_CATEGORY_PARROT)
 
 	if(stat || !client)
 		return
@@ -880,20 +864,17 @@
 		"Опасность! Разрушение активной зоны реактора в процессе! Целостность: 79.47%"
 	)
 
-/mob/living/simple_animal/parrot/handle_message_mode(message_mode, list/message_pieces, verb, used_radios)
-	if(message_mode && istype(ears))
-		ears.talk_into(src, message_pieces, message_mode, verb)
-		used_radios += ears
+/mob/living/simple_animal/parrot/radio(message, list/message_mods = list(), list/spans, language)
+	. = ..()
+	var/channel = message_mods[RADIO_EXTENSION]
+	if((channel || message_mods[MODE_HEADSET]) && istype(ears))
+		ears.talk_into(src, message, channel, spans, language, message_mods)
+		return . | ITALICS | REDUCE_RANGE
 
-/mob/living/simple_animal/parrot/hear_say(list/message_pieces, verb = "говор%(ит,ят)%", italics = 0, mob/speaker = null, sound/speech_sound, sound_vol, sound_frequency, use_voice = TRUE, is_whisper = FALSE)
-	if(speaker != src && prob(50))
-		parrot_hear(html_decode(multilingual_to_message(message_pieces)))
-	..()
-
-/mob/living/simple_animal/parrot/hear_radio(list/message_pieces, verb = "говор%(ит,ят)%", part_a, part_b, mob/speaker = null, hard_to_hear = 0, atom/follow_target, check_name_against)
-	if(speaker != src && prob(50))
-		parrot_hear(html_decode(multilingual_to_message(message_pieces)))
-	..()
+/mob/living/simple_animal/parrot/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range = 0)
+	if((speaker.GetSource() || speaker) != src && prob(50))
+		parrot_hear(html_decode(raw_message))
+	return ..()
 
 /mob/living/simple_animal/parrot/proc/parrot_hear(message)
 	if(!message || stat)

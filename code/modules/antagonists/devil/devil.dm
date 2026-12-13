@@ -1,6 +1,6 @@
 /datum/antagonist/devil
 	name = "Devil"
-	roundend_category = "devils"
+	roundend_category = "Дьяволами"
 	antag_menu_name = "Дьявол"
 	job_rank = ROLE_DEVIL
 	special_role = ROLE_DEVIL
@@ -206,12 +206,6 @@
 		var/datum/objective/devil/sacrifice/security/sacrifice = new
 		add_objective(sacrifice)
 
-/datum/antagonist/devil/add_owner_to_gamemode()
-	LAZYADD(SSticker.mode.devils, owner)
-
-/datum/antagonist/devil/remove_owner_from_gamemode()
-	LAZYREMOVE(SSticker.mode.devils, owner)
-
 /datum/antagonist/devil/farewell()
 	to_chat(owner.current, span_userdanger("Ваша связь с адом пропадает. Вы более не дьявол!"))
 
@@ -243,7 +237,7 @@
 		return
 
 	if(!prob(BAD_EFFECT_CHANCE))
-		INVOKE_ASYNC(target, TYPE_PROC_REF(/mob, say), "[info.truename]")
+		INVOKE_ASYNC(target, TYPE_PROC_REF(/atom/movable, say), "[info.truename]")
 		return SAY_NAME_BLOCK
 
 	sender.adjust_fire_stacks(10)

@@ -572,6 +572,14 @@ To apply, hold the injector a short distance away from the outer thigh before ap
 	new /obj/item/chameleon_counterfeiter(src)
 	new /obj/item/chameleon_counterfeiter(src)
 
+/obj/item/storage/box/syndie_kit/midichlorian
+	name = "Набор мидихлориан"
+	desc = "Коробка, содержащая инъектор мидихлориан и энергетический меч."
+
+/obj/item/storage/box/syndie_kit/midichlorian/populate_contents()
+	new /obj/item/melee/energy/sword/saber(src)
+	new /obj/item/midichlorian_injector(src)
+
 /obj/item/storage/box/syndie_kit/pistol_ammo
 	name = "10mm ammunition kit"
 	desc = "Коробка, содержащая 2 магазина патронов калибра 10 мм."
@@ -908,7 +916,7 @@ To apply, hold the injector a short distance away from the outer thigh before ap
 	)
 
 /obj/item/storage/box/syndie_kit/stechkin_pistol/populate_contents()
-	new	/obj/item/gun/projectile/automatic/pistol(src)
+	new	/obj/item/gun/projectile/automatic/pistol/stechkin(src)
 	new /obj/item/ammo_box/magazine/m10mm(src)
 	new /obj/item/ammo_box/magazine/m10mm(src)
 	new /obj/item/ammo_box/magazine/m10mm(src)
@@ -919,12 +927,12 @@ To apply, hold the injector a short distance away from the outer thigh before ap
 
 /obj/item/storage/box/syndie_kit/kedr_kit/get_ru_names()
 	return alist(
-		NOMINATIVE = "набор пистолета-пулемета K-45",
-		GENITIVE = "набора пистолета-пулемета K-45",
-		DATIVE = "набору пистолета-пулемета K-45",
-		ACCUSATIVE = "набор пистолета-пулемета K-45",
-		INSTRUMENTAL = "набором пистолета-пулемета K-45",
-		PREPOSITIONAL = "наборе пистолета-пулемета K-45",
+		NOMINATIVE = "набор пистолета-пулемёта K-45",
+		GENITIVE = "набора пистолета-пулемёта K-45",
+		DATIVE = "набору пистолета-пулемёта K-45",
+		ACCUSATIVE = "набор пистолета-пулемёта K-45",
+		INSTRUMENTAL = "набором пистолета-пулемёта K-45",
+		PREPOSITIONAL = "наборе пистолета-пулемёта K-45",
 	)
 
 /obj/item/storage/box/syndie_kit/kedr_kit/populate_contents()
@@ -941,12 +949,12 @@ To apply, hold the injector a short distance away from the outer thigh before ap
 
 /obj/item/storage/box/syndie_kit/kedr_ammo/get_ru_names()
 	return alist(
-		NOMINATIVE = "боеприпасы для пистолета-пулемета K-45",
-		GENITIVE = "боеприпасов для пистолета-пулемета K-45",
-		DATIVE = "боеприпасам для пистолета-пулемета K-45",
-		ACCUSATIVE = "боеприпасы для пистолета-пулемета K-45",
-		INSTRUMENTAL = "боеприпасами для пистолета-пулемета K-45",
-		PREPOSITIONAL = "боеприпасах для пистолета-пулемета K-45",
+		NOMINATIVE = "боеприпасы для пистолета-пулемёта K-45",
+		GENITIVE = "боеприпасов для пистолета-пулемёта K-45",
+		DATIVE = "боеприпасам для пистолета-пулемёта K-45",
+		ACCUSATIVE = "боеприпасы для пистолета-пулемёта K-45",
+		INSTRUMENTAL = "боеприпасами для пистолета-пулемёта K-45",
+		PREPOSITIONAL = "боеприпасах для пистолета-пулемёта K-45",
 	)
 
 /obj/item/storage/box/syndie_kit/kedr_ammo/populate_contents()
@@ -1145,3 +1153,28 @@ To apply, hold the injector a short distance away from the outer thigh before ap
 		new /obj/item/soap/syndie(src)
 	for(var/i in 1 to 2)
 		new /obj/item/grenade/clusterbuster/honk(src)
+
+/obj/item/storage/box/syndie_kit/portal_gun
+	name = "portal gun kit"
+	desc = "Коробка, содержащая портальную пушку и два картриджа с квантовым транспортным раствором."
+
+/obj/item/storage/box/syndie_kit/portal_gun/get_ru_names()
+	return alist(
+		NOMINATIVE = "набор с портальной пушкой",
+		GENITIVE = "набора с портальной пушкой",
+		DATIVE = "набору с портальной пушкой",
+		ACCUSATIVE = "набор с портальной пушкой",
+		INSTRUMENTAL = "набором с портальной пушкой",
+		PREPOSITIONAL = "наборе с портальной пушкой",
+	)
+
+/obj/item/storage/box/syndie_kit/portal_gun/populate_contents()
+	new /obj/item/gun/portal_gun(src)
+	new /obj/item/reagent_containers/cup/portal_fluid_canister/full(src)
+	new /obj/item/reagent_containers/cup/portal_fluid_canister/full(src)
+/obj/item/storage/box/syndie_kit/chemical_canister
+	name = "\improper Chemical flamethrower canisters"
+
+/obj/item/storage/box/syndie_kit/chemical_canister/populate_contents()
+	new /obj/item/chemical_canister/extended/nuclear(src)
+	new /obj/item/chemical_canister/extended/nuclear(src)

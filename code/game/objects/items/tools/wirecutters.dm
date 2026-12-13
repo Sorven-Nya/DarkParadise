@@ -20,8 +20,8 @@
 	attack_verb = list("ущипнул", "тяпнул")
 	hitsound = 'sound/items/wirecutter.ogg'
 	usesound = 'sound/items/wirecutter.ogg'
-	drop_sound = 'sound/items/handling/drop/wirecutter_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/wirecutter_pickup.ogg'
+	drop_sound = 'sound/items/handling/tools/wirecutter_drop.ogg'
+	pickup_sound = 'sound/items/handling/tools/wirecutter_pickup.ogg'
 	sharp = 1
 	embed_chance = 5
 	embedded_ignore_throwspeed_threshold = TRUE
@@ -63,6 +63,7 @@
 		item_state = null
 	. = ..()
 	AddElement(/datum/element/falling_hazard, damage = force, hardhat_safety = TRUE, crushes = FALSE, impact_sound = hitsound)
+	register_item_context()
 
 /obj/item/wirecutters/attack(mob/living/carbon/target, mob/living/user, params, def_zone, skip_attack_anim = FALSE)
 	if(istype(target) && istype(target.handcuffed, /obj/item/restraints/handcuffs/cable))
@@ -130,6 +131,10 @@
 	greyscale_config_inhand_right = null
 	greyscale_config_belt = null
 	greyscale_colors = null
+
+/obj/item/wirecutters/abductor/Initialize(mapload)
+	. = ..()
+	ADD_TRAIT(src, TRAIT_SHOW_WIRE_INFO, ROUNDSTART_TRAIT)
 
 /obj/item/wirecutters/abductor/get_ru_names()
 	return alist(

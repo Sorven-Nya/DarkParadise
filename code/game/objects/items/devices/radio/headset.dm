@@ -2,10 +2,12 @@
 	name = "radio headset"
 	desc = "Радиочастотная гарнитура общего назначения, использующая телекоммуникационные системы \
 			для поддержания двусторонней связи по основной частоте объекта."
+	pickup_sound = SFX_HEADSET_PICKUP
+	drop_sound = 'sound/items/handling/headset/headset_drop1.ogg'
 	var/radio_desc = ""
 	icon_state = "headset"
 	item_state = "headset"
-	equip_sound = 'sound/items/handling/equip/generic_equip4.ogg'
+	equip_sound = SFX_HEADSET_EQUIP
 	sprite_sheets = list(
 		SPECIES_VOX = 'icons/mob/clothing/species/vox/ears.dmi',
 		SPECIES_VOX_ARMALIS = 'icons/mob/clothing/species/armalis/ears.dmi',
@@ -62,8 +64,6 @@
 	return list()
 
 /obj/item/radio/headset/proc/possibly_deactivate_in_loc()
-	if(!listening)
-		return
 	if(ismob(loc))
 		set_listening(should_be_listening)
 	else
@@ -79,21 +79,23 @@
 		. += span_notice("<b>Доступные частоты:</b>")
 		. += span_notice("[radio_desc]")
 
-/obj/item/radio/headset/handle_message_mode(mob/living/M, list/message_pieces, channel)
+/obj/item/radio/headset/handle_message_mode(atom/movable/talking_movable, message, channel)
 	if(channel == SPEC_FREQ_NAME)
 		if(translate_binary)
-			var/datum/language/binary = GLOB.all_languages[LANGUAGE_BINARY]
-			binary.broadcast(M, strip_prefixes(multilingual_to_message(message_pieces)))
+			var/datum/saymode/binary = SSradio.get_say_mode(/datum/saymode/binary)
+			binary.handle_message(talking_movable, message)
 			return RADIO_CONNECTION_NON_SUBSPACE
 		if(translate_hive)
-			var/datum/language/hivemind = GLOB.all_languages[LANGUAGE_HIVE_XENOS]
-			hivemind.broadcast(M, strip_prefixes(multilingual_to_message(message_pieces)))
+			var/datum/saymode/xeno_hive = SSradio.get_say_mode(/datum/saymode/hivemind/xeno)
+			xeno_hive.handle_message(talking_movable, message)
 			return RADIO_CONNECTION_NON_SUBSPACE
 		return RADIO_CONNECTION_FAIL
 
 	return ..()
 
 /obj/item/radio/headset/is_listening()
+	if(SSweather.is_lavaland_headset_jammed(src))
+		return FALSE
 	if(ishuman(loc))
 		var/mob/living/carbon/human/H = loc
 		if(H.l_ear == src || H.r_ear == src)
@@ -102,6 +104,11 @@
 		return ..()
 
 	return FALSE
+
+/obj/item/radio/headset/talk_into(atom/movable/talking_movable, message, channel, list/spans, datum/language/language, list/message_mods)
+	if(SSweather.is_lavaland_headset_jammed(src))
+		return FALSE
+	return ..()
 
 /obj/item/radio/headset/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/encryptionkey))
@@ -858,6 +865,23 @@
 		ACCUSATIVE = "радиочастотную гарнитуру отдела снабжения",
 		INSTRUMENTAL = "радиочастотной гарнитурой отдела снабжения",
 		PREPOSITIONAL = "радиочастотной гарнитуре отдела снабжения",
+	)
+
+/obj/item/radio/headset/headset_cargo/virtual
+	name = "virtual supply headset"
+	desc = "Программная эмуляция гарнитуры снабжения. Квантовый сервер вытаскивает её сигнал из домена наружу, так что аватар остаётся на связи со станцией."
+	cross_zlevel = TRUE
+	requires_tcomms = FALSE
+	instant = TRUE
+
+/obj/item/radio/headset/headset_cargo/virtual/get_ru_names()
+	return alist(
+		NOMINATIVE = "виртуальная гарнитура снабжения",
+		GENITIVE = "виртуальную гарнитуру снабжения",
+		DATIVE = "виртуальной гарнитуры снабжения",
+		ACCUSATIVE = "виртуальную гарнитуру снабжения",
+		INSTRUMENTAL = "виртуальной гарнитурой снабжения",
+		PREPOSITIONAL = "виртуальной гарнитуре снабжения",
 	)
 
 /obj/item/radio/headset/headset_cargo/mining

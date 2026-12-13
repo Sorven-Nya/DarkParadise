@@ -39,7 +39,7 @@ ADMIN_VERB(dispatch_ert, R_EVENT, "Dispatch CentComm Response Team", "Send an Ce
 
 	var/player_age_check = check_client_age(client, GLOB.responseteam_age)
 	if(player_age_check && CONFIG_GET(flag/use_age_restriction_for_antags))
-		to_chat(src, span_warning("Эта роль вам пока недоступна. Вам нужно подождать ещё [player_age_check] [declension_ru(player_age_check, "день", "дня", "дней")]."))
+		to_chat(src, span_warning("Эта роль вам пока недоступна. Вам нужно подождать ещё [player_age_check] д[DECL_EN_NYA_NEJ(player_age_check)]."))
 		return FALSE
 
 	if(cannotPossess(src))
@@ -171,10 +171,9 @@ ADMIN_VERB(dispatch_ert, R_EVENT, "Dispatch CentComm Response Team", "Send an Ce
 	M.mind.current = M
 	M.mind.set_original_mob(M)
 	M.mind.assigned_role = SPECIAL_ROLE_ERT
-	M.mind.special_role = SPECIAL_ROLE_ERT
 	if(!(M.mind in SSticker.minds))
 		SSticker.minds += M.mind //Adds them to regular mind list.
-	SSticker.mode.ert += M.mind
+	M.mind.add_antag_datum(/datum/antagonist/ert)
 	M.forceMove(spawn_location)
 
 	SSjobs.CreateMoneyAccount(M, role, null)

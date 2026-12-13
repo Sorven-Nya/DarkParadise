@@ -6,7 +6,6 @@
 	icon_state = "secure"
 	locked = TRUE
 	secure = TRUE
-	can_be_emaged = TRUE
 	max_integrity = 250
 	armor = list(MELEE = 30, BULLET = 50, LASER = 50, ENERGY = 100, BOMB = 0, BIO = 0, FIRE = 80, ACID = 80)
 	damage_deflection = 20
@@ -22,6 +21,7 @@
 		update_icon()
 
 /obj/structure/closet/secure_closet/emp_act(severity)
+	. = ..()
 	for(var/obj/object in src)
 		object.emp_act(severity)
 
@@ -41,16 +41,18 @@
 			return
 		open()
 
-/obj/structure/closet/secure_closet/emag_act(mob/user)
-	if(!broken)
-		add_attack_logs(user, src, "emagged")
-		broken = TRUE
-		locked = FALSE
-		playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
-		flick_overlay_view(mutable_appearance(icon, overlay_sparking), sparking_duration)
-		addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance), UPDATE_ICON|UPDATE_DESC), sparking_duration)
-		if(user)
-			to_chat(user, span_notice("You break the lock on [src]."))
+/obj/structure/closet/secure_closet/emag_act(mob/user, obj/item/card/emag/emag_card)
+	. = ..()
+	if(broken)
+		return FALSE
+	broken = TRUE
+	locked = FALSE
+	playsound(loc, SFX_SPARKS, 50, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	flick_overlay_view(mutable_appearance(icon, overlay_sparking), sparking_duration)
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance), UPDATE_ICON|UPDATE_DESC), sparking_duration)
+	if(user)
+		to_chat(user, span_notice("You break the lock on [src]."))
+	return TRUE
 
 /obj/structure/closet/secure_closet/click_alt(mob/user)
 	togglelock(user)
@@ -84,8 +86,7 @@
 	. = ..()
 	if(locked && broken == 0 && user.a_intent != INTENT_HARM) // Stage one
 		to_chat(user, span_notice("Вы начинаете откручивать панель замка [src]..."))
-		CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-		if(I.use_tool(src, user, 16 SECONDS * lockpick_mod, volume = I.tool_volume))
+		if(I.use_tool(src, user, 16 SECONDS, volume = I.tool_volume))
 			if(prob(95)) // EZ
 				to_chat(user, span_notice("Вы успешно открутили и сняли панель с замка [src]!"))
 				desc += " Панель управления снята."
@@ -103,10 +104,8 @@
 	. = ..()
 	if(locked && broken == 3 && user.a_intent != INTENT_HARM) // Stage two
 		to_chat(user, span_notice("Вы начинаете подготавливать провода панели [src]..."))
-		CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-		if(I.use_tool(src, user, 16 SECONDS * lockpick_mod, volume = I.tool_volume))
-			CALCULATE_SKILL_MOD(user, LOCKPICK_POSITIVE_CHANCE_MOD, prob_mod)
-			if(prob(80 * prob_mod)) // Good hacker!
+		if(I.use_tool(src, user, 16 SECONDS, volume = I.tool_volume))
+			if(prob(80)) // Good hacker!
 				to_chat(user, span_notice("Вы успешно подготовили провода панели замка [src]!"))
 				desc += " Провода отключены и торчат наружу."
 				broken = 2
@@ -120,10 +119,8 @@
 	. = ..()
 	if(locked && broken == 2 && user.a_intent != INTENT_HARM) // Stage three
 		to_chat(user, span_notice("Вы начинаете подключать провода панели замка [src] к [I]..."))
-		CALCULATE_SKILL_MOD(user, LOCKPICK_SPEED_MOD, lockpick_mod)
-		if(I.use_tool(src, user, 16 SECONDS * lockpick_mod, volume = I.tool_volume))
-			CALCULATE_SKILL_MOD(user, LOCKPICK_POSITIVE_CHANCE_MOD, prob_mod)
-			if(prob(80 * prob_mod)) // Good hacker!
+		if(I.use_tool(src, user, 16 SECONDS, volume = I.tool_volume))
+			if(prob(80)) // Good hacker!
 				desc += " Замок отключен."
 				broken = 0 // Can be emagged
 				emag_act(user)

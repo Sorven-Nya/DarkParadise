@@ -116,9 +116,7 @@
 	..()
 	make_babies()
 
-/mob/living/simple_animal/pet/cat/verb/sit()
-	set name = "Сесть"
-	set category = VERB_CATEGORY_IC
+GAME_VERB(/mob/living/simple_animal/pet/cat, sit, "Сесть", VERB_CATEGORY_IC)
 
 	if(resting)
 		set_resting(FALSE)
@@ -168,7 +166,7 @@
 				custom_emote(EMOTE_VISIBLE, pick("вылизыва%(ет,ют)% шерсть.", "подёргива%(ет,ют)% усами.", "отряхива%(ет,ют)% шерсть."))
 
 	//MICE!
-	if(eats_mice && isturf(loc) && !incapacitated())
+	if(eats_mice && isturf(loc) && !incapacitated)
 		for(var/mob/living/simple_animal/mouse/mouse in view(1, src))
 			if(!mouse.stat && Adjacent(mouse))
 				custom_emote(EMOTE_VISIBLE, "броса%(ет,ют)%ся на мышь!")
@@ -238,7 +236,7 @@
 
 /mob/living/simple_animal/pet/cat/Syndi/Initialize(mapload)
 	. = ..()
-	add_language(LANGUAGE_GALACTIC_COMMON)
+	grant_language(/datum/language/common)
 	ADD_TRAIT(src, TRAIT_NO_BREATH, INNATE_TRAIT)
 
 /mob/living/simple_animal/pet/cat/Syndi/ComponentInitialize()
@@ -279,14 +277,14 @@
 		if(D.icon_state != "donut2")
 			D.name = "frosted donut"
 			D.icon_state = "donut2"
-			D.reagents.add_reagent("sprinkles", 2)
+			D.reagents.add_reagent(/datum/reagent/consumable/sprinkles, 2)
 			D.filling_color = "#FF69B4"
 
 /mob/living/simple_animal/pet/cat/cak/attack_hand(mob/living/L)
 	..()
 	if(L.a_intent == INTENT_HARM && L.reagents && !stat)
-		L.reagents.add_reagent("nutriment", 0.4)
-		L.reagents.add_reagent("vitamin", 0.4)
+		L.reagents.add_reagent(/datum/reagent/consumable/nutriment, 0.4)
+		L.reagents.add_reagent(/datum/reagent/consumable/nutriment/vitamin, 0.4)
 
 /mob/living/simple_animal/pet/cat/cak/CheckParts(list/parts)
 	..()

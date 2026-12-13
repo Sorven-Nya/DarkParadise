@@ -74,8 +74,6 @@
 	var/offstation_role = FALSE //set to true for ERT, deathsquad, abductors, etc, that can go from and to z2 at will and shouldn't be antag targets
 	var/list/restricted_roles = list()
 
-	var/rev_cooldown = 0
-
 	var/list/spell_list
 	var/datum/martial_art/martial_art
 	var/list/known_martial_arts = list()
@@ -84,13 +82,11 @@
 
 	var/datum/job/assigned_job
 	var/list/datum/objective/objectives = list()
-	var/list/datum/objective/special_verbs = list()
 
 	var/list/targets = list()
 
 	var/has_been_rev = 0//Tracks if this mind has been a rev or not
 
-	var/miming = 0 // Mime's vow of silence
 	var/list/antag_datums
 
 	/// this mind's ANTAG_HUD should have this icon_state
@@ -102,7 +98,6 @@
 	var/datum/mind/soulOwner //who owns the soul.  Under normal circumstances, this will point to src
 	var/hasSoul = TRUE
 
-	var/isholy = FALSE // is this person a chaplain or admin role allowed to use bibles
 	var/isblessed = FALSE // is this person blessed by a chaplain?
 	var/num_blessed = 0 // for prayers
 
@@ -125,27 +120,9 @@
 	///a list of objectives that a player with this job could complete for space credit rewards
 	var/list/job_objectives = list()
 
-	/// Flag for skills initialization
-	var/datum/weakref/skills_initialized
-	/// List of skill levels (associative map of type to level (number))
-	var/list/skills = list()
-	/// Available free skill points
-	var/free_skill_points = BASIC_SKILL_POINTS_COUNT
-	/// Temp variable for skill leveling (for skill_select_win works)
-	var/list/selected_skills = null
-	var/list/selected_skills_levels = list()
-	/// Active temporaly skill bonuses from skill manuals
-	var/list/active_skill_bonuses = list()
-	/// Active skill bonuses from skill manuals
-	var/list/manual_skill_bonuses = list()
-	/// Active skill bonuses from neurotrainer
-	var/list/active_neurotrainer_bonuses = list()
-	var/list/job_alt_skills
-	/// Active skill bonuses from skill manuals
-	var/list/read_manuals = list()
-
 	///Owned cyborg skin permissions
 	var/list/cyborg_skin_permissions = list()
+
 
 /datum/mind/New(new_key)
 	key = new_key
@@ -163,7 +140,6 @@
 
 		qdel(antag)
 
-	unregister_skill_signals_for_user(current)
 	current = null
 	soulOwner = null
 	return ..()
@@ -209,13 +185,21 @@
 	if(new_character.mind) // remove any mind currently in our new body's mind variable
 		new_character.mind.current = null
 
+	if(old_current && !QDELETED(old_current) && !isnewplayer(old_current))
+		var/datum/language_holder/empty/temp_holder = new()
+		var/datum/language_holder/old_holder = old_current.get_language_holder()
+		var/datum/language_holder/new_holder = new_character.get_language_holder()
+		new_holder.transfer_mind_languages(temp_holder)
+		old_holder.transfer_mind_languages(new_holder)
+		temp_holder.transfer_mind_languages(old_holder)
+		qdel(temp_holder)
+
 	current = new_character // link ourself to our new body
 	new_character.mind = src // and link our new body to ourself
 
 
 	transfer_antag_huds(hud_to_transfer) // inherit the antag HUD
 	transfer_actions(new_character, old_current)
-	register_skill_signals_for_user(current)
 
 	if(martial_art)
 		for(var/datum/martial_art/MA in known_martial_arts)
@@ -292,10 +276,10 @@
 	for(var/datum/objective/objective in get_all_objectives())
 		. += "<b>Objective #[obj_count++]</b>: [objective.explanation_text]"
 		if(admin)
-			. += " <a href='byond://?src=[UID()];obj_edit=[objective.UID()]'>Edit</a> " // Edit
-			. += "<a href='byond://?src=[UID()];obj_delete=[objective.UID()]'>Delete</a> " // Delete
+			. += " <a href='byond://?src=[UID()];[HrefToken()];obj_edit=[objective.UID()]'>Edit</a> " // Edit
+			. += "<a href='byond://?src=[UID()];[HrefToken()];obj_delete=[objective.UID()]'>Delete</a> " // Delete
 
-			. += "<a href='byond://?src=[UID()];obj_completed=[objective.UID()]'>" // Mark Completed
+			. += "<a href='byond://?src=[UID()];[HrefToken()];obj_completed=[objective.UID()]'>" // Mark Completed
 			. += "<font color=[objective.completed ? "green" : "red"]>Toggle Completion</font>"
 			. += "</a>"
 		. += "<br>"
@@ -345,164 +329,190 @@
 
 /datum/mind/proc/memory_edit_implant(mob/living/carbon/human/H)
 	if(isertmindshielded(H))
-		. = "ERT Mindshield Implant:<a href='byond://?src=[UID()];implant=ertremove'>Remove</a>|<b><font color='green'>ERT Implanted</font></b></br>"
+		. = "ERT Mindshield Implant:<a href='byond://?src=[UID()];[HrefToken()];implant=ertremove'>Remove</a>|<b><font color='green'>ERT Implanted</font></b></br>"
 	else if(ismindshielded(H))
-		. = "Mindshield Implant:<a href='byond://?src=[UID()];implant=remove'>Remove</a>|<b><font color='green'>Implanted</font></b></br>"
+		. = "Mindshield Implant:<a href='byond://?src=[UID()];[HrefToken()];implant=remove'>Remove</a>|<b><font color='green'>Implanted</font></b></br>"
 	else
-		. = "Mindshield Implant:<b>No Implant</b>|<a href='byond://?src=[UID()];implant=add'>Implant [H.p_them()]!</a></br> or <a href='byond://?src=[UID()];implant=ertadd'>ERT implant [H.p_them()]!</a></br>"
+		. = "Mindshield Implant:<b>No Implant</b>|<a href='byond://?src=[UID()];[HrefToken()];implant=add'>Implant [H.p_them()]!</a></br> or <a href='byond://?src=[UID()];[HrefToken()];implant=ertadd'>ERT implant [H.p_them()]!</a></br>"
 
 /datum/mind/proc/memory_edit_revolution(mob/living/carbon/human/H)
 	. = _memory_edit_header("revolution")
-	if(src in SSticker.mode.head_revolutionaries)
-		. += "<a href='byond://?src=[UID()];revolution=clear'>no</a>|<b><font color='red'>HEADREV</font></b>|<a href='byond://?src=[UID()];revolution=rev'>rev</a>"
-		. += " <a href='byond://?src=[UID()];revolution=reequip'>Reequip</a> (gives security HUD and spray can)."
+	if(has_antag_datum(/datum/antagonist/rev/head))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];revolution=clear'>no</a>|<b><font color='red'>HEADREV</font></b>|<a href='byond://?src=[UID()];[HrefToken()];revolution=volunteer'>volunteer</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=slave'>slave</a>"
+		. += " <a href='byond://?src=[UID()];[HrefToken()];revolution=reequip'>Reequip</a> (gives security HUD and spray can)."
 		if(!length(objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];revolution=autoobjectives'>Set to kill all heads</a>."
-	else if(src in SSticker.mode.revolutionaries)
-		. += "<a href='byond://?src=[UID()];revolution=clear'>no</a>|<a href='byond://?src=[UID()];revolution=headrev'>headrev</a>|<b><font color='red'>REV</font></b>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];revolution=autoobjectives'>Set to kill all heads</a>."
+	else if(has_antag_datum(/datum/antagonist/rev/volunteer))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];revolution=clear'>no</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=headrev'>headrev</a>|<b><font color='red'>VOLUNTEER</font></b>|<a href='byond://?src=[UID()];[HrefToken()];revolution=slave'>slave</a>"
+	else if(has_antag_datum(/datum/antagonist/rev/slave))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];revolution=clear'>no</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=headrev'>headrev</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=volunteer'>volunteer</a>|<b><font color='red'>SLAVE</font></b>"
 	else if(ismindshielded(H))
-		. += "<b>NO</b>|headrev|rev"
+		. += "<b>NO</b>|headrev|volunteer|slave"
 	else
-		. += "<b>NO</b>|<a href='byond://?src=[UID()];revolution=headrev'>headrev</a>|<a href='byond://?src=[UID()];revolution=rev'>rev</a>"
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];revolution=headrev'>headrev</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=volunteer'>volunteer</a>|<a href='byond://?src=[UID()];[HrefToken()];revolution=slave'>slave</a>"
 
 	. += _memory_edit_role_enabled(ROLE_REV)
 
 /datum/mind/proc/memory_edit_cult(mob/living/carbon/human/H)
 	. = _memory_edit_header("cult")
-	if(src in SSticker.mode.cult)
-		. += "<a href='byond://?src=[UID()];cult=clear'>no</a>|<b><font color='red'>CULTIST</font></b>"
-		. += "<br>Give <a href='byond://?src=[UID()];cult=dagger'>dagger</a>|<a href='byond://?src=[UID()];cult=runedmetal'>runedmetal</a>."
+	if(has_antag_datum(/datum/antagonist/cult))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];cult=clear'>no</a>|<b><font color='red'>CULTIST</font></b>"
+		. += "<br>Give <a href='byond://?src=[UID()];[HrefToken()];cult=dagger'>dagger</a>|<a href='byond://?src=[UID()];[HrefToken()];cult=runedmetal'>runedmetal</a>."
 	else
-		. += "<b>NO</b>|<a href='byond://?src=[UID()];cult=cultist'>cultist</a>"
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];cult=cultist'>cultist</a>"
 
 	. += _memory_edit_role_enabled(ROLE_CULTIST)
 
 /datum/mind/proc/memory_edit_clockwork(mob/living/carbon/human/H)
 	. = _memory_edit_header("clockwork")
-	if(src in SSticker.mode.clockwork_cult)
-		. += "<a href='byond://?src=[UID()];clock=clear'>no</a>|<b><font color='red'>CLOCKER</font></b>"
-		. += "<br>Give <a href='byond://?src=[UID()];clock=clockslab'>clockslab</a>|<a href='byond://?src=[UID()];clock=brassmetal'>brassmetal</a>."
+	if(has_antag_datum(/datum/antagonist/clockwork))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];clock=clear'>no</a>|<b><font color='red'>CLOCKER</font></b>"
+		. += "<br>Give <a href='byond://?src=[UID()];[HrefToken()];clock=clockslab'>clockslab</a>|<a href='byond://?src=[UID()];[HrefToken()];clock=brassmetal'>brassmetal</a>."
 	else
-		. += "<b>NO</b>|<a href='byond://?src=[UID()];clock=clocker'>clocker</a>"
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];clock=clocker'>clocker</a>"
 
 	. += _memory_edit_role_enabled(ROLE_CLOCKER)
 
 /datum/mind/proc/memory_edit_clockwork_silicon()
 	. = _memory_edit_header("clockwork")
 	if(isrobot(current))
-		if(src in SSticker.mode.clockwork_cult)
-			. += "<a href='byond://?src=[UID()];siliclock=clearrobot'>no</a>|<b><font color='red'>CLOCKER</font></b>"
+		if(has_antag_datum(/datum/antagonist/clockwork))
+			. += "<a href='byond://?src=[UID()];[HrefToken()];siliclock=clearrobot'>no</a>|<b><font color='red'>CLOCKER</font></b>"
 		else
-			. += "<b>NO</b>|<a href='byond://?src=[UID()];siliclock=clockrobot'>clocker</a>"
+			. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];siliclock=clockrobot'>clocker</a>"
 	else if(isAI(current))
-		if(src in SSticker.mode.clockwork_cult)
+		if(has_antag_datum(/datum/antagonist/clockwork))
 			. += "no|<b><font color='red'>CLOCKER</font></b>"
 		else
-			. += "<b>NO</b>|<a href='byond://?src=[UID()];siliclock=clockai'>clocker</a>"
+			. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];siliclock=clockai'>clocker</a>"
 			. += "<b>By making AI clocker, all his slave cyborg will also become clockers! <font color='red'>The process cannot be undone!</font></b>"
 
 /*
-. += "<a href='byond://?src=[UID()];siliclock=clear'>no</a>|<b><font color='red'>CLOCKER</font></b>"
+. += "<a href='byond://?src=[UID()];[HrefToken()];siliclock=clear'>no</a>|<b><font color='red'>CLOCKER</font></b>"
 	else
-		. += "<b>NO</b>|<a href='byond://?src=[UID()];siliclock=clocker'>clocker</a>"
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];siliclock=clocker'>clocker</a>"
 */
 
 /datum/mind/proc/memory_edit_wizard(mob/living/carbon/human/H)
 	. = _memory_edit_header("wizard")
-	if(src in SSticker.mode.wizards)
-		. += "<b><font color='red'>WIZARD</font></b>|<a href='byond://?src=[UID()];wizard=clear'>no</a>"
-		. += "<br><a href='byond://?src=[UID()];wizard=lair'>To lair</a>, <a href='byond://?src=[UID()];common=undress'>undress</a>, <a href='byond://?src=[UID()];wizard=dressup'>dress up</a>, <a href='byond://?src=[UID()];wizard=name'>let choose name</a>."
+	if(has_antag_datum(/datum/antagonist/wizard, FALSE))
+		. += "<b><font color='red'>WIZARD</font></b>|<a href='byond://?src=[UID()];[HrefToken()];wizard=clear'>no</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];wizard=lair'>To lair</a>, <a href='byond://?src=[UID()];[HrefToken()];common=undress'>undress</a>, <a href='byond://?src=[UID()];[HrefToken()];wizard=dressup'>dress up</a>, <a href='byond://?src=[UID()];[HrefToken()];wizard=name'>let choose name</a>."
 		if(!length(objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];wizard=autoobjectives'>Randomize!</a>"
-	else if(src in SSticker.mode.apprentices)
-		. += "<b><font color='red'>WIZARD APPRENTICE</font></b>|<a href='byond://?src=[UID()];wizard=clear'>no</a>"
-		. += "<br><a href='byond://?src=[UID()];wizard=lair'>To lair</a>, <a href='byond://?src=[UID()];common=undress'>undress</a>, <a href='byond://?src=[UID()];wizard=dressup'>dress up</a>, <a href='byond://?src=[UID()];wizard=name'>let choose name</a>."
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];wizard=autoobjectives'>Randomize!</a>"
+	else if(has_antag_datum(/datum/antagonist/wizard/apprentice))
+		. += "<b><font color='red'>WIZARD APPRENTICE</font></b>|<a href='byond://?src=[UID()];[HrefToken()];wizard=clear'>no</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];wizard=lair'>To lair</a>, <a href='byond://?src=[UID()];[HrefToken()];common=undress'>undress</a>, <a href='byond://?src=[UID()];[HrefToken()];wizard=dressup'>dress up</a>, <a href='byond://?src=[UID()];[HrefToken()];wizard=name'>let choose name</a>."
 		if(!length(objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];wizard=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];wizard=autoobjectives'>Randomize!</a>"
 	else
-		. += "<b>NO</b>|<a href='byond://?src=[UID()];wizard=wizard'>wizard</a>|<a href='byond://?src=[UID()];wizard=apprentice'>apprentice</a>"
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];wizard=wizard'>wizard</a>|<a href='byond://?src=[UID()];[HrefToken()];wizard=apprentice'>apprentice</a>"
 	. += _memory_edit_role_enabled(ROLE_WIZARD)
 
 /datum/mind/proc/memory_edit_changeling(mob/living/carbon/human/H)
 	. = _memory_edit_header("changeling", list("traitorchan", "traitorthiefchan", "thiefchan", "changelingthief"))
 	var/datum/antagonist/changeling/cling = has_antag_datum(/datum/antagonist/changeling)
 	if(cling)
-		. += "<b><font color='red'>CHANGELING</font></b>|<a href='byond://?src=[UID()];changeling=clear'>no</a>"
+		. += "<b><font color='red'>CHANGELING</font></b>|<a href='byond://?src=[UID()];[HrefToken()];changeling=clear'>no</a>"
 		if(!length(cling.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];changeling=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];changeling=autoobjectives'>Randomize!</a>"
 		if(length(cling.absorbed_dna))
 			var/datum/dna/DNA = cling.absorbed_dna[1]
 			if(current.real_name != DNA.real_name)
-				. += "<br><a href='byond://?src=[UID()];changeling=initialdna'>Transform to initial appearance.</a>"
+				. += "<br><a href='byond://?src=[UID()];[HrefToken()];changeling=initialdna'>Transform to initial appearance.</a>"
 	else
-		. += "<a href='byond://?src=[UID()];changeling=changeling'>changeling</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];changeling=changeling'>changeling</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_CHANGELING)
+
+/datum/mind/proc/memory_edit_heretic(mob/living/carbon/human/H)
+	. = _memory_edit_header("heretic", list())
+	var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+	if(heretic_datum)
+		. += "<b><font color='red'>HERETIC</font></b>|<a href='byond://?src=[UID()];[HrefToken()];heretic=clear'>no</a>"
+		. += "<br>Очки знаний: <a href='byond://?src=[UID()];[HrefToken()];heretic=points'>[heretic_datum.knowledge_points]</a>"
+		. += " | Жертвоприношений: [heretic_datum.total_sacrifices]"
+		var/list/target_names = list()
+		for(var/mob/living/carbon/human/target as anything in heretic_datum.sac_targets)
+			target_names += "[target.real_name] ([target.mind?.assigned_role || "человек"])"
+		. += "<br>Текущие цели: [english_list(target_names, nothing_text = "нет")]"
+		// Mirrors TG/selfharm get_admin_commands(): show heart-target controls once the heretic
+		// actually has a Living Heart, otherwise offer to grant one.
+		switch(heretic_datum.has_living_heart())
+			if(HERETIC_HAS_LIVING_HEART)
+				. += "<br><a href='byond://?src=[UID()];[HrefToken()];heretic=addsac'>Добавить цель (отмеченный моб)</a>"
+				. += " | <a href='byond://?src=[UID()];[HrefToken()];heretic=remsac'>Убрать цель</a>"
+			else
+				. += "<br><a href='byond://?src=[UID()];[HrefToken()];heretic=heart'>Выдать Живое Сердце</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];heretic=focus'>Выдать фокус</a>"
+	else
+		. += "<a href='byond://?src=[UID()];[HrefToken()];heretic=heretic'>heretic</a>|<b>NO</b>"
+
+	. += _memory_edit_role_enabled(ROLE_HERETIC)
 
 /datum/mind/proc/memory_edit_vampire(mob/living/carbon/human/H)
 	. = _memory_edit_header("vampire", list("traitorvamp"))
 	var/datum/antagonist/vampire/vamp = has_antag_datum(/datum/antagonist/vampire)
 	if(vamp)
-		. += "<b><font color='red'>[is_goon_vampire(src)? "GOON VAMPIRE" : "VAMPIRE" ]</font></b>|<a href='byond://?src=[UID()];vampire=clear'>no</a>"
-		. += "<br>Usable blood: <a href='byond://?src=[UID()];vampire=edit_usable_blood'>[vamp.bloodusable]</a>"
-		. += " | Total blood: <a href='byond://?src=[UID()];vampire=edit_total_blood'>[vamp.bloodtotal]</a>"
+		. += "<b><font color='red'>[is_goon_vampire(src)? "GOON VAMPIRE" : "VAMPIRE" ]</font></b>|<a href='byond://?src=[UID()];[HrefToken()];vampire=clear'>no</a>"
+		. += "<br>Usable blood: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_usable_blood'>[vamp.bloodusable]</a>"
+		. += " | Total blood: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_total_blood'>[vamp.bloodtotal]</a>"
 		var/has_subclass = !QDELETED(vamp.subclass)
-		. += "<br>Subclass: <a href='byond://?src=[UID()];vampire=change_subclass'>[has_subclass ? capitalize(vamp.subclass.name) : "None"]</a>"
-		. += "<br>Diablerie level: <a href='byond://?src=[UID()];vampire=diablerie_level'>[vamp.diablerie ? vamp.diablerie.diablerie_count : "Нет"]</a>"
+		. += "<br>Subclass: <a href='byond://?src=[UID()];[HrefToken()];vampire=change_subclass'>[has_subclass ? capitalize(vamp.subclass.name) : "None"]</a>"
+		. += "<br>Diablerie level: <a href='byond://?src=[UID()];[HrefToken()];vampire=diablerie_level'>[vamp.diablerie ? vamp.diablerie.diablerie_count : "Нет"]</a>"
 		if(has_subclass)
-			. += " | Force full power: <a href='byond://?src=[UID()];vampire=full_power_override'>[vamp.subclass.full_power_override ? "Yes" : "No"]</a>"
+			. += " | Force full power: <a href='byond://?src=[UID()];[HrefToken()];vampire=full_power_override'>[vamp.subclass.full_power_override ? "Yes" : "No"]</a>"
 			if(istype(vamp.subclass, /datum/vampire_subclass/bestia) || istype(vamp.subclass, /datum/vampire_subclass/ancient))
-				. += "<br><b>Trophies:</b><br>Hearts: <a href='byond://?src=[UID()];vampire=edit_hearts'>[vamp.subclass.trophies[INTERNAL_ORGAN_HEART]]</a>"
-				. += " | Lungs: <a href='byond://?src=[UID()];vampire=edit_lungs'>[vamp.subclass.trophies[INTERNAL_ORGAN_LUNGS]]</a>"
-				. += " | Livers: <a href='byond://?src=[UID()];vampire=edit_livers'>[vamp.subclass.trophies[INTERNAL_ORGAN_LIVER]]</a>"
-				. += "<br>Kidneys: <a href='byond://?src=[UID()];vampire=edit_kidneys'>[vamp.subclass.trophies[INTERNAL_ORGAN_KIDNEYS]]</a>"
-				. += " | Eyes: <a href='byond://?src=[UID()];vampire=edit_eyes'>[vamp.subclass.trophies[INTERNAL_ORGAN_EYES]]</a>"
-				. += " | Ears: <a href='byond://?src=[UID()];vampire=edit_ears'>[vamp.subclass.trophies[INTERNAL_ORGAN_EARS]]</a>"
+				. += "<br><b>Trophies:</b><br>Hearts: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_hearts'>[vamp.subclass.trophies[INTERNAL_ORGAN_HEART]]</a>"
+				. += " | Lungs: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_lungs'>[vamp.subclass.trophies[INTERNAL_ORGAN_LUNGS]]</a>"
+				. += " | Livers: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_livers'>[vamp.subclass.trophies[INTERNAL_ORGAN_LIVER]]</a>"
+				. += "<br>Kidneys: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_kidneys'>[vamp.subclass.trophies[INTERNAL_ORGAN_KIDNEYS]]</a>"
+				. += " | Eyes: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_eyes'>[vamp.subclass.trophies[INTERNAL_ORGAN_EYES]]</a>"
+				. += " | Ears: <a href='byond://?src=[UID()];[HrefToken()];vampire=edit_ears'>[vamp.subclass.trophies[INTERNAL_ORGAN_EARS]]</a>"
 		if(!length(vamp.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];vampire=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];vampire=autoobjectives'>Randomize!</a>"
 	else
-		. += "<a href='byond://?src=[UID()];vampire=vampire'>vampire</a>|"
-		. += "<a href='byond://?src=[UID()];vampire=goonvampire'>goon vampire</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];vampire=vampire'>vampire</a>|"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];vampire=goonvampire'>goon vampire</a>|"
+		if(current.HasDisease(/datum/disease/virus/blood_plague))
+			. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];vampire=vampirevirusno'><font color='red'>dis-infect</font></a>"
+		else
+			. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];vampire=vampirevirus'>infect</a>"
+
 
 	. += _memory_edit_role_enabled(ROLE_VAMPIRE)
-	/** Enthralled ***/
-	. += "<br><b><i>enthralled</i></b>: "
-	if(has_antag_datum(/datum/antagonist/mindslave/thrall))
-		. += "<b><font color='red'>THRALL</font></b>|<a href='byond://?src=[UID()];vampthrall=clear'>no</a>"
-	else
-		. += "thrall|<b>NO</b>"
 
 /datum/mind/proc/memory_edit_nuclear(mob/living/carbon/human/H)
 	. = _memory_edit_header("nuclear")
 	if(has_antag_datum(/datum/antagonist/nuclear_operative))
-		. += "<b>[span_red("OPERATIVE")]|<a href='byond://?src=[UID()];nuclear=clear'>no</a>"
-		. += "<br><a href='byond://?src=[UID()];nuclear=lair'>To shuttle</a>, <a href='byond://?src=[UID()];common=undress'>undress</a>, <a href='byond://?src=[UID()];nuclear=dressup'>dress up</a>."
+		. += "<b>[span_red("OPERATIVE")]|<a href='byond://?src=[UID()];[HrefToken()];nuclear=clear'>no</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];nuclear=lair'>To shuttle</a>, <a href='byond://?src=[UID()];[HrefToken()];common=undress'>undress</a>, <a href='byond://?src=[UID()];[HrefToken()];nuclear=dressup'>dress up</a>."
 		var/code = GLOB.nuke_codes[/obj/machinery/nuclearbomb/syndicate]
 		if(code)
 			. += "Syndicate Code is [code]."
 	else
-		. += "<a href='byond://?src=[UID()];nuclear=nuclear'>operative</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];nuclear=nuclear'>operative</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_OPERATIVE)
 
 /datum/mind/proc/memory_edit_shadowling(mob/living/carbon/human/H)
 	. = _memory_edit_header("shadowling")
-	if(src in SSticker.mode.shadows)
-		. += "<b><font color='red'>SHADOWLING</font></b>|thrall|<a href='byond://?src=[UID()];shadowling=clear'>no</a>"
-	else if(src in SSticker.mode.shadowling_thralls)
-		. += "Shadowling|<b><font color='red'>THRALL</font></b>|<a href='byond://?src=[UID()];shadowling=clear'>no</a>"
+	if(has_antag_datum(/datum/antagonist/shadowling))
+		. += "<b><font color='red'>SHADOWLING</font></b>|thrall|<a href='byond://?src=[UID()];[HrefToken()];shadowling=clear'>no</a>"
+	else if(has_antag_datum(/datum/antagonist/shadowling_thrall))
+		. += "Shadowling|<b><font color='red'>THRALL</font></b>|<a href='byond://?src=[UID()];[HrefToken()];shadowling=clear'>no</a>"
 	else
-		. += "<a href='byond://?src=[UID()];shadowling=shadowling'>shadowling</a>|<a href='byond://?src=[UID()];shadowling=thrall'>thrall</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];shadowling=shadowling'>shadowling</a>|<a href='byond://?src=[UID()];[HrefToken()];shadowling=thrall'>thrall</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_SHADOWLING)
 
 /datum/mind/proc/memory_edit_abductor(mob/living/carbon/human/H)
 	. = _memory_edit_header("abductor")
-	if(src in SSticker.mode.abductors)
-		. += "<b><font color='red'>ABDUCTOR</font></b>|<a href='byond://?src=[UID()];abductor=clear'>no</a>"
-		. += "|<a href='byond://?src=[UID()];common=undress'>undress</a>|<a href='byond://?src=[UID()];abductor=equip'>equip</a>"
+	if(has_antag_datum(/datum/antagonist/abductor))
+		. += "<b><font color='red'>ABDUCTOR</font></b>|<a href='byond://?src=[UID()];[HrefToken()];abductor=clear'>no</a>"
+		. += "|<a href='byond://?src=[UID()];[HrefToken()];common=undress'>undress</a>|<a href='byond://?src=[UID()];[HrefToken()];abductor=equip'>equip</a>"
 	else
-		. += "<a href='byond://?src=[UID()];abductor=abductor'>abductor</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];abductor=abductor'>abductor</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_ABDUCTOR)
 
@@ -510,12 +520,12 @@
 	. = _memory_edit_header("ninja")
 	var/datum/antagonist/ninja/ninja_datum = has_antag_datum(/datum/antagonist/ninja)
 	if(ninja_datum)
-		. += "<b><font color='red'>Ninja</font></b>|<a href='byond://?src=[UID()];ninja=clear'>no</a>"
-		. += "<br><a href='byond://?src=[UID()];ninja=dojo'>To dojo</a>, <a href='byond://?src=[UID()];common=undress'>undress</a>, <a href='byond://?src=[UID()];ninja=dressup'>dress up</a>, <a href='byond://?src=[UID()];ninja=name'>let choose name</a>."
+		. += "<b><font color='red'>Ninja</font></b>|<a href='byond://?src=[UID()];[HrefToken()];ninja=clear'>no</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];ninja=dojo'>To dojo</a>, <a href='byond://?src=[UID()];[HrefToken()];common=undress'>undress</a>, <a href='byond://?src=[UID()];[HrefToken()];ninja=dressup'>dress up</a>, <a href='byond://?src=[UID()];[HrefToken()];ninja=name'>let choose name</a>."
 		if(!length(ninja_datum.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];ninja=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];ninja=autoobjectives'>Randomize!</a>"
 	else
-		. += "<a href='byond://?src=[UID()];ninja=ninja'>ninja</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];ninja=ninja'>ninja</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_NINJA)
 
@@ -523,14 +533,14 @@
 	. = _memory_edit_header("devil", list("devilagents"))
 	var/datum/antagonist/devil/devilinfo = has_antag_datum(/datum/antagonist/devil)
 	if(devilinfo)
-		. += "<b>[span_red("DEVIL")]</b>|<a href='byond://?src=[UID()];devil=clear'>no</a>"
-		. += "<br><a href='byond://?src=[UID()];devil=panel'>Devil panel</a>"
-		. += "<br><a href='byond://?src=[UID()];devil=rank'>Increase rank</a>"
+		. += "<b>[span_red("DEVIL")]</b>|<a href='byond://?src=[UID()];[HrefToken()];devil=clear'>no</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];devil=panel'>Devil panel</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];devil=rank'>Increase rank</a>"
 
 	else if(has_antag_datum(/datum/antagonist/sintouched))
-		. += "<b>[span_red("SINTOUCHED")]</b>|<a href='byond://?src=[UID()];devil=clear'>no</a>"
+		. += "<b>[span_red("SINTOUCHED")]</b>|<a href='byond://?src=[UID()];[HrefToken()];devil=clear'>no</a>"
 	else
-		. += "<a href='byond://?src=[UID()];devil=devil'>devil</a>|<a href='byond://?src=[UID()];devil=sintouched'>sintouched</a>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];devil=devil'>devil</a>|<a href='byond://?src=[UID()];[HrefToken()];devil=sintouched'>sintouched</a>"
 
 	. += _memory_edit_role_enabled(ROLE_DEVIL)
 
@@ -538,33 +548,33 @@
 	. = _memory_edit_header("dragon")
 	var/datum/antagonist/space_dragon/dragon_datum = has_antag_datum(/datum/antagonist/space_dragon)
 	if(dragon_datum)
-		. += "<b><font color='red'>SPACE DRAGON</font></b>|<a href='byond://?src=[UID()];space_dragon=clear'>no</a>"
+		. += "<b><font color='red'>SPACE DRAGON</font></b>|<a href='byond://?src=[UID()];[HrefToken()];space_dragon=clear'>no</a>"
 	else
-		. += "<a href='byond://?src=[UID()];space_dragon=space_dragon'>space dragon</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];space_dragon=space_dragon'>space dragon</a>|<b>NO</b>"
 
 /datum/mind/proc/memory_edit_eventmisc(mob/living/H)
 	. = _memory_edit_header("event", list())
-	if(src in SSticker.mode.eventmiscs)
-		. += "<b>YES</b>|<a href='byond://?src=[UID()];eventmisc=clear'>no</a>"
+	if(has_antag_datum(/datum/antagonist/eventmisc))
+		. += "<b>YES</b>|<a href='byond://?src=[UID()];[HrefToken()];eventmisc=clear'>no</a>"
 	else
-		. += "<a href='byond://?src=[UID()];eventmisc=eventmisc'>Event Role</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];eventmisc=eventmisc'>Event Role</a>|<b>NO</b>"
 
 /datum/mind/proc/memory_edit_blob()
 	. = _memory_edit_header("blob")
 	if(isblobinfected(src))
-		. += "|<b><font color='red'>BLOB</font></b>|<a href='byond://?src=[UID()];blob=clear'>deblobize</a>"
-		. += "|<a href='byond://?src=[UID()];blob=burst'>burst blob</a>"
+		. += "|<b><font color='red'>BLOB</font></b>|<a href='byond://?src=[UID()];[HrefToken()];blob=clear'>deblobize</a>"
+		. += "|<a href='byond://?src=[UID()];[HrefToken()];blob=burst'>burst blob</a>"
 	else if(isblobovermind(src))
 		var/mob/camera/blob/blob_overmind = current
 		if(istype(blob_overmind))
 			. += "|<b><font color='red'>BLOB Overmind</font></b>|"
-			. += "<br/><b>Total points: <a href='byond://?src=[UID()];blob=set_points'>[blob_overmind.blob_points]</a>/[blob_overmind.max_blob_points]</b>"
-			. += "<br/><b>Infinity points: <a href='byond://?src=[UID()];blob=inf_points'>[(blob_overmind.is_infinity)? "ON" : "OFF"]</a></b>"
-			. += "<br/><b>Blob strain: <a href='byond://?src=[UID()];blob=select_strain'>[blob_overmind.blobstrain? "<font color=\"[blob_overmind.blobstrain.color]\">[blob_overmind?.blobstrain?.name]</font>" : "None"]</a></b>"
+			. += "<br/><b>Total points: <a href='byond://?src=[UID()];[HrefToken()];blob=set_points'>[blob_overmind.blob_points]</a>/[blob_overmind.max_blob_points]</b>"
+			. += "<br/><b>Infinity points: <a href='byond://?src=[UID()];[HrefToken()];blob=inf_points'>[(blob_overmind.is_infinity)? "ON" : "OFF"]</a></b>"
+			. += "<br/><b>Blob strain: <a href='byond://?src=[UID()];[HrefToken()];blob=select_strain'>[blob_overmind.blobstrain? "<font color=\"[blob_overmind.blobstrain.color]\">[blob_overmind?.blobstrain?.name]</font>" : "None"]</a></b>"
 	else if(isblobminion(src))
 		. += "|<b><font color='red'>BLOB Minion</font></b>|"
 	else if(current.can_be_blob())
-		. += "<a href='byond://?src=[UID()];blob=blob'>blobize</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];blob=blob'>blobize</a>|<b>NO</b>"
 	. += _memory_edit_role_enabled(ROLE_BLOB)
 
 /datum/mind/proc/memory_edit_terrors()
@@ -573,8 +583,17 @@
 	if(spider_datum)
 		. += "|<b><font color='red'>[spider_datum.spider_category]</font></b>"
 	else
-		. += "<a href='byond://?src=[UID()];terror=datumise'>datumise</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];terror=datumise'>datumise</a>|<b>NO</b>"
 	. += _memory_edit_role_enabled(ROLE_TERROR_SPIDER)
+
+/datum/mind/proc/memory_edit_swarmers()
+	. = _memory_edit_header("swarmers")
+	var/datum/antagonist/swarmer/swarmer_datum = has_antag_datum(/datum/antagonist/swarmer/)
+	if(swarmer_datum)
+		. += "|<b><font color='red'>Свармер</font></b>"
+	else
+		. += "<a href='byond://?src=[UID()];[HrefToken()];swarmer=datumise'>datumise</a>|<b>NO</b>"
+	. += _memory_edit_role_enabled(ROLE_SWARMER)
 
 /datum/mind/proc/memory_edit_xenomorphs()
 	. = _memory_edit_header("xenomorphs")
@@ -582,18 +601,18 @@
 	if(xeno_datum)
 		. += "|<b><font color='red'>[xeno_datum.antag_menu_name]</font></b>"
 	else
-		. += "<a href='byond://?src=[UID()];xenomorph=datumise'>datumise</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];xenomorph=datumise'>datumise</a>|<b>NO</b>"
 	. += _memory_edit_role_enabled(ROLE_ALIEN)
 
 /datum/mind/proc/memory_edit_traitor()
 	. = _memory_edit_header("traitor", list("traitorchan", "traitorvamp", "traitorthief"))
 	var/datum/antagonist/traitor/traitor_datum = has_antag_datum(/datum/antagonist/traitor)
 	if(traitor_datum)
-		. += "<b><font color='red'>TRAITOR</font></b>|<a href='byond://?src=[UID()];traitor=clear'>no</a>"
+		. += "<b><font color='red'>TRAITOR</font></b>|<a href='byond://?src=[UID()];[HrefToken()];traitor=clear'>no</a>"
 		if(!length(traitor_datum.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];traitor=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];traitor=autoobjectives'>Randomize!</a>"
 	else
-		. += "<a href='byond://?src=[UID()];traitor=traitor'>traitor</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];traitor=traitor'>traitor</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_TRAITOR)
 	// Contractor
@@ -608,7 +627,7 @@
 			status = "<b><font color='darkorange'>CONTRACTOR (EXPIRED)</font></b>"
 		else
 			status = "<b><font color='orange'>CONTRACTOR (PENDING)</font></b>"
-		. += "[status]|<a href='byond://?src=[UID()];contractor=clear'>no</a>"
+		. += "[status]|<a href='byond://?src=[UID()];[HrefToken()];contractor=clear'>no</a>"
 		// List all their contracts
 		if(contractor_uplink)
 			. += "<br><b>Contracts:</b>"
@@ -617,9 +636,9 @@
 				for(var/co in contractor_uplink.hub.contracts)
 					var/datum/syndicate_contract/CO = co
 					. += "<br><b>Contract #[count++]</b>: "
-					. += "<a href='byond://?src=[UID()];cuid=[CO.UID()];contractor=target'><b>[CO.contract.target?.name || "Invalid target!"]</b></a>|"
-					. += "<a href='byond://?src=[UID()];cuid=[CO.UID()];contractor=locations'>locations</a>|"
-					. += "<a href='byond://?src=[UID()];cuid=[CO.UID()];contractor=other'>more</a>|"
+					. += "<a href='byond://?src=[UID()];[HrefToken()];cuid=[CO.UID()];contractor=target'><b>[CO.contract.target?.name || "Invalid target!"]</b></a>|"
+					. += "<a href='byond://?src=[UID()];[HrefToken()];cuid=[CO.UID()];contractor=locations'>locations</a>|"
+					. += "<a href='byond://?src=[UID()];[HrefToken()];cuid=[CO.UID()];contractor=other'>more</a>|"
 					switch(CO.status)
 						if(CONTRACT_STATUS_INVALID)
 							. += "<b>INVALID</b>"
@@ -627,23 +646,23 @@
 							. += "inactive"
 						if(CONTRACT_STATUS_ACTIVE)
 							. += "<b><font color='orange'>ACTIVE</font></b>|"
-							. += "<a href='byond://?src=[UID()];cuid=[CO.UID()];contractor=interrupt'>interrupt</a>|"
-							. += "<a href='byond://?src=[UID()];cuid=[CO.UID()];contractor=fail'>fail</a>"
+							. += "<a href='byond://?src=[UID()];[HrefToken()];cuid=[CO.UID()];contractor=interrupt'>interrupt</a>|"
+							. += "<a href='byond://?src=[UID()];[HrefToken()];cuid=[CO.UID()];contractor=fail'>fail</a>"
 						if(CONTRACT_STATUS_COMPLETED)
 							. += "<font color='green'>COMPLETED</font>"
 						if(CONTRACT_STATUS_FAILED)
 							. += "<font color='red'>FAILED</font>"
 				. += "<br>"
-				. += "<a href='byond://?src=[UID()];contractor=add'>Add Contract</a><br>"
-				. += "Claimable TC: <a href='byond://?src=[UID()];contractor=tc'>[contractor_uplink.hub.reward_tc_available]</a><br>"
-				. += "Available Rep: <a href='byond://?src=[UID()];contractor=rep'>[contractor_uplink.hub.rep]</a><br>"
+				. += "<a href='byond://?src=[UID()];[HrefToken()];contractor=add'>Add Contract</a><br>"
+				. += "Claimable TC: <a href='byond://?src=[UID()];[HrefToken()];contractor=tc'>[contractor_uplink.hub.reward_tc_available]</a><br>"
+				. += "Available Rep: <a href='byond://?src=[UID()];[HrefToken()];contractor=rep'>[contractor_uplink.hub.rep]</a><br>"
 			else
 				. += "<br>"
 				. += "<i>Has not logged in to contractor uplink</i>"
 	else
 		if(traitor_datum)
 			if(find_syndicate_uplink())
-				. += "<a href='byond://?src=[UID()];contractor=contractor'>contractor</a>|<b>NO</b>"
+				. += "<a href='byond://?src=[UID()];[HrefToken()];contractor=contractor'>contractor</a>|<b>NO</b>"
 			else
 				. += "contractor|<b>NO</b>|No Uplink"
 		else
@@ -651,7 +670,7 @@
 	// Mindslave
 	. += "<br><b><i>mindslaved</i></b>: "
 	if(has_antag_datum(/datum/antagonist/mindslave, FALSE))
-		. += "<b><font color='red'>MINDSLAVE</font></b>|<a href='byond://?src=[UID()];mindslave=clear'>no</a>"
+		. += "<b><font color='red'>MINDSLAVE</font></b>|<a href='byond://?src=[UID()];[HrefToken()];mindslave=clear'>no</a>"
 	else
 		. += "mindslave|<b>NO</b>"
 
@@ -659,11 +678,11 @@
 	. = _memory_edit_header("traitor", list("traitorchan", "traitorvamp", "traitorthief"))
 	var/datum/antagonist/malf_ai/malf_datum = has_antag_datum(/datum/antagonist/malf_ai)
 	if(malf_datum)
-		. += "<b><font color='red'>MALF AI</font></b>|<a href='byond://?src=[UID()];malf_ai=clear'>no</a>"
+		. += "<b><font color='red'>MALF AI</font></b>|<a href='byond://?src=[UID()];[HrefToken()];malf_ai=clear'>no</a>"
 		if(!length(malf_datum.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];malf_ai=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];malf_ai=autoobjectives'>Randomize!</a>"
 	else
-		. += "<a href='byond://?src=[UID()];malf_ai=malf_ai'>malf AI</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];malf_ai=malf_ai'>malf AI</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_MALF_AI)
 
@@ -671,25 +690,25 @@
 	. = _memory_edit_header("thief", list("traitorthief", "traitorthiefvamp", "traitorthiefchan", "thiefchan", "thiefvamp", "changelingthief", "vampirethief"))
 	var/datum/antagonist/thief/thief_datum = has_antag_datum(/datum/antagonist/thief)
 	if(thief_datum)
-		. += "<b><font color='red'>THIEF</font></b>|<a href='byond://?src=[UID()];thief=clear'>no</a>"
+		. += "<b><font color='red'>THIEF</font></b>|<a href='byond://?src=[UID()];[HrefToken()];thief=clear'>no</a>"
 		if(ishuman(current))
-			. += "|<a href='byond://?src=[UID()];thief=equip'>Equip</a>"
+			. += "|<a href='byond://?src=[UID()];[HrefToken()];thief=equip'>Equip</a>"
 		if(!length(thief_datum.objectives))
-			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];thief=autoobjectives'>Randomize!</a>"
+			. += "<br>Objectives are empty! <a href='byond://?src=[UID()];[HrefToken()];thief=autoobjectives'>Randomize!</a>"
 	else
-		. += "<a href='byond://?src=[UID()];thief=thief'>thief</a>|<b>NO</b>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];thief=thief'>thief</a>|<b>NO</b>"
 
 	. += _memory_edit_role_enabled(ROLE_THIEF)
 
 /datum/mind/proc/memory_edit_silicon()
 	. = "<i><b>Silicon</b></i>: "
 	var/mob/living/silicon/silicon = current
-	. = "<br>Current Laws: <b>[silicon.laws.name]</b> <a href='byond://?src=[UID()];silicon=lawmanager'>Law Manager</a>"
+	. = "<br>Current Laws: <b>[silicon.laws.name]</b> <a href='byond://?src=[UID()];[HrefToken()];silicon=lawmanager'>Law Manager</a>"
 	var/mob/living/silicon/robot/robot = current
 	if(istype(robot))
-		. += "<br><b>Cyborg Module: [robot.module ? robot.module : "None" ]</b> <a href='byond://?src=[UID()];silicon=borgpanel'>Borg Panel</a>"
+		. += "<br><b>Cyborg Module: [robot.module ? robot.module : "None" ]</b> <a href='byond://?src=[UID()];[HrefToken()];silicon=borgpanel'>Borg Panel</a>"
 		if(robot.emagged)
-			. += "<br>Cyborg: <b><font color='red'>Is emagged!</font></b> <a href='byond://?src=[UID()];silicon=unemag'>Unemag!</a>"
+			. += "<br>Cyborg: <b><font color='red'>Is emagged!</font></b> <a href='byond://?src=[UID()];[HrefToken()];silicon=unemag'>Unemag!</a>"
 		if(robot.laws.zeroth_law)
 			. += "<br>0th law: [robot.laws.zeroth_law?.law]"
 	var/mob/living/silicon/ai/ai = current
@@ -698,22 +717,22 @@
 		for(var/mob/living/silicon/robot/R in ai.connected_robots)
 			if(R.emagged)
 				n_e_robots++
-		. += "<br>[n_e_robots] of [length(ai.connected_robots)] slaved cyborgs are emagged. <a href='byond://?src=[UID()];silicon=unemagcyborgs'>Unemag</a>"
+		. += "<br>[n_e_robots] of [length(ai.connected_robots)] slaved cyborgs are emagged. <a href='byond://?src=[UID()];[HrefToken()];silicon=unemagcyborgs'>Unemag</a>"
 
 /datum/mind/proc/memory_edit_uplink()
 	. = ""
-	if(ishuman(current) && ((src in SSticker.mode.head_revolutionaries) || \
+	if(ishuman(current) && ((has_antag_datum(/datum/antagonist/rev/head)) || \
 		(has_antag_datum(/datum/antagonist/traitor)) || \
 		(has_antag_datum(/datum/antagonist/nuclear_operative))))
-		. = "Uplink: <a href='byond://?src=[UID()];common=uplink'>give</a>"
+		. = "Uplink: <a href='byond://?src=[UID()];[HrefToken()];common=uplink'>give</a>"
 		var/obj/item/uplink/hidden/suplink = find_syndicate_uplink()
 		var/crystals
 		if(suplink)
 			crystals = suplink.uses
 		if(suplink)
-			. += "|<a href='byond://?src=[UID()];common=takeuplink'>take</a>"
+			. += "|<a href='byond://?src=[UID()];[HrefToken()];common=takeuplink'>take</a>"
 			if(usr.client.holder.rights & (R_SERVER|R_EVENT))
-				. += ", <a href='byond://?src=[UID()];common=crystals'>[crystals]</a> crystals"
+				. += ", <a href='byond://?src=[UID()];[HrefToken()];common=crystals'>[crystals]</a> crystals"
 			else
 				. += ", [crystals] crystals"
 		. += "." //hiel grammar
@@ -722,14 +741,25 @@
 /datum/mind/proc/memory_edit_vox_raider()
 	. = _memory_edit_header("vox raider")
 	if(has_antag_datum(/datum/antagonist/vox_raider))
-		. += "<b>[span_color("VOX RAIDER", "red")]</b>|<a href='byond://?src=[UID()];vox_raider=clear'>Remove</a>"
-		. += "<br><a href='byond://?src=[UID()];vox_raider=landmark'>To Vox Base</a>."
-		. += "<br><a href='byond://?src=[UID()];vox_raider=equip'>Equip</a>."
-		. += "<br><a href='byond://?src=[UID()];vox_raider=body'>Transform body</a>."
+		. += "<b>[span_color("VOX RAIDER", "red")]</b>|<a href='byond://?src=[UID()];[HrefToken()];vox_raider=clear'>Remove</a>"
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];vox_raider=landmark'>To Vox Base</a>."
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];vox_raider=equip'>Equip</a>."
+		. += "<br><a href='byond://?src=[UID()];[HrefToken()];vox_raider=body'>Transform body</a>."
 	else
-		. += "<a href='byond://?src=[UID()];vox_raider=make'>Make Vox Raider</a>"
+		. += "<a href='byond://?src=[UID()];[HrefToken()];vox_raider=make'>Make Vox Raider</a>"
 
 	. += _memory_edit_role_enabled(ROLE_VOX_RAIDER)
+
+/datum/mind/proc/memory_edit_zombie(mob/living/human)
+	. = _memory_edit_header("zombie", list())
+	if(has_antag_datum(/datum/antagonist/zombie))
+		. += "<a href='byond://?src=[UID()];[HrefToken()];zombie=clear'>no</a>|<b><font color='red'>ZOMBIE</font></b>"
+		return
+	if(current.HasDisease(/datum/disease/virus/zombie))
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];zombie=zombie'>zombie</a>|<a href='byond://?src=[UID()];[HrefToken()];zombie=zombievirusno'><font color='red'>dis-infect</font></a>"
+	else
+		. += "<b>NO</b>|<a href='byond://?src=[UID()];[HrefToken()];zombie=zombie'>zombie</a>|<a href='byond://?src=[UID()];[HrefToken()];zombie=zombievirus'>infect</a>"
+	. += _memory_edit_role_enabled(ROLE_ZOMBIE)
 
 /datum/mind/proc/edit_memory()
 	if(!SSticker || !SSticker.mode)
@@ -738,7 +768,7 @@
 
 	var/list/out = list("<body><b>[name]</b>[(current && (current.real_name != name))?" (as [current.real_name])" : ""]")
 	out.Add("Mind currently owned by key: [key] [active ? "(synced)" : "(not synced)"]")
-	out.Add("Assigned role: [assigned_role]. <a href='byond://?src=[UID()];role_edit=1'>Edit</a>")
+	out.Add("Assigned role: [assigned_role]. <a href='byond://?src=[UID()];[HrefToken()];role_edit=1'>Edit</a>")
 	out.Add("Special role: [special_role].") //better to change this through /datum/antagonist/, some code uses this var and can break if something goes wrong
 	out.Add("Factions and special roles:")
 
@@ -769,6 +799,10 @@
 		sections["changeling"] = memory_edit_changeling(H)
 		/** VAMPIRE ***/
 		sections["vampire"] = memory_edit_vampire(H)
+		/** ZOMBIE ***/
+		sections["zombie"] = memory_edit_zombie(H)
+		/** HERETIC ***/
+		sections["heretic"] = memory_edit_heretic(H)
 		/** NUCLEAR ***/
 		sections["nuclear"] = memory_edit_nuclear(H)
 		/** SHADOWLING **/
@@ -783,6 +817,8 @@
 		sections["traitor"] = memory_edit_traitor()
 		/** VOX RAIDER ***/
 		sections["vox raider"] = memory_edit_vox_raider()
+		/** Zombies **/
+		sections["zombie"] = memory_edit_zombie(H)
 
 	if(isAI(current))
 		sections["malf_ai"] = memory_edit_malf_ai()
@@ -798,9 +834,11 @@
 	sections["eventmisc"] = memory_edit_eventmisc(H)
 
 	if((isliving(current) && current.can_be_blob()) || isblobovermind(src))
-		sections["blob"] = memory_edit_blob(current)
+		sections["blob"] = memory_edit_blob()
 	if(isterrorspider(current))
-		sections["terror_spiders"] = memory_edit_terrors(current)
+		sections["terror_spiders"] = memory_edit_terrors()
+	if(isswarmer(current))
+		sections["swarmers"] = memory_edit_swarmers()
 	if(isalien(current))
 		sections["xenomorphs"] = memory_edit_xenomorphs()
 	if(!issilicon(current))
@@ -881,14 +919,14 @@
 
 	out.Add("<b>Memory:</b>")
 	out.Add(memory)
-	out.Add("<br><a href='byond://?src=[UID()];memory_edit=1'>Edit memory</a><br>")
+	out.Add("<br><a href='byond://?src=[UID()];[HrefToken()];memory_edit=1'>Edit memory</a><br>")
 	out.Add("Objectives:")
 	if(!length(get_all_objectives()))
 		out.Add("EMPTY<br>")
 	else
 		out.Add(gen_objective_text(admin = TRUE))
-	out.Add("<a href='byond://?src=[UID()];obj_add=1'>Add objective</a><br>")
-	out.Add("<a href='byond://?src=[UID()];obj_announce=1'>Announce objectives</a><br>")
+	out.Add("<a href='byond://?src=[UID()];[HrefToken()];obj_add=1'>Add objective</a><br>")
+	out.Add("<a href='byond://?src=[UID()];[HrefToken()];obj_announce=1'>Announce objectives</a><br>")
 	out.Add("</body></html>")
 
 	var/datum/browser/popup = new(usr, "edit_memory[src]", "<div align='center'>[name]</div>", 500, 500)
@@ -898,7 +936,7 @@
 	onclose(usr, "edit_memory[src]")
 
 /datum/mind/Topic(href, href_list)
-	if(!check_rights(R_ADMIN))
+	if(!check_rights(R_ADMIN) || !usr.client.holder.CheckAdminHref(href, href_list))
 		return
 
 	if(href_list["role_edit"])
@@ -1393,7 +1431,7 @@
 				message_admins("[key_name_admin(usr)] has given [key_name_admin(current)] a mindshield implant")
 
 				to_chat(H, span_warning(span_fontsize3("<b>You somehow have become the recepient of a mindshield transplant, and it just activated!</b>")))
-				if(src in SSticker.mode.revolutionaries)
+				if(has_antag_datum(/datum/antagonist/rev))
 					SSticker.mode.remove_revolutionary(src)
 			if("ertadd")
 				var/obj/item/implant/mindshield/ert/L = new/obj/item/implant/mindshield/ert(H)
@@ -1403,7 +1441,7 @@
 				message_admins("[key_name_admin(usr)] has given [key_name_admin(current)] a ert mindshield implant")
 
 				to_chat(H, span_warning(span_fontsize3("<b>You somehow have become the recepient of a ert mindshield transplant, and it just activated!</b>")))
-				if(src in SSticker.mode.revolutionaries)
+				if(has_antag_datum(/datum/antagonist/rev))
 					SSticker.mode.remove_revolutionary(src)
 
 	else if(href_list["revolution"])
@@ -1414,49 +1452,41 @@
 				log_admin("[key_name(usr)] has de-rev'd [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has de-rev'd [key_name_admin(current)]")
 
-			if("rev")
-				if(src in SSticker.mode.head_revolutionaries)
-					for(var/datum/action/innate/revolution_recruitment/C in current.actions)
-						qdel(C)
-					SSticker.mode.head_revolutionaries -= src
-					SSticker.mode.update_rev_icons_removed(src)
-					to_chat(current, span_warning(span_fontsize3("<b>Revolution has been disappointed of your leadership traits! You are a regular revolutionary now!</b>")))
-				else if(!(src in SSticker.mode.revolutionaries))
-					to_chat(current, span_warning(span_fontsize3(" You are now a revolutionary! Follow orders given by revolution leaders. Do not harm your fellow freedom fighters. You can identify your comrades by the red \"R\" icons, and your leaders by the blue \"R\" icons.")))
+			if("volunteer")
+				var/datum/antagonist/rev/rev = has_antag_datum(/datum/antagonist/rev)
+				if(rev)
+					rev.switch_tier(/datum/antagonist/rev/volunteer)
 				else
-					return
-				SSticker.mode.revolutionaries += src
-				SSticker.mode.update_rev_icons_added(src)
-				special_role = SPECIAL_ROLE_REV
-				SEND_SOUND(current, sound('sound/ambience/antag/revolutionary_tide.ogg'))
+					add_antag_datum(/datum/antagonist/rev/volunteer)
 				log_admin("[key_name(usr)] has rev'd [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has rev'd [key_name_admin(current)]")
 				current.create_log(MISC_LOG, "[current] was made into a revolutionary by [key_name_admin(usr)]")
 
-			if("headrev")
-				if(src in SSticker.mode.revolutionaries)
-					SSticker.mode.revolutionaries -= src
-					SSticker.mode.update_rev_icons_removed(src)
-					to_chat(current, span_userdanger("You have proven your devotion to revolution! You are a head revolutionary now!"))
-				else if(!(src in SSticker.mode.head_revolutionaries))
-					to_chat(current, span_notice("You are a member of the revolutionaries' leadership now!"))
+			if("slave")
+				var/datum/antagonist/rev/rev = has_antag_datum(/datum/antagonist/rev)
+				if(rev)
+					rev.switch_tier(/datum/antagonist/rev/slave)
 				else
-					return
+					add_antag_datum(/datum/antagonist/rev/slave)
+				log_admin("[key_name(usr)] has enslaved [key_name(current)] to the revolution")
+				message_admins("[key_name_admin(usr)] has enslaved [key_name_admin(current)] to the revolution")
+				current.create_log(MISC_LOG, "[current] was made into a revolution slave by [key_name_admin(usr)]")
 
-				SSticker.mode.head_revolutionaries += src
-				SSticker.mode.update_rev_icons_added(src)
-				special_role = SPECIAL_ROLE_HEAD_REV
-				var/datum/action/innate/revolution_recruitment/recruit_action = locate() in current.actions
-				if(!recruit_action)
-					recruit_action = new
-					recruit_action.Grant(src.current)
-				SEND_SOUND(current, sound('sound/ambience/antag/revolutionary_tide.ogg'))
+			if("headrev")
+				var/datum/antagonist/rev/rev = has_antag_datum(/datum/antagonist/rev)
+				if(rev)
+					rev.switch_tier(/datum/antagonist/rev/head)
+				else
+					add_antag_datum(/datum/antagonist/rev/head)
 				log_admin("[key_name(usr)] has head-rev'd [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has head-rev'd [key_name_admin(current)]")
 				current.create_log(MISC_LOG, "[current] was made into a head revolutionary by [key_name_admin(usr)]")
 
 			if("autoobjectives")
-				SSticker.mode.forge_revolutionary_objectives(src)
+				var/datum/antagonist/rev/rev = has_antag_datum(/datum/antagonist/rev)
+				if(!rev)
+					return
+				rev.give_objectives()
 				log_admin("[key_name(usr)] has automatically forged revolutionary objectives for [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has automatically forged revolutionary objectives for [key_name_admin(current)]")
 
@@ -1476,8 +1506,7 @@
 				log_admin("[key_name(usr)] has de-culted [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has de-culted [key_name_admin(current)]")
 			if("cultist")
-				if(!(src in SSticker.mode.cult))
-					to_chat(current, CULT_GREETING)
+				if(!has_antag_datum(/datum/antagonist/cult))
 					SSticker.mode.add_cultist(src)
 					to_chat(current, span_cultitalic("Assist your new compatriots in their dark dealings. Their goal is yours, and yours is theirs. You serve [SSticker.cultdat.entity_title2] above all else. Bring It back."))
 					log_and_message_admins("[key_name(usr)] has culted [key_name(current)]")
@@ -1499,8 +1528,7 @@
 				log_admin("[key_name(usr)] has de-clocked [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has de-clocked [key_name_admin(current)]")
 			if("clocker")
-				if(!(src in SSticker.mode.clockwork_cult))
-					to_chat(current, CLOCK_GREETING)
+				if(!has_antag_datum(/datum/antagonist/clockwork))
 					SSticker.mode.add_clocker(src)
 					to_chat(current, span_clockitalic("Assist your new compatriots in their dark dealings. Their goal is yours, and yours is theirs. You serve Ratvar above all else. Bring It back."))
 					log_and_message_admins("[key_name(usr)] has clocked [key_name(current)]")
@@ -1518,20 +1546,20 @@
 		switch(href_list["siliclock"])
 			if("clearrobot")
 				var/mob/living/silicon/robot/robot = current
-				if(src in SSticker.mode.clockwork_cult)
+				if(has_antag_datum(/datum/antagonist/clockwork))
 					SSticker.mode.remove_clocker(src)
 					robot.clear_supplied_laws()
 					robot.laws = new /datum/ai_laws/crewsimov
 					log_admin("[key_name(usr)] has de-clocked [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has de-clocked [key_name_admin(current)]")
 			if("clockrobot")
-				if(!(src in SSticker.mode.clockwork_cult))
+				if(!has_antag_datum(/datum/antagonist/clockwork))
 					current.ratvar_act(TRUE)
 					to_chat(current, span_clockitalic("Assist your new compatriots in their brass dealings. Their goal is yours, and yours is theirs. You serve Ratvar above all else. Bring It back."))
 					log_and_message_admins("[key_name(usr)] has clocked [key_name(current)]")
 			if("clockai")
 				var/mob/living/silicon/ai/ai = current
-				if(!(src in SSticker.mode.clockwork_cult))
+				if(!has_antag_datum(/datum/antagonist/clockwork))
 					ai.ratvar_act(TRUE)
 					to_chat(current, span_clockitalic("Assist your new compatriots in their brass dealings. Their goal is yours, and yours is theirs. You serve Ratvar above all else. Bring It back."))
 					log_and_message_admins("[key_name(usr)] has clocked [key_name(current)]")
@@ -1541,37 +1569,16 @@
 		switch(href_list["wizard"])
 			if("clear")
 				remove_wizard_role()
-				to_chat(current, span_userdanger(span_fontsize3("You have been brainwashed! You are no longer a wizard!")))
 				log_admin("[key_name(usr)] has de-wizarded [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has de-wizarded [key_name_admin(current)]")
-				if(src in SSticker.mode.apprentices)
-					SSticker.mode.apprentices -= src
-					special_role = null
-					current.spellremove(current)
-					current.faction = list("Station")
-					SSticker.mode.update_wiz_icons_removed(src)
-					to_chat(current, span_userdanger(span_fontsize3("You have been brainwashed! You are no longer a apprentice wizard!")))
-					log_admin("[key_name(usr)] has de-apprentice-wizarded [key_name(current)]")
-					message_admins("[key_name_admin(usr)] has de-apprentice-wizarded [key_name_admin(current)]")
 			if("wizard")
-				if(!(src in SSticker.mode.wizards) && !(src in SSticker.mode.apprentices))
-					SSticker.mode.wizards += src
-					special_role = SPECIAL_ROLE_WIZARD
-					//ticker.mode.learn_basic_spells(current)
-					SSticker.mode.update_wiz_icons_added(src)
-					SEND_SOUND(current, sound('sound/ambience/antag/ragesmages.ogg'))
-					to_chat(current, span_danger("You are a Space Wizard!"))
-					current.faction = list("wizard")
+				if(!has_antag_datum(/datum/antagonist/wizard, FALSE) && !has_antag_datum(/datum/antagonist/wizard/apprentice))
+					add_antag_datum(/datum/antagonist/wizard)
 					log_admin("[key_name(usr)] has wizarded [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has wizarded [key_name_admin(current)]")
 			if("apprentice")
-				if(!(src in SSticker.mode.wizards) && !(src in SSticker.mode.apprentices))
-					SSticker.mode.apprentices += src
-					special_role = SPECIAL_ROLE_WIZARD_APPRENTICE
-					SSticker.mode.update_wiz_icons_added(src)
-					SEND_SOUND(current, sound('sound/ambience/antag/ragesmages.ogg'))
-					to_chat(current, span_danger("You are a Apprentice of Space Wizard!"))
-					current.faction = list("wizard")
+				if(!has_antag_datum(/datum/antagonist/wizard, FALSE) && !has_antag_datum(/datum/antagonist/wizard/apprentice))
+					add_antag_datum(/datum/antagonist/wizard/apprentice)
 					log_admin("[key_name(usr)] has apprentice-wizarded [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has apprentice-wizarded [key_name_admin(current)]")
 			if("lair")
@@ -1579,11 +1586,11 @@
 				log_admin("[key_name(usr)] has moved [key_name(current)] to the wizard's lair")
 				message_admins("[key_name_admin(usr)] has moved [key_name_admin(current)] to the wizard's lair")
 			if("dressup")
-				if(src in SSticker.mode.wizards)
+				if(has_antag_datum(/datum/antagonist/wizard, FALSE))
 					SSticker.mode.equip_wizard(current)
 					log_admin("[key_name(usr)] has equipped [key_name(current)] as a wizard")
 					message_admins("[key_name_admin(usr)] has equipped [key_name_admin(current)] as a wizard")
-				else if(src in SSticker.mode.apprentices)
+				else if(has_antag_datum(/datum/antagonist/wizard/apprentice))
 					SSticker.mode.equip_wizard_apprentice(current)
 					log_admin("[key_name(usr)] has equipped [key_name(current)] as a wizard apprentice")
 					message_admins("[key_name_admin(usr)] has equipped [key_name_admin(current)] as a wizard apprentice")
@@ -1592,20 +1599,92 @@
 				log_admin("[key_name(usr)] has allowed wizard [key_name(current)] to name themselves")
 				message_admins("[key_name_admin(usr)] has allowed wizard [key_name_admin(current)] to name themselves")
 			if("autoobjectives")
-				if(src in SSticker.mode.wizards)
+				if(has_antag_datum(/datum/antagonist/wizard, FALSE))
 					SSticker.mode.forge_wizard_objectives(src)
 					to_chat(usr, span_notice("The objectives for wizard [key] have been generated. You can edit them and announce manually."))
 					log_admin("[key_name(usr)] has automatically forged wizard objectives for [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has automatically forged wizard objectives for [key_name_admin(current)]")
-				else if(src in SSticker.mode.apprentices)
-					if(length(SSticker.mode.wizards))
-						var/datum/mind/wizard = pick(SSticker.mode.wizards)
-						SSticker.mode.forge_wizard_apprentice_objectives(wizard, src)
+				else if(has_antag_datum(/datum/antagonist/wizard/apprentice))
+					var/list/datum/mind/wizard_teachers = get_antag_minds(/datum/antagonist/wizard, specific = TRUE)
+					if(length(wizard_teachers))
+						SSticker.mode.forge_wizard_apprentice_objectives(pick(wizard_teachers), src)
 					else
 						SSticker.mode.forge_wizard_objectives(src)
 					to_chat(usr, span_notice("The objectives for wizard apprentice [key] have been generated. You can edit them and announce manually."))
 					log_admin("[key_name(usr)] has automatically forged wizard apprentice objectives for [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has automatically forged wizard apprentice objectives for [key_name_admin(current)]")
+
+	else if(href_list["zombie"])
+		switch(href_list["zombie"])
+			if("clear")
+				if(!has_antag_datum(/datum/antagonist/zombie))
+					return
+				remove_antag_datum(/datum/antagonist/zombie)
+				for(var/datum/disease/virus/zombie/zombie_virus in current.diseases)
+					zombie_virus.cure()
+				log_and_message_admins("has de-zombied [key_name(current)].")
+			if("zombie")
+				if(has_antag_datum(/datum/antagonist/zombie))
+					return
+				add_antag_datum(/datum/antagonist/zombie)
+				log_and_message_admins("has zombied [key_name(current)].")
+			if("zombievirus")
+				if(has_antag_datum(/datum/antagonist/zombie) || !ishuman(current))
+					return
+				var/datum/disease/virus/zombie/zombie_virus = new
+				zombie_virus.Contract(current)
+				log_and_message_admins("has given a zombie virus to [key_name(current)].")
+			if("zombievirusno")
+				if(has_antag_datum(/datum/antagonist/zombie))
+					return
+				for(var/datum/disease/virus/zombie/zombie_virus in current.diseases)
+					zombie_virus.cure()
+				log_and_message_admins("has removed the zombie virus from [key_name(current)].")
+
+	else if(href_list["heretic"])
+		switch(href_list["heretic"])
+			if("clear")
+				if(IS_HERETIC(current))
+					remove_antag_datum(/datum/antagonist/heretic)
+					log_admin("[key_name(usr)] has de-hereticed [key_name(current)]")
+					message_admins("[key_name_admin(usr)] has de-hereticed [key_name_admin(current)]")
+
+			if("heretic")
+				if(!IS_HERETIC(current))
+					add_antag_datum(/datum/antagonist/heretic)
+					log_admin("[key_name(usr)] has hereticed [key_name(current)]")
+					message_admins("[key_name_admin(usr)] has hereticed [key_name_admin(current)]")
+
+			if("points")
+				var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+				if(!heretic_datum)
+					return
+				heretic_datum.admin_change_points(usr)
+				log_admin("[key_name(usr)] adjusted knowledge points of [key_name(current)] to [heretic_datum.knowledge_points]")
+
+			if("addsac")
+				// TG/selfharm flow: add the admin's marked mob (VV "Mark Object") as a sacrifice target.
+				var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+				if(!heretic_datum)
+					return
+				heretic_datum.add_marked_as_target(usr)
+				log_admin("[key_name(usr)] added a marked sacrifice target for [key_name(current)]")
+				message_admins("[key_name_admin(usr)] added a marked sacrifice target for [key_name_admin(current)]")
+
+			if("remsac")
+				var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+				if(!heretic_datum)
+					return
+				heretic_datum.remove_target(usr)
+				log_admin("[key_name(usr)] removed a sacrifice target from [key_name(current)]")
+
+			if("focus")
+				var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+				heretic_datum?.admin_give_focus(usr)
+
+			if("heart")
+				var/datum/antagonist/heretic/heretic_datum = has_antag_datum(/datum/antagonist/heretic)
+				heretic_datum?.give_living_heart(usr)
 
 	else if(href_list["changeling"])
 		switch(href_list["changeling"])
@@ -1651,6 +1730,8 @@
 					return
 
 				remove_vampire_role()
+				for(var/datum/disease/virus/zombie/virus in current.diseases)
+					virus.cure(need_immunity = FALSE)
 				to_chat(current, span_fontsize3(span_red("<b>Вы ослабли и потеряли свои силы! Вы больше не вампир и теперь останетесь в своей текущей форме!</b>")))
 				log_and_message_admins("has de-vampired [key_name(current)].")
 
@@ -1727,7 +1808,7 @@
 					vamp.clear_subclass()
 					log_and_message_admins("has removed [key_name(current)]'s vampire subclass.")
 				else
-					vamp.upgrade_tiers -= /obj/effect/proc_holder/spell/vampire/self/specialize
+					vamp.upgrade_tiers -= /datum/action/cooldown/spell/vamp_specialize
 					vamp.change_subclass(subclass_type)
 					log_and_message_admins("has removed [key_name(current)]'s vampire subclass.")
 
@@ -1752,6 +1833,24 @@
 				vamp.diablerie.force_diablerie_level(new_total)
 
 				log_and_message_admins("has set [key_name(current)]'s diablerie count to [new_total].")
+
+			if("vampirevirus")
+				if(has_antag_datum(/datum/antagonist/vampire) || !ishuman(current))
+					return
+				var/datum/disease/virus/blood_plague/virus = new
+				virus.Contract(current)
+				message_admins("[key_name_admin(usr)] has given a vampire virus to [key_name(current)].")
+				log_admin("[key_name(usr)] has given a vampire virus to [key_name(current)].")
+				current.create_log(MISC_LOG, "[key_name(current)] was admin-infected with a vampire virus by [key_name_admin(usr)]")
+
+			if("vampirevirusno")
+				if(has_antag_datum(/datum/antagonist/vampire))
+					return
+				for(var/datum/disease/virus/blood_plague/virus in current.diseases)
+					virus.cure(need_immunity = FALSE)
+				message_admins("[key_name_admin(usr)] has removed the vampire virus from [key_name(current)].")
+				log_admin("[key_name(usr)] has removed the vampire virus from [key_name(current)].")
+				current.create_log(MISC_LOG, "[key_name(current)] had their vampire virus admin-removed by [key_name_admin(usr)]")
 
 			if("full_power_override")
 				if(!isvampire(src))
@@ -1908,23 +2007,65 @@
 	else if(href_list["eventmisc"])
 		switch(href_list["eventmisc"])
 			if("clear")
-				if(src in SSticker.mode.eventmiscs)
+				if(has_antag_datum(/datum/antagonist/eventmisc))
 					remove_event_role()
 					message_admins("[key_name_admin(usr)] has de-eventantag'ed [current].")
 					log_admin("[key_name(usr)] has de-eventantag'ed [current].")
 			if("eventmisc")
-				SSticker.mode.eventmiscs += src
-				special_role = SPECIAL_ROLE_EVENTMISC
-				SSticker.mode.update_eventmisc_icons_added(src)
+				add_antag_datum(/datum/antagonist/eventmisc)
 				message_admins("[key_name_admin(usr)] has eventantag'ed [current].")
 				log_admin("[key_name(usr)] has eventantag'ed [current].")
+
+	else if(href_list["zombie"])
+		switch(href_list["zombie"])
+			if("clear")
+				if(!has_antag_datum(/datum/antagonist/zombie))
+					return
+				remove_antag_datum(/datum/antagonist/zombie)
+				for(var/datum/disease/virus/zombie/virus in current.diseases)
+					virus.cure(need_immunity = FALSE)
+				if(ishuman(current))
+					var/mob/living/carbon/human/human_current = current
+					for(var/obj/item/organ/limb as anything in human_current.bodyparts)
+						if(limb.status & ORGAN_DEAD && !limb.is_robotic())
+							limb.status &= ~ORGAN_DEAD
+					human_current.update_body()
+				message_admins("[key_name_admin(usr)] has de-zombied'ed [key_name(current)].")
+				log_admin("[key_name(usr)] has de-zombied'ed [key_name(current)].")
+
+			if("zombie")
+				if(has_antag_datum(/datum/antagonist/zombie))
+					return
+				add_antag_datum(/datum/antagonist/zombie)
+				message_admins("[key_name_admin(usr)] has zombie'ed [key_name(current)].")
+				log_admin("[key_name(usr)] has zombie'ed [key_name(current)].")
+				current.create_log(MISC_LOG, "[key_name(current)] was made into an zombie by [key_name_admin(usr)]")
+
+			if("zombievirus")
+				if(has_antag_datum(/datum/antagonist/zombie) || !ishuman(current))
+					return
+				var/datum/disease/virus/zombie/virus = new
+				virus.Contract(current)
+				message_admins("[key_name_admin(usr)] has given a zombie virus to [key_name(current)].")
+				log_admin("[key_name(usr)] has given a zombie virus to [key_name(current)].")
+				current.create_log(MISC_LOG, "[key_name(current)] was admin-infected with a zombie virus by [key_name_admin(usr)]")
+
+			if("zombievirusno")
+				if(has_antag_datum(/datum/antagonist/zombie))
+					return
+				for(var/datum/disease/virus/zombie/virus in current.diseases)
+					virus.cure(need_immunity = FALSE)
+				message_admins("[key_name_admin(usr)] has removed the zombie virus from [key_name(current)].")
+				log_admin("[key_name(usr)] has removed the zombie virus from [key_name(current)].")
+				current.create_log(MISC_LOG, "[key_name(current)] had their zombie virus admin-removed by [key_name_admin(usr)]")
+
 	else if(href_list["devil"])
 		switch(href_list["devil"])
 			if("clear")
-				if(src in SSticker.mode.devils)
+				if(has_antag_datum(/datum/antagonist/devil))
 					log_admin("[key_name(usr)] has de-devil'ed [current].")
 
-				else if(src in SSticker.mode.sintouched)
+				else if(has_antag_datum(/datum/antagonist/sintouched))
 					message_admins("[key_name_admin(usr)] has de-sintouch'ed [current].")
 					log_admin("[key_name(usr)] has de-sintouch'ed [current].")
 
@@ -2296,10 +2437,10 @@
 	else if(href_list["shadowling"])
 		switch(href_list["shadowling"])
 			if("clear")
-				if(src in SSticker.mode.shadows)
+				if(has_antag_datum(/datum/antagonist/shadowling))
 					message_admins("[key_name_admin(usr)] has de-shadowlinged [current].")
 					log_admin("[key_name(usr)] has de-shadowlinged [current].")
-				else if(src in SSticker.mode.shadowling_thralls)
+				else if(has_antag_datum(/datum/antagonist/shadowling_thrall))
 					message_admins("[key_name_admin(usr)] has de-thrall'ed [current].")
 					log_admin("[key_name(usr)] has de-thralled [key_name(current)]")
 					message_admins("[key_name_admin(usr)] has de-thralled [key_name_admin(current)]")
@@ -2308,13 +2449,9 @@
 				if(!ishuman(current))
 					to_chat(usr, span_warning("This only works on humans!"))
 					return
-				SSticker.mode.shadows += src
-				special_role = SPECIAL_ROLE_SHADOWLING
-				SSticker.mode.recount_required_thralls()
-				to_chat(current, span_shadowling("<b>Что-то всплывает в глубинах вашего разума. Ваш взгляд заливает красным свечением, и вы медленно вспоминаете. Ваша маскировка под гуманоида прекрасно вам послужила, но \
-												время отбросить её и вернуться к своей истинной форме. Вы замаскировались под гуманоида, но вы не один из них. Вы — тенеморф, и вы должны возвыситься любой ценой.</b>"))
-				SSticker.mode.finalize_shadowling(src)
-				SSticker.mode.update_shadow_icons_added(src)
+				var/datum/team/shadowling/shadowlings = get_shadowling_team()
+				shadowlings.recount_required_thralls()
+				add_antag_datum(/datum/antagonist/shadowling)
 				log_admin("[key_name(usr)] has shadowlinged [key_name(current)]")
 				message_admins("[key_name_admin(usr)] has shadowlinged [key_name_admin(current)]")
 			if("thrall")
@@ -2328,15 +2465,15 @@
 	else if(href_list["abductor"])
 		switch(href_list["abductor"])
 			if("clear")
-				to_chat(usr, "Not implemented yet. Sorry!")
-				//ticker.mode.update_abductor_icons_removed(src)
+				SSticker.mode.remove_abductor(src)
+				log_admin("[key_name(usr)] has de-abductored [key_name(current)]")
+				message_admins("[key_name_admin(usr)] has de-abductored [key_name_admin(current)]")
 			if("abductor")
 				if(!ishuman(current))
 					to_chat(usr, span_warning("This only works on humans!"))
 					return
 				make_Abductor()
 				log_admin("[key_name(usr)] turned [current] into abductor.")
-				SSticker.mode.update_abductor_icons_added(src)
 			if("equip")
 				if(!ishuman(current))
 					to_chat(usr, span_warning("This only works on humans!"))
@@ -2612,7 +2749,7 @@
 
 	else if(href_list["obj_announce"])
 		var/list/messages = prepare_announce_objectives()
-		to_chat(current, custom_boxed_message("red_box center", messages.Join("<br>")))
+		to_chat(current, custom_boxed_message("red_box center", messages.Join("<br>")), MESSAGE_TYPE_SYSTEM)
 		SEND_SOUND(current, sound('sound/ambience/misc/alarm4.ogg'))
 		log_admin("[key_name(usr)] has announced [key_name(current)]'s objectives")
 		message_admins("[key_name_admin(usr)] has announced [key_name_admin(current)]'s objectives")
@@ -2644,6 +2781,7 @@
 	antag.owner = src
 	LAZYADD(antag_datums, antag)
 
+	team ||= antag.default_team_type
 	if(team)
 		antag.create_team(team)
 		var/datum/team/antag_team = antag.get_team()
@@ -2652,11 +2790,6 @@
 
 	ASSERT(antag.owner && antag.owner.current)
 	antag.on_gain()
-	if(antag.has_skill_bonus)
-		ADD_TRAIT(src, TRAIT_HAS_ANTAG_SKILLS, UNIQUE_TRAIT_SOURCE(antag))
-
-	recalculate_skills()
-
 	return antag
 
 /**
@@ -2666,15 +2799,12 @@
  * * datum_type - an antag datum typepath
  */
 /datum/mind/proc/remove_antag_datum(datum_type)
-	var/datum/antagonist/antag = has_antag_datum(datum_type)
+	var/datum/antagonist/antag = ispath(datum_type)? has_antag_datum(datum_type) : datum_type
 
-	if(!antag)
+	if(!istype(antag))
 		return
 
-	REMOVE_TRAIT(src, TRAIT_HAS_ANTAG_SKILLS, UNIQUE_TRAIT_SOURCE(antag))
-
 	qdel(antag)
-	recalculate_skills()
 
 /**
  * Removes all antag datums from the src mind.
@@ -2690,41 +2820,16 @@
 	antag_datums = null
 
 /datum/mind/proc/remove_revolutionary_role()
-	if(src in SSticker.mode.revolutionaries)
-		SSticker.mode.revolutionaries -= src
-		to_chat(current, span_warning(span_fontsize3("<b>You have been brainwashed! You are no longer a revolutionary!</b>")))
-		SSticker.mode.update_rev_icons_removed(src)
-		special_role = null
-
-	if(src in SSticker.mode.head_revolutionaries)
-		SSticker.mode.head_revolutionaries -= src
-		to_chat(current, span_warning(span_fontsize3("<b>You have been brainwashed! You are no longer a head revolutionary!</b>")))
-		SSticker.mode.update_rev_icons_removed(src)
-		special_role = null
+	remove_antag_datum(/datum/antagonist/rev)
 
 /datum/mind/proc/remove_cult_role()
-	if(src in SSticker.mode.cult)
-		SSticker.mode.remove_cultist(src)
-		special_role = null
+	SSticker.mode.remove_cultist(src)
 
 /datum/mind/proc/remove_clocker_role()
-	if(src in SSticker.mode.clockwork_cult)
-		SSticker.mode.remove_clocker(src)
-		special_role = null
+	SSticker.mode.remove_clocker(src)
 
 /datum/mind/proc/remove_wizard_role()
-	if(src in SSticker.mode.wizards)
-		SSticker.mode.wizards -= src
-		special_role = null
-		current.spellremove(current)
-		current.faction = list("Station")
-		SSticker.mode.update_wiz_icons_removed(src)
-	if(src in SSticker.mode.apprentices)
-		SSticker.mode.apprentices -= src
-		special_role = null
-		current.spellremove(current)
-		current.faction = list("Station")
-		SSticker.mode.update_wiz_icons_removed(src)
+	SSticker.mode.remove_wizard(src)
 
 /datum/mind/proc/remove_changeling_role()
 	var/datum/antagonist/traitor/chan_datum = has_antag_datum(/datum/antagonist/changeling)
@@ -2745,16 +2850,13 @@
 	remove_antag_datum(/datum/antagonist/nuclear_operative)
 
 /datum/mind/proc/remove_event_role()
-	if(src in SSticker.mode.eventmiscs)
-		SSticker.mode.eventmiscs -= src
-		SSticker.mode.update_eventmisc_icons_removed(src)
-		special_role = null
+	remove_antag_datum(/datum/antagonist/eventmisc)
 
 /datum/mind/proc/remove_devil_role()
-	if(src in SSticker.mode.devils)
+	if(has_antag_datum(/datum/antagonist/devil))
 		remove_antag_datum(/datum/antagonist/devil)
 
-	else if(src in SSticker.mode.sintouched)
+	else if(has_antag_datum(/datum/antagonist/sintouched))
 		remove_antag_datum(/datum/antagonist/sintouched)
 
 /datum/mind/proc/remove_contractor_role()
@@ -2785,14 +2887,10 @@
 	remove_antag_datum(thief_datum)
 
 /datum/mind/proc/remove_shadow_role()
-	SSticker.mode.update_shadow_icons_removed(src)
-	if(src in SSticker.mode.shadows)
-		SSticker.mode.shadows -= src
-		special_role = null
-		current.spellremove(current)
-		current.remove_language(LANGUAGE_HIVE_SHADOWLING)
-	else if(src in SSticker.mode.shadowling_thralls)
-		SSticker.mode.remove_thrall(src,0)
+	if(has_antag_datum(/datum/antagonist/shadowling))
+		remove_antag_datum(/datum/antagonist/shadowling)
+	else if(has_antag_datum(/datum/antagonist/shadowling_thrall))
+		SSticker.mode.remove_thrall(src, 0)
 
 /datum/mind/proc/remove_ninja_role()
 	var/datum/antagonist/ninja/ninja_datum = has_antag_datum(/datum/antagonist/ninja)
@@ -2901,24 +2999,22 @@
 		add_antag_datum(/datum/antagonist/vampire/free_vampire)
 
 /datum/mind/proc/make_Wizard()
-	if(!(src in SSticker.mode.wizards))
-		SSticker.mode.wizards += src
-		special_role = SPECIAL_ROLE_WIZARD
-		assigned_role = SPECIAL_ROLE_WIZARD
-		//ticker.mode.learn_basic_spells(current)
-		if(!length(GLOB.wizardstart))
-			current.forceMove(pick(GLOB.latejoin))
-			to_chat(current, "HOT INSERTION, GO GO GO")
-		else
-			current.forceMove(pick(GLOB.wizardstart))
+	if(has_antag_datum(/datum/antagonist/wizard, FALSE))
+		return
 
-		SSticker.mode.equip_wizard(current)
-		for(var/obj/item/spellbook/S in current.contents)
-			S.op = 0
-		INVOKE_ASYNC(SSticker.mode, TYPE_PROC_REF(/datum/game_mode/wizard, name_wizard), current)
-		SSticker.mode.forge_wizard_objectives(src)
-		SSticker.mode.greet_wizard(src)
-		SSticker.mode.update_wiz_icons_added(src)
+	assigned_role = SPECIAL_ROLE_WIZARD
+	if(!length(GLOB.wizardstart))
+		current.forceMove(pick(GLOB.latejoin))
+		to_chat(current, "HOT INSERTION, GO GO GO")
+	else
+		current.forceMove(pick(GLOB.wizardstart))
+
+	SSticker.mode.equip_wizard(current)
+	for(var/obj/item/spellbook/S in current.contents)
+		S.op = 0
+	INVOKE_ASYNC(SSticker.mode, TYPE_PROC_REF(/datum/game_mode/wizard, name_wizard), current)
+	SSticker.mode.forge_wizard_objectives(src)
+	add_antag_datum(/datum/antagonist/wizard)
 
 /datum/mind/proc/make_Space_Ninja(datum/objective/custom_objective)
 	if(isninja(src))
@@ -2940,10 +3036,7 @@
 	ninja_datum.make_objectives_generate_antags(NINJA_TYPE_GENERIC, custom_objective)
 
 /datum/mind/proc/make_Rev()
-	SSticker.mode.head_revolutionaries += src
-	SSticker.mode.forge_revolutionary_objectives(src)
-	SSticker.mode.equip_revolutionary(current)
-	SSticker.mode.greet_revolutionary(src,0)
+	add_antag_datum(/datum/antagonist/rev/head)
 
 /datum/mind/proc/make_Thief()
 	if(!has_antag_datum(/datum/antagonist/thief))
@@ -2960,12 +3053,6 @@
 	if(!ishuman(current))
 		return
 
-	SSticker.mode.abductors |= src
-
-	var/datum/objective/stay_hidden/hidden_obj = new
-	hidden_obj.owner = src
-	objectives += hidden_obj
-
 	var/datum/objective/experiment/O = new
 	O.owner = src
 	objectives += O
@@ -2977,6 +3064,9 @@
 
 	if(role == "Scientist")
 		S.scientist = TRUE
+		add_antag_datum(/datum/antagonist/abductor/scientist)
+	else
+		add_antag_datum(/datum/antagonist/abductor)
 
 	S.team = team
 
@@ -3007,34 +3097,32 @@
 	if(ishuman(current))
 		return /datum/antagonist/blob_infected/human
 
-/datum/mind/proc/AddSpell(obj/effect/proc_holder/spell/spell)
+/datum/mind/proc/AddSpell(datum/action/cooldown/spell/spell)
 	if(!istype(spell))
 		return
 	LAZYADD(spell_list, spell)
-	spell.action.Grant(current)
-	spell.on_spell_gain(current)
+	spell.Grant(current)
 
-/datum/mind/proc/RemoveSpell(obj/effect/proc_holder/spell/instance_or_path) //To remove a specific spell from a mind
+/datum/mind/proc/RemoveSpell(datum/action/cooldown/spell/instance_or_path) //To remove a specific spell from a mind
 	if(!ispath(instance_or_path))
 		instance_or_path = instance_or_path.type
-	for(var/obj/effect/proc_holder/spell/spell as anything in spell_list)
-		if(spell.type == instance_or_path)
-			spell.on_spell_removed(current)
+	for(var/datum/action/cooldown/spell/spell as anything in spell_list)
+		if(spell && (spell.type == instance_or_path))
 			LAZYREMOVE(spell_list, spell)
 			qdel(spell)
 
-/datum/mind/proc/deactivate_spell(obj/effect/proc_holder/spell/instance_or_path)
+/datum/mind/proc/deactivate_spell(datum/action/cooldown/spell/instance_or_path)
 	if(!ispath(instance_or_path))
 		instance_or_path = instance_or_path.type
 
-	var/obj/effect/proc_holder/spell/spell = LAZYIN(spell_list, locate(instance_or_path))
+	var/datum/action/cooldown/spell/spell = LAZYIN(spell_list, locate(instance_or_path))
 
 	if(!spell)
 		return FALSE
 
 	LAZYREMOVE(spell_list, spell)
 
-	spell.action.Remove(current)
+	spell.Remove(current)
 
 	return TRUE
 
@@ -3046,11 +3134,11 @@
 	transfer_mindbound_actions(new_character)
 
 /datum/mind/proc/transfer_mindbound_actions(mob/living/new_character)
-	for(var/obj/effect/proc_holder/spell/spell as anything in spell_list)
-		spell.action.Grant(new_character)
+	for(var/datum/action/cooldown/spell/spell as anything in new_character.mind.spell_list)
+		new_character.mind.AddSpell(spell)
 
 /datum/mind/proc/disrupt_spells(delay, list/exceptions)
-	for(var/obj/effect/proc_holder/spell/spell as anything in spell_list)
+	for(var/datum/action/cooldown/spell/spell as anything in spell_list)
 		var/exception = FALSE
 		for(var/typepath in exceptions)
 			if(istype(spell, typepath))
@@ -3058,9 +3146,9 @@
 				break
 		if(exception)
 			continue
-		if(spell.cooldown_handler)
-			INVOKE_ASYNC(spell.cooldown_handler, TYPE_PROC_REF(/datum/spell_cooldown, start_recharge), delay)
-		spell.updateButtonIcon()
+		if(spell.cooldown_time)
+			INVOKE_ASYNC(spell, TYPE_PROC_REF(/datum/action/cooldown, StartCooldown), delay)
+		spell.UpdateButtonIcon()
 
 /datum/mind/proc/get_ghost(even_if_they_cant_reenter)
 	for(var/mob/dead/observer/G in GLOB.dead_mob_list)
@@ -3147,7 +3235,6 @@
 	if(!mind.name)
 		mind.name = real_name
 	mind.current = src
-	mind.register_skill_signals_for_user(src)
 	RegisterSignal(src, COMSIG_ADMIN_DELETING, PROC_REF(ghost_before_admin_delete), override = TRUE)
 	SEND_SIGNAL(src, COMSIG_MOB_MIND_INITIALIZED, mind)
 

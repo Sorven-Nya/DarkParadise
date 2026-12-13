@@ -12,6 +12,10 @@
 	var/toggle = 1
 	origin_tech = "materials=1;engineering=1"
 
+/obj/item/transfer_valve/Initialize(mapload)
+	. = ..()
+	AddElement(/datum/element/cuffable_item)
+
 /obj/item/transfer_valve/Destroy()
 	QDEL_NULL(tank_one)
 	QDEL_NULL(tank_two)
@@ -67,11 +71,6 @@
 	if(!attached_device)
 		return
 	attached_device.HasProximity(AM)
-
-/obj/item/transfer_valve/hear_talk(mob/living/M, list/message_pieces)
-	..()
-	for(var/obj/O in contents)
-		O.hear_talk(M, message_pieces)
 
 /obj/item/transfer_valve/hear_message(mob/living/M, msg)
 	..()
@@ -189,6 +188,11 @@
 
 /obj/item/transfer_valve/proc/toggle_valve(mob/user)
 	if(!valve_open && tank_one && tank_two)
+		// Cosmic heretics (level-2 passive): a cosmic field nearby stops the tanks from merging (tg parity).
+		for(var/obj/effect/forcefield/cosmic_field/potential_field as anything in GLOB.active_cosmic_fields)
+			if(get_dist(potential_field, src) < 3)
+				new /obj/effect/temp_visual/revenant(get_turf(src))
+				return
 		valve_open = TRUE
 		var/turf/bombturf = get_turf(src)
 

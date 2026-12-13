@@ -107,13 +107,12 @@ GLOBAL_VAR(bomb_set)
 
 /obj/machinery/nuclearbomb/update_overlays()
 	. = ..()
-	underlays.Cut()
 
 	if(panel_open)
 		. += mutable_appearance(icon, "npanel_open")
 
 	if(!lighthack)
-		underlays += emissive_appearance(icon, "nuclearbomb_lightmask", src)
+		. += emissive_appearance(icon, "nuclearbomb_lightmask", src)
 
 /obj/machinery/nuclearbomb/process()
 	if(timing)
@@ -545,15 +544,12 @@ GLOBAL_VAR(bomb_set)
 		if(syndie_shuttle)
 			SSticker.mode.syndies_didnt_escape = is_station_level(syndie_shuttle.z)
 		SSticker.mode.nuke_off_station = off_station
+		if(!off_station)
+			nuke_effects()
 		SSticker.station_explosion_cinematic(off_station, cinematic_type)
 		if(SSticker.mode)
 			SSticker.mode.explosion_in_progress = 0
-			if(off_station == 1)
-				to_chat(world, "<b>A nuclear device was set off, but the explosion was out of reach of the station!</b>")
-			else if(off_station == 2)
-				to_chat(world, "<b>A nuclear device was set off, but the device was not on the station!</b>")
-			else
-				to_chat(world, "<b>The station was destroyed by the nuclear blast!</b>")
+			to_chat(world, get_detonation_message(off_station))
 
 			SSticker.mode.station_was_nuked = (off_station < 2)	//offstation==1 is a draw. the station becomes irradiated and needs to be evacuated.
 															//kinda shit but I couldn't  get permission to do what I wanted to do.
@@ -566,6 +562,16 @@ GLOBAL_VAR(bomb_set)
 /obj/machinery/nuclearbomb/proc/reset_lighthack_callback()
 	lighthack = !lighthack
 	update_icon()
+
+/obj/machinery/nuclearbomb/proc/nuke_effects()
+	return
+
+/obj/machinery/nuclearbomb/proc/get_detonation_message(off_station)
+	if(off_station == 1)
+		return "<b>A nuclear device was set off, but the explosion was out of reach of the station!</b>"
+	if(off_station == 2)
+		return "<b>A nuclear device was set off, but the device was not on the station!</b>"
+	return "<b>The station was destroyed by the nuclear blast!</b>"
 
 /obj/machinery/nuclearbomb/proc/reset_safety_callback()
 	safety = !safety
@@ -652,17 +658,23 @@ GLOBAL_VAR(bomb_set)
 		. += span_warning("The serial numbers on [src] are incorrect.")
 
 /obj/item/disk/nuclear/suicide_act(mob/living/user)
-	user.visible_message(span_suicide("[user] is going delta! It looks like [user.p_theyre()] trying to commit suicide!"))
+	user.visible_message(span_suicide("[DECLENT_RU_CAP(user, NOMINATIVE)] запускает протокол \"ДЕЛЬТА\"! Похоже, [DECLENT_RU_CAP(user, NOMINATIVE)] пыта[PLUR_ET_YUT(user)]ся совершить самоубийство!"))
 	playsound(src, 'sound/announcer/alarm/nuke_alarm.ogg', 50, -1, TRUE)
 	for(var/i in 1 to 100)
 		addtimer(CALLBACK(user, TYPE_PROC_REF(/atom, add_atom_colour), (i % 2)? COLOR_VIBRANT_LIME : COLOR_RED, ADMIN_COLOUR_PRIORITY), i)
 	addtimer(CALLBACK(src, PROC_REF(manual_suicide), user), 101)
+	return OBLITERATION
 
 /obj/item/disk/nuclear/proc/manual_suicide(mob/living/user)
 	user.remove_atom_colour(ADMIN_COLOUR_PRIORITY)
-	user.visible_message(span_suicide("[user] is destroyed by the nuclear blast!"))
-	user.adjustOxyLoss(200)
-	user.death(FALSE)
+	user.visible_message(span_suicide("[DECLENT_RU_CAP(user, NOMINATIVE)] гибн[PLUR_ET_YUT(user)] от ядерного взрыва!"))
+
+	var/turf/epicenter = get_turf(user)
+	new /obj/effect/temp_visual/explosion(epicenter, 1, LIGHT_COLOR_LAVA, TRUE, FALSE)
+	playsound(epicenter, SFX_EXPLOSION, 40, TRUE)
+	for(var/mob/nearby_mob in range(5, epicenter))
+		shake_camera(nearby_mob, 3, 3)
+	user.gib()
 
 #undef NUKE_INTACT
 #undef NUKE_COVER_OFF

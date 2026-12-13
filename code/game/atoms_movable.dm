@@ -57,6 +57,7 @@
 	var/max_buckled_mobs = 1
 	/// Whether things buckled to this atom can be pulled while they're buckled
 	var/buckle_prevents_pull = FALSE
+	var/buckle_bonus_spread = 45
 
 	/**
 	  * In case you have multiple types, you automatically use the most useful one.
@@ -122,6 +123,17 @@
 
 	/// Last location of the atom for demo recording purposes
 	var/atom/demo_last_loc
+	/// How far (in pixels) should this atom scatter when created/dropped/etc. Does not apply to mapped-in items.
+	var/scatter_distance = 0
+
+	var/initial_language_holder = /datum/language_holder/atom_basic
+	var/verb_say = "говор%(ит,ят)%"
+	var/verb_ask = "спрашива%(ет,ют)%"
+	var/verb_exclaim = "восклица%(ет,ют)%"
+	var/verb_whisper = "шепч%(ет,ут)%"
+	var/verb_yell = "крич%(ит,ат)%"
+	var/speech_span
+	VAR_PRIVATE/datum/language_holder/language_holder
 
 /mutable_appearance/emissive_blocker
 
@@ -197,6 +209,7 @@
 /atom/movable/Destroy(force)
 	unbuckle_all_mobs(force = TRUE)
 	QDEL_NULL(em_block)
+	QDEL_NULL(language_holder)
 
 	if(opacity)
 		RemoveElement(/datum/element/light_blocking)
@@ -375,7 +388,7 @@
 				span_warning("[DECLENT_RU_CAP(src, NOMINATIVE)] схватил[GEND_A_O_I(src)] [pulled_mob.declent_ru(ACCUSATIVE)]!"),
 				span_warning("[DECLENT_RU_CAP(src, NOMINATIVE)] схватил[GEND_A_O_I(src)] Вас!"),
 			)
-		pulled_mob.LAssailant = iscarbon(src) ? src : null
+		pulled_mob.LAssailant = iscarbon(src) ? WEAKREF(src) : null
 	return TRUE
 
 /atom/movable/proc/stop_pulling()
@@ -426,7 +439,8 @@
  */
 /atom/movable/proc/check_pulling(only_pulling = FALSE, z_allowed = FALSE)
 	if(pulling)
-		if(get_dist(src, pulling) > 1 || (z != pulling.z && !z_allowed))
+		var/is_force_grasp = HAS_TRAIT(pulling, TRAIT_FORCE_GRASPED)
+		if((!is_force_grasp && get_dist(src, pulling) > 1) || (is_force_grasp && get_dist(src, pulling) > FORCE_GRAB_MAX_DISTANCE) || (z != pulling.z && !z_allowed))
 			stop_pulling()
 		else if(!isturf(loc))
 			stop_pulling()
@@ -435,8 +449,18 @@
 			stop_pulling()
 		else if(pulling.anchored || pulling.move_resist > move_force)
 			stop_pulling()
-	if(!only_pulling && pulledby && moving_diagonally != FIRST_DIAG_STEP && (!in_range(src, pulledby) || (z != pulledby.z && !z_allowed))) //separated from our puller and not in the middle of a diagonal move.
-		pulledby.stop_pulling()
+	if(!only_pulling && pulledby && moving_diagonally != FIRST_DIAG_STEP)
+		var/dist = get_dist(src, pulledby)
+		var/too_far = FALSE
+		if(HAS_TRAIT(src, TRAIT_FORCE_GRASPED))
+			if(dist > FORCE_GRAB_MAX_DISTANCE)
+				too_far = TRUE
+		else
+			if(!in_range(src, pulledby))
+				too_far = TRUE
+		var/z_diff = (z != pulledby.z && !z_allowed)
+		if(too_far || z_diff)
+			pulledby.stop_pulling()
 
 /atom/movable/proc/can_be_pulled(atom/movable/puller, grab_state, force, supress_message)
 	if(src == puller || !isturf(loc))
@@ -477,11 +501,12 @@
 			else if(. <= GRAB_PASSIVE) // Grab got upgraded from a passive one.
 				pulling.add_traits(list(TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED), CHOKEHOLD_TRAIT)
 		if(GRAB_NECK)
+			pulling.add_traits(list(TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED), CHOKEHOLD_TRAIT) // Just in case traits somehow were't applied (like grippedby[... , grab_state_override = GRAB_NECK] proc)
 			if(. >= GRAB_KILL) // Grab got downgraded from kill grab.
 				REMOVE_TRAIT(pulling, TRAIT_FLOORED, CHOKEHOLD_TRAIT)
 		if(GRAB_KILL)
 			if(. <= GRAB_KILL) // Grab got ugraded from neck grab.
-				ADD_TRAIT(pulling, TRAIT_FLOORED, CHOKEHOLD_TRAIT)
+				pulling.add_traits(list(TRAIT_FLOORED, TRAIT_IMMOBILIZED, TRAIT_HANDS_BLOCKED), CHOKEHOLD_TRAIT) // And like above we re-adding all traits in case of grippedby(... , grab_state_override = GRAB_KILL)
 
 /// Use this to override topmost bump thing in [/turf/proc/Enter()].
 /// Should return an atom to bump.
@@ -700,6 +725,8 @@
 	if(. && pulling && pulling == pullee && pulling != moving_from_pull)
 		if(pulling.anchored)
 			stop_pulling()
+		else if(HAS_TRAIT(pulling, TRAIT_FORCE_GRASPED))
+			check_pulling()
 		else
 			// Puller and pullee more than one tile away or in diagonal position and whatever the pullee is pulling
 			// isn't already moving from a pull as it'll most likely result in an infinite loop a la ouroborus.
@@ -859,7 +886,8 @@
 /atom/movable/Bump(atom/bumped_atom)
 	if(!bumped_atom)
 		CRASH("Bump was called with no argument.")
-	SEND_SIGNAL(src, COMSIG_MOVABLE_BUMP, bumped_atom)
+	if(SEND_SIGNAL(src, COMSIG_MOVABLE_BUMP, bumped_atom) & COMPONENT_INTERCEPT_BUMPED)
+		return TRUE
 	. = ..()
 	if(!QDELETED(throwing))
 		throwing.finalize(bumped_atom)
@@ -885,7 +913,7 @@
 	if(destination)
 		. = doMove(destination)
 	else
-		CRASH("No valid destination passed into forceMove")
+		CRASH("No valid destination passed into forceMove for [src], [src.type]")
 
 /atom/movable/proc/doMove(atom/destination)
 	. = FALSE
@@ -1085,6 +1113,8 @@
 
 ///Clears the clients channel of this mob
 /mob/proc/clear_important_client_contents()
+	if(!LAZYACCESS(important_recursive_contents, RECURSIVE_CONTENTS_CLIENT_MOBS))
+		return
 	var/turf/our_turf = get_turf(src)
 	SSspatial_grid.remove_grid_membership(src, our_turf, SPATIAL_GRID_CONTENTS_TYPE_CLIENTS)
 
@@ -1325,6 +1355,9 @@
 /atom/movable/proc/throw_at(atom/target, range, speed, mob/thrower, spin = TRUE, diagonals_first = FALSE, datum/callback/callback, force = INFINITY, dodgeable = TRUE, block_movement = TRUE)
 	if(throwing || !target || HAS_TRAIT(src, TRAIT_NODROP) || speed <= 0)
 		return FALSE
+
+	if(SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_THROW, args) & COMPONENT_CANCEL_THROW)
+		return
 
 	pulledby?.stop_pulling()
 
@@ -1589,6 +1622,10 @@
 	if(!can_devour(gourmet))
 		return FALSE
 
+	if(!get_location_accessible(gourmet, BODY_ZONE_PRECISE_MOUTH))
+		to_chat(gourmet, span_warning("Сначала освободите рот."))
+		return FALSE
+
 	var/mob/living/victim = src // its just living mobs now, subject to change later
 
 	var/target = isturf(loc) ? src : gourmet
@@ -1609,11 +1646,11 @@
 		gourmet.adjust_nutrition(2 * victim.health)
 
 	for(var/datum/disease/virus/virus in victim.diseases)
-		if(virus.spread_flags > NON_CONTAGIOUS)
+		if(virus.spread_flags & ~NON_CONTAGIOUS)
 			virus.Contract(gourmet)
 
 	for(var/datum/disease/virus/virus in gourmet.diseases)
-		if(virus.spread_flags > NON_CONTAGIOUS)
+		if(virus.spread_flags & ~NON_CONTAGIOUS)
 			virus.Contract(victim)
 
 	victim.forceMove(gourmet)
@@ -1709,3 +1746,86 @@
 /// Called when a mob resists while inside a container that is itself inside something.
 /atom/movable/proc/relay_container_resist_act(mob/living/user, obj/container)
 	return
+
+/atom/movable/proc/get_language_holder()
+	RETURN_TYPE(/datum/language_holder)
+	if(QDELING(src))
+		CRASH("get_language_holder() called on a QDELing atom, this will try to re-instantiate the language holder that's about to be deleted, which is bad.")
+
+	if(!language_holder)
+		language_holder = new initial_language_holder(src)
+	return language_holder
+
+/atom/movable/proc/grant_language(language, language_flags = ALL, source = LANGUAGE_ATOM)
+	return get_language_holder().grant_language(language, language_flags, source)
+
+/atom/movable/proc/grant_all_languages(language_flags = ALL, grant_omnitongue = TRUE, source = LANGUAGE_MIND)
+	return get_language_holder().grant_all_languages(language_flags, grant_omnitongue, source)
+
+/atom/movable/proc/grant_all_babel_languages(language_flags = ALL, source = LANGUAGE_MIND)
+	return get_language_holder().grant_all_babel_languages(language_flags, source)
+
+/atom/movable/proc/grant_partial_language(language, amount = 50, source = LANGUAGE_ATOM)
+	return get_language_holder().grant_partial_language(language, amount, source)
+
+/atom/movable/proc/remove_language(language, language_flags = ALL, source = LANGUAGE_ALL)
+	return get_language_holder().remove_language(language, language_flags, source)
+
+/atom/movable/proc/remove_all_languages(source = LANGUAGE_ALL, remove_omnitongue = FALSE)
+	return get_language_holder().remove_all_languages(source, remove_omnitongue)
+
+/atom/movable/proc/remove_partial_language(language, source = LANGUAGE_ALL)
+	return get_language_holder().remove_partial_language(language, source)
+
+/atom/movable/proc/remove_all_partial_languages(source = LANGUAGE_ALL)
+	return get_language_holder().remove_all_partial_languages(source)
+
+/atom/movable/proc/add_blocked_language(language, language_flags = ALL, source = LANGUAGE_ATOM)
+	return get_language_holder().add_blocked_language(language, language_flags, source)
+
+/atom/movable/proc/remove_blocked_language(language, language_flags = ALL, source = LANGUAGE_ATOM)
+	return get_language_holder().remove_blocked_language(language, language_flags, source)
+
+/atom/movable/proc/has_language(language, flags_to_check)
+	return get_language_holder().has_language(language, flags_to_check)
+
+/atom/movable/proc/has_partial_language(language)
+	return get_language_holder().has_partial_language(language)
+
+/atom/movable/proc/can_speak_language(language)
+	return get_language_holder().can_speak_language(language)
+
+/atom/movable/proc/could_speak_language(datum/language/language_path)
+	return TRUE
+
+/atom/movable/proc/get_selected_language()
+	return get_language_holder().get_selected_language()
+
+/atom/movable/proc/get_random_understood_language()
+	return get_language_holder().get_random_understood_language()
+
+/atom/movable/proc/get_partially_understood_languages() as /list
+	return get_language_holder().best_mutual_languages
+
+/atom/movable/proc/get_random_spoken_language()
+	return get_language_holder().get_random_spoken_language()
+
+/atom/movable/proc/get_understood_languages() as /list
+	return get_language_holder().get_understood_languages() || list()
+
+/atom/movable/proc/copy_languages(datum/language_holder/from_holder, source_override)
+	if(ismovable(from_holder))
+		var/atom/movable/thing = from_holder
+		from_holder = thing.get_language_holder()
+
+	return get_language_holder().copy_languages(from_holder, source_override)
+
+/atom/movable/proc/set_active_language(language_path)
+	var/datum/language_holder/our_holder = get_language_holder()
+	our_holder.selected_language = language_path
+
+	return our_holder.get_selected_language()
+/// Used to scatter atoms so that multiple copies aren't all at the exact same spot.
+/atom/movable/proc/scatter_atom(x_offset = 0, y_offset = 0)
+	pixel_x = base_pixel_x + x_offset + rand(-scatter_distance, scatter_distance)
+	pixel_y = base_pixel_y + y_offset + rand(-scatter_distance, scatter_distance)

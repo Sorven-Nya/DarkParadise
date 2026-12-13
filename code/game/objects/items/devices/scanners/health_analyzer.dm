@@ -18,6 +18,9 @@
 	materials = list(MAT_METAL=200)
 	origin_tech = "magnets=1;biotech=1"
 	custom_price = PAYCHECK_LOWER
+	sound_vary = TRUE
+	pickup_sound = SFX_GENERIC_DEVICE_PICKUP
+	drop_sound = SFX_GENERIC_DEVICE_DROP
 	var/mode = 1
 	var/advanced = FALSE
 	var/theme
@@ -56,18 +59,6 @@
 		to_chat(user, span_notice("[DECLENT_RU_CAP(src, NOMINATIVE)] не содержит сохранённых данных."))
 		return
 	show_results(user)
-
-/obj/item/healthanalyzer/proc/print_report_verb()
-	set name = "Печать отчёта"
-	set category = VERB_CATEGORY_OBJECT
-	set src = usr
-
-	var/mob/user = usr
-	if(!istype(user))
-		return
-	if(user.incapacitated())
-		return
-	print_report(user)
 
 /obj/item/healthanalyzer/proc/print_report(mob/living/user)
 	if(!scan_data)
@@ -118,6 +109,7 @@
 	if(scan_data["bloodData"])
 		var/blood_percent = scan_data["bloodData"]["blood_percent"]
 		var/blood_volume = scan_data["bloodData"]["blood_volume"]
+		var/blood_level = scan_data["bloodData"]["blood_level"]
 		var/blood_type = scan_data["bloodData"]["blood_type"]
 		var/blood_species = scan_data["bloodData"]["blood_species"]
 		var/ru_blood_species = list(
@@ -125,7 +117,9 @@
 			"Drask" = "Драск",
 			"Grey" = "Грей",
 			"Human" = "Человек",
+			"Resomi" = "Резоми",
 			"Tajaran" = "Таяран",
+			"Trottine" = "Троттин",
 			"Vulpkanin" = "Вульпканин",
 			"Skrell" = "Скрелл",
 			"Nian" = "Ниан",
@@ -139,9 +133,9 @@
 		if(ru_blood_species[blood_species])
 			blood_species_text = ", кровь расы: [ru_blood_species[blood_species]]"
 
-		if(blood_volume <= BLOOD_VOLUME_SAFE && blood_percent > BLOOD_VOLUME_OKAY)
+		if(blood_level <= BLOOD_VOLUME_SAFE && blood_level > BLOOD_VOLUME_OKAY)
 			P.header += "Уровень крови: [span_color("НИЗКИЙ", "red")] - [blood_percent] %, [blood_volume] u, тип: [blood_type][blood_species_text].<br>"
-		else if(blood_volume <= BLOOD_VOLUME_OKAY)
+		else if(blood_level <= BLOOD_VOLUME_OKAY)
 			P.header += "Уровень крови: [span_color("КРИТИЧЕСКИЙ", "red")] - [blood_percent] %, [blood_volume] u, тип: [blood_type][blood_species_text].<br>"
 		else
 			P.header += "Уровень крови: [blood_percent] %, [blood_volume] u, тип: [blood_type][blood_species_text]."
@@ -236,6 +230,11 @@
 	else if(scan_data["brainDamage"] >= 10)
 		P.header += "[span_color("Обнаружено значительное повреждение мозга.", "#d82020")]<br>"
 
+	if(scan_data["traumaList"])
+		P.header += "[span_color("<b>Психические травмы:</b>", "#d82020")]<br>"
+		for(var/trauma in scan_data["traumaList"])
+			P.header += span_color("&emsp;[capitalize(trauma)]<br>", "#d82020")
+
 	if(scan_data["implantDetect"])
 		P.header += "Обнаружены кибернетические модификации:<br>"
 		for(var/implant in scan_data["implantDetect"])
@@ -314,7 +313,7 @@
 		balloon_alert(user, "невозможно!")
 		return
 
-	if((HAS_TRAIT(user, TRAIT_CLUMSY) || user.getBrainLoss() >= 60) && prob(50))
+	if((HAS_TRAIT(user, TRAIT_CLUMSY) || HAS_TRAIT(user, TRAIT_DUMB) || user.getBrainLoss() >= 60) && prob(50))
 		user.visible_message(
 			span_warning("[user] анализиру[PLUR_ET_YUT(user)] жизненные показатели пола!"),
 			span_notice("Вы по глупости проанализировали жизненные показатели пола!")
@@ -402,26 +401,28 @@
 	data["bodyTemperatureF"] = "[H.bodytemperature*1.8-459.67]"
 	data["genes"] = H.gene_stability
 	data["DRN"] = DNR
+	data["hasIrradiated"] = HAS_TRAIT(H, TRAIT_IRRADIATED)
 
-	var/blood_id = H.get_blood_id()
-	if(blood_id)
+	var/current_blood_type = H.get_blood_type()
+	if(current_blood_type)
 		if(H.bleed_rate)
 			data["bleed"] = TRUE
 
-		var/blood_percent =  round((H.blood_volume / BLOOD_VOLUME_NORMAL)*100)
+		var/blood_percent =  round((H.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL)*100)
 		var/blood_type = H.dna.blood_type
 		var/blood_species = H.dna.species.blood_species
 
-		if(blood_id != "blood")
-			var/datum/reagent/R = GLOB.chemical_reagents_list[blood_id]
+		if(current_blood_type != /datum/reagent/blood)
+			var/datum/reagent/R = GLOB.chemical_reagents_list[current_blood_type]
 			if(R)
 				blood_type = R.name
 			else
-				blood_type = blood_id
+				blood_type = current_blood_type
 
 		data["bloodData"] = list(
 			blood_percent = blood_percent,
 			blood_volume = H.blood_volume,
+			blood_level = H.get_blood_volume(apply_modifiers = TRUE),
 			blood_type = "[blood_type]",
 			blood_species = "[blood_species]"
 		)
@@ -503,8 +504,12 @@
 	if(H.borer?.controlling)
 		data["brainWorms"] = TRUE
 
-	if(H.get_int_organ(/obj/item/organ/internal/brain))
+	var/obj/item/organ/internal/brain/sponge = H.get_int_organ(/obj/item/organ/internal/brain)
+	if(sponge)
 		data["brainDamage"] = H.getBrainLoss()
+		var/list/traumas = sponge.get_trauma_scan_list()
+		if(length(traumas))
+			data["traumaList"] = traumas
 	else
 		data["brainDamage"] = ORGAN_STATUS_LESS
 
@@ -515,7 +520,7 @@
 		var/obj/item/organ/external/bodypart = H.bodyparts_by_name[name]
 		if(!bodypart)
 			continue
-		var/limb = bodypart.declent_ru(PREPOSITIONAL)
+		var/limb = bodypart.declent_ru_base(PREPOSITIONAL)
 		if(bodypart.has_fracture())
 			var/list/check_list = list(BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_PRECISE_L_HAND, BODY_ZONE_PRECISE_R_HAND, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG, BODY_ZONE_PRECISE_L_FOOT, BODY_ZONE_PRECISE_R_FOOT)
 			if((bodypart.limb_zone in check_list) && !bodypart.is_splinted())
@@ -671,15 +676,19 @@
 	if(H.borer?.controlling)
 		scan_data += span_warning("Обнаружены отклонения в работе мозга.")
 
-	if(H.get_int_organ(/obj/item/organ/internal/brain))
-		if(H.getBrainLoss() >= 100)
+	var/obj/item/organ/internal/brain/sponge = H.get_int_organ(/obj/item/organ/internal/brain)
+	if(sponge)
+		if(H.getBrainLoss() >= BRAIN_DAMAGE_SEVERE)
 			scan_data += span_warning("Мозг мёртв.")
 		else if(H.getBrainLoss() >= 60)
 			scan_data += span_warning("Обнаружено серьёзное повреждение мозга.")
 		else if(H.getBrainLoss() >= 10)
 			scan_data += span_warning("Обнаружено значительное повреждение мозга.")
+		var/trauma_scan = sponge.get_trauma_scan_data()
+		if(trauma_scan)
+			scan_data += span_warning(trauma_scan)
 	else
-		scan_data += span_warning(">Мозг не обнаружен.")
+		scan_data += span_warning("Мозг не обнаружен.")
 
 	SEND_SIGNAL(target, COMSIG_LIVING_HEALTHSCAN, scan_data, advanced, user, mode, tochat)
 
@@ -690,7 +699,7 @@
 		if(bodypart.has_fracture())
 			var/list/check_list = list(BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_PRECISE_L_HAND, BODY_ZONE_PRECISE_R_HAND, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG, BODY_ZONE_PRECISE_L_FOOT, BODY_ZONE_PRECISE_R_FOOT)
 			if((bodypart.limb_zone in check_list) && !bodypart.is_splinted())
-				scan_data += span_warning("Обнаружен перелом в [GLOB.body_zone[bodypart.limb_zone][PREPOSITIONAL]]")
+				scan_data += span_warning("Обнаружен перелом в [GLOB.body_zone[bodypart.limb_zone][PREPOSITIONAL]].")
 		if(bodypart.has_infected_wound())
 			scan_data += span_warning("Заражение в [GLOB.body_zone[bodypart.limb_zone][PREPOSITIONAL]].")
 
@@ -720,11 +729,11 @@
 		if(bodypart.has_internal_bleeding())
 			scan_data += span_warning("Обнаружено внутреннее кровотечение. Локализация невозможна.")
 			break
-	var/blood_id = H.get_blood_id()
-	if(blood_id)
+	var/current_blood_type = H.get_blood_type()
+	if(current_blood_type)
 		if(H.bleed_rate)
 			scan_data += span_danger("Обнаружено кровотечение.")
-		var/blood_percent =  round((H.blood_volume / BLOOD_VOLUME_NORMAL)*100)
+		var/blood_percent =  round((H.get_blood_volume(apply_modifiers = TRUE) / BLOOD_VOLUME_NORMAL)*100)
 		var/blood_type = H.dna.blood_type
 		var/blood_species = H.dna.species.blood_species
 		var/ru_blood_species = list(
@@ -732,7 +741,9 @@
 			"Drask" = "Драск",
 			"Grey" = "Грей",
 			"Human" = "Человек",
+			"Resomi" = "Резоми",
 			"Tajaran" = "Таяран",
+			"Trottine" = "Троттин",
 			"Vulpkanin" = "Вульпканин",
 			"Skrell" = "Скрелл",
 			"Nian" = "Ниан",
@@ -745,16 +756,17 @@
 		if(ru_blood_species[blood_species])
 			blood_species_text = ", кровь расы: [ru_blood_species[blood_species]]"
 
-		if(blood_id != "blood")//special blood substance
-			var/datum/reagent/R = GLOB.chemical_reagents_list[blood_id]
+		if(current_blood_type != /datum/reagent/blood)//special blood substance
+			var/datum/reagent/R = GLOB.chemical_reagents_list[current_blood_type]
 			if(R)
 				blood_type = R.name
 			else
-				blood_type = blood_id
+				blood_type = current_blood_type
 
-		if(H.blood_volume <= BLOOD_VOLUME_SAFE && H.blood_volume > BLOOD_VOLUME_OKAY)
+		var/blood_level = H.get_blood_volume(apply_modifiers = TRUE)
+		if(blood_level <= BLOOD_VOLUME_SAFE && blood_level > BLOOD_VOLUME_OKAY)
 			scan_data += "Уровень крови: [span_danger("НИЗКИЙ")] - [blood_percent] %, [H.blood_volume] u, тип: [blood_type][blood_species_text]."
-		else if(H.blood_volume <= BLOOD_VOLUME_OKAY)
+		else if(blood_level <= BLOOD_VOLUME_OKAY)
 			scan_data += "Уровень крови: [span_danger("<b>КРИТИЧЕСКИЙ</b>")] - [blood_percent] %, [H.blood_volume] u, тип: [blood_type][blood_species_text]."
 		else
 			scan_data += "Уровень крови: [blood_percent] %, [H.blood_volume] u, тип: [blood_type][blood_species_text]."
@@ -788,13 +800,7 @@
 		scan_data += "Текущее количество очков страховки: [acc.insurance]."
 	to_chat(user, custom_boxed_message("blue_box", "[jointext(scan_data, "<br>")]"))
 
-/obj/item/healthanalyzer/verb/toggle_mode()
-	set name = "Вкл/Выкл локализацию"
-	set category = VERB_CATEGORY_OBJECT
-
-	if(usr.incapacitated() || HAS_TRAIT(usr, TRAIT_HANDS_BLOCKED))
-		return
-
+/obj/item/healthanalyzer/proc/toggle_mode()
 	mode = !mode
 	switch(mode)
 		if(1)

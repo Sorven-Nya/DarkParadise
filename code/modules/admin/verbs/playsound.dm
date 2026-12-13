@@ -1,4 +1,5 @@
-ADMIN_VERB(play_sound, R_SOUNDS, "Play Global Sound", "Play a sound to all connected players.", ADMIN_CATEGORY_SOUNDS, sound as sound)
+ADMIN_VERB(play_sound, R_SOUNDS, "Play Global Sound", "Play a sound to all connected players.", ADMIN_CATEGORY_SOUNDS)
+	VERB_ARG(sound, VERB_ARG_TYPE_SOUND, VERB_ARG_SOURCE_INPUT)
 	var/frequency = 1
 	var/volume = tgui_input_number(user, "С какой громкостью воспроизвести звук?", max_value = 100)
 	if(!volume)
@@ -36,7 +37,8 @@ ADMIN_VERB(play_sound, R_SOUNDS, "Play Global Sound", "Play a sound to all conne
 
 	BLACKBOX_LOG_ADMIN_VERB("Play Global Sound")
 
-ADMIN_VERB(play_local_sound, R_SOUNDS, "Play Local Sound", "Plays a sound only you can hear.", ADMIN_CATEGORY_SOUNDS, sound as sound)
+ADMIN_VERB(play_local_sound, R_SOUNDS, "Play Local Sound", "Plays a sound only you can hear.", ADMIN_CATEGORY_SOUNDS)
+	VERB_ARG(sound, VERB_ARG_TYPE_SOUND, VERB_ARG_SOURCE_INPUT)
 	log_admin("[key_name(user)] played a local sound [sound]")
 	message_admins("[key_name_admin(user)] played a local sound [sound]")
 	var/volume = tgui_input_number(user, "С какой громкостью воспроизвести звук?", max_value = 100)
@@ -96,14 +98,14 @@ ADMIN_VERB(play_web_sound, R_SOUNDS, "Play Internet Sound", "Play a given intern
 	var/stop_web_sounds = FALSE
 	var/list/music_extra_data = list()
 	if(length(input))
-		var/datum/web_sound_info/sound_info = get_web_sound_info(youtubedl, input)
+		var/datum/web_sound_info/sound_info = world.get_web_sound_info(youtubedl, input)
 		if(!sound_info.success)
 			to_chat(user, span_boldwarning("Не удалось получить URL через yt-dlp:"), confidential = TRUE)
 			to_chat(user, span_warning("[sound_info.error_message]"), confidential = TRUE)
 			return
 
 		if(sound_info.url)
-			web_sound_path = "cache/songs/[sound_info.id].mp3"
+			web_sound_path = "[SONG_CACHE_DIRECTORY]/[sound_info.id].mp3"
 			web_sound_url = sound_info.url
 			web_sound_id = sound_info.id
 			var/song_title = "[sound_info.title]"
@@ -179,7 +181,7 @@ ADMIN_VERB(play_web_sound, R_SOUNDS, "Play Internet Sound", "Play a given intern
 			if(ASSET_TRANSPORT_WEBROOT)
 				var/datum/asset/music/music_asset = GLOB.cached_songs[web_sound_path]
 				if(!music_asset)
-					music_asset = new /datum/asset/music(youtubedl, input, web_sound_id)
+					music_asset = new /datum/asset/music(input, web_sound_id)
 					if(!music_asset.item_filename)
 						to_chat(user, span_boldwarning("Не удалось скачать через yt-dlp."), confidential = TRUE)
 						return
@@ -195,7 +197,9 @@ ADMIN_VERB(play_web_sound, R_SOUNDS, "Play Internet Sound", "Play a given intern
 	CLIENT_COOLDOWN_START(GLOB, web_sound_cooldown, cooldown_duration)
 	BLACKBOX_LOG_ADMIN_VERB("Play Internet Sound")
 
-ADMIN_VERB(play_direct_mob_sound, R_SOUNDS, "Play Direct Mob Sound", "Play a sound directly to a mob.", ADMIN_CATEGORY_SOUNDS, sound as sound, mob/target in GLOB.mob_list)
+ADMIN_VERB(play_direct_mob_sound, R_SOUNDS, "Play Direct Mob Sound", "Play a sound directly to a mob.", ADMIN_CATEGORY_SOUNDS)
+	VERB_ARG(sound, VERB_ARG_TYPE_SOUND, VERB_ARG_SOURCE_INPUT)
+	VERB_ARG_TYPED(target, VERB_ARG_TYPE_MOB, VERB_ARG_SOURCE_WORLD, /mob)
 	if(!target)
 		target = tgui_input_list(user, "Выберите моба, которому проиграть звук. Только он его услышит.", "Воспроизведение звука мобу", sort_names(GLOB.player_list))
 	if(QDELETED(target))

@@ -12,8 +12,8 @@
 	force = 5
 	throwforce = 7
 	usesound = 'sound/items/ratchet.ogg'
-	drop_sound = 'sound/items/handling/drop/wrench_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/wrench_pickup.ogg'
+	drop_sound = 'sound/items/handling/tools/wrench_drop.ogg'
+	pickup_sound = 'sound/items/handling/tools/wrench_pickup.ogg'
 	materials = list(MAT_METAL=150)
 	origin_tech = "materials=1;engineering=1"
 	attack_verb = list("ударил", "огрел")
@@ -34,6 +34,7 @@
 /obj/item/wrench/Initialize(mapload)
 	. = ..()
 	AddElement(/datum/element/falling_hazard, damage = force, hardhat_safety = TRUE, crushes = FALSE, impact_sound = hitsound)
+	register_item_context()
 
 /obj/item/wrench/suicide_act(mob/user)
 	user.visible_message(span_suicide("[user] избива[PLUR_ET_YUT(user)] себя до смерти [declent_ru(INSTRUMENTAL)]! Это похоже на попытку самоубийства!"))

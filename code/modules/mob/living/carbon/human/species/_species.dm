@@ -5,6 +5,10 @@
 	var/name_plural
 	/// the "a" or "an" in "a Vulpkanin" or "an Abductor", use with singular version
 	var/a = "a"
+	/// Russian name of the species in the genitive case.
+	/// Appended to bodypart names, so a severed limb reads "левая нога человека" rather
+	/// than a bare "левая нога".
+	var/ru_genitive
 
 	/// Normal icon set.
 	var/icobase = 'icons/mob/human_races/r_human.dmi'
@@ -118,6 +122,9 @@
 	var/list/default_genes
 	/// Species movement speed. Positive numbers make it move slower, negative numbers make it move faster
 	var/speed_mod = 0
+	var/blood_volume_mod = 1
+	var/equipment_slowdown_mod = 1
+	var/climb_speed_mod = 1
 
 	var/has_fine_manipulation = 1 // Can use small items.
 	var/fingers_count = 10
@@ -143,6 +150,10 @@
 	var/can_craft = TRUE //! Can this mob using crafting or not?
 
 	var/bodyflags = 0
+	var/list/worn_sheets
+	var/fit_profile
+	var/inhand_offset_y = 0
+	var/inhand_scale = 1
 
 	var/blood_color = BLOOD_COLOR_RED
 	var/flesh_color = "#d1aa2e" //Gold.
@@ -175,9 +186,8 @@
 		"задерживает дыхание!")
 
 	// Language/culture vars.
-	var/default_language = LANGUAGE_GALACTIC_COMMON //! Default language is used when 'say' is used without modifiers.
-	var/language = LANGUAGE_GALACTIC_COMMON //! Default racial language, if any.
-	var/secondary_langs = list() //! The keys of secondary languages that are available to this species.
+	var/species_language_holder = /datum/language_holder/human_basic
+	var/datum/saymode/default_saymode
 	var/list/speech_sounds //! A list of sounds to potentially play when speaking.
 	var/list/speech_chance //! The likelihood of a speech sound playing.
 	var/scream_verb = "крич%(ит,ат)%" //! Special symbols used to apply correct gender. See [/proc/genderize_decode] for more info.
@@ -279,44 +289,43 @@
 
 	var/max_radiation = CARBON_MAX_RADIATION //! Maximum radiation species can hold
 
-	/// How many free skill points can be select for specific skill
-	var/list/max_select_skills = list(
-		/datum/skill/general/carrying = 2,
-		/datum/skill/general/mech_drive = 2,
-		/datum/skill/general/mod_use = 2,
-		/datum/skill/general/cooking = 2,
-		/datum/skill/service/drink_mixing = 2,
-		/datum/skill/service/botany = 2,
-		/datum/skill/service/cleaning = 2,
-		/datum/skill/combat/accuracy = 2,
-		/datum/skill/combat/guns = 2,
-		/datum/skill/combat/melee = 2,
-		/datum/skill/combat/fists = 2,
-		/datum/skill/engineering/building = 2,
-		/datum/skill/engineering/construction = 2,
-		/datum/skill/engineering/electrician = 2,
-		/datum/skill/engineering/atmos = 2,
-		/datum/skill/medical/surgery = 2,
-		/datum/skill/medical/heal = 2,
-		/datum/skill/medical/chemistry = 2,
-		/datum/skill/medical/genetic = 2,
-		/datum/skill/medical/virusology = 2,
-		/datum/skill/research/research = 2,
-		/datum/skill/research/protolathe = 2,
-		/datum/skill/research/robotics = 2,
-		/datum/skill/research/xenobiology = 2,
-	)
 	var/bonus_skill_free_points = 0
+
+	/**
+	 * Was on_species_gain ever actually called?
+	 * Species code is really odd...
+	 **/
+	var/properly_gained = FALSE
 
 /datum/species/New()
 	unarmed = new unarmed_type()
 
 /datum/species/proc/get_random_name(gender)
-	var/datum/language/species_language = GLOB.all_languages[language]
-	return species_language.get_random_name(gender)
+	var/datum/language_holder/holder = GLOB.prototype_language_holders[species_language_holder]
+	var/list/languages_to_pick_from = assoc_to_keys(holder.spoken_languages)
+	if(length(languages_to_pick_from) >= 2)
+		languages_to_pick_from -= /datum/language/common
+	if(!length(languages_to_pick_from))
+		languages_to_pick_from += /datum/language/common
+	var/datum/language/picked = GLOB.language_datum_instances[pick(languages_to_pick_from)]
+	return picked.get_random_name(gender)
 
 /datum/species/proc/is_allowed_hair_style(mob/living/carbon/human/human, datum/robolimb/robohead, datum/sprite_accessory/style)
 	return TRUE
+
+/**
+ * Returns the species name in the genitive case, ready to be appended to a bodypart name.
+ *
+ * The result is already spaced, so it can be passed straight into
+ * [/atom/proc/set_ru_names_suffix].
+ *
+ * Returns:
+ * * `string` - " человека", or null if the species shouldn't be named in bodypart names.
+ */
+/datum/species/proc/get_bodypart_name_suffix()
+	if(!ru_genitive)
+		return null
+	return " [ru_genitive]"
 
 /proc/get_age_limits(datum/species/species, list/tags)
 	if(!islist(tags))
@@ -400,6 +409,10 @@
 	if(speed_mod)
 		target.add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/species_speedmod, multiplicative_slowdown = speed_mod)
 
+	if(blood_volume_mod != 1)
+		target.setBlood(target.blood_volume * blood_volume_mod)
+		target.max_blood = BLOOD_VOLUME_NORMAL * blood_volume_mod
+
 	if(toolspeedmod)
 		target.add_or_update_variable_actionspeed_modifier(/datum/actionspeed_modifier/species_tool_mod, multiplicative_slowdown = toolspeedmod)
 
@@ -408,6 +421,18 @@
 
 	if(length(inherent_traits))
 		target.add_traits(inherent_traits, SPECIES_TRAIT)
+
+	var/datum/language_holder/gaining_holder = GLOB.prototype_language_holders[species_language_holder]
+	for(var/language in gaining_holder.understood_languages)
+		target.grant_language(language, UNDERSTOOD_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in gaining_holder.spoken_languages)
+		target.grant_language(language, SPOKEN_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in gaining_holder.blocked_speaking)
+		target.add_blocked_language(language, SPOKEN_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in gaining_holder.blocked_understanding)
+		target.add_blocked_language(language, UNDERSTOOD_LANGUAGE, LANGUAGE_SPECIES)
+	if(gaining_holder.selected_language)
+		target.set_active_language(gaining_holder.selected_language)
 
 	if(inherent_factions)
 		for(var/i in inherent_factions)
@@ -456,6 +481,8 @@
 	gain_muscles(target, STRENGTH_LEVEL_DEFAULT, STRENGTH_LEVEL_MAXDEFAULT, TRUE)
 	target.update_body(TRUE)
 
+	properly_gained = TRUE
+
 /datum/species/proc/gain_muscles(mob/living/carbon/human/target, default, max_level, can_become_stronger = TRUE)
 	target.AddComponent(/datum/component/muscles, max_level, default, can_become_stronger)
 
@@ -465,6 +492,10 @@
 	if(speed_mod)
 		human.remove_movespeed_modifier(/datum/movespeed_modifier/species_speedmod)
 
+	if(blood_volume_mod != 1)
+		human.setBlood(human.blood_volume / blood_volume_mod)
+		human.max_blood = BLOOD_VOLUME_NORMAL
+
 	if(toolspeedmod)
 		human.remove_actionspeed_modifier(/datum/actionspeed_modifier/species_tool_mod)
 
@@ -473,6 +504,16 @@
 
 	if(length(inherent_traits))
 		human.remove_traits(inherent_traits, SPECIES_TRAIT)
+
+	var/datum/language_holder/losing_holder = GLOB.prototype_language_holders[species_language_holder]
+	for(var/language in losing_holder.understood_languages)
+		human.remove_language(language, UNDERSTOOD_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in losing_holder.spoken_languages)
+		human.remove_language(language, SPOKEN_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in losing_holder.blocked_speaking)
+		human.remove_blocked_language(language, SPOKEN_LANGUAGE, LANGUAGE_SPECIES)
+	for(var/language in losing_holder.blocked_understanding)
+		human.remove_blocked_language(language, UNDERSTOOD_LANGUAGE, LANGUAGE_SPECIES)
 
 	human.meatleft = initial(human.meatleft)
 
@@ -497,6 +538,9 @@
 /datum/species/proc/handle_reagents(mob/living/carbon/human/H, datum/reagent/R)
 	return TRUE
 
+/datum/species/proc/on_reagent_contact(mob/living/carbon/human/human, datum/reagent/reagent, volume)
+	return
+
 // For special snowflake species effects
 // (Slime People changing color based on the reagents they consume)
 /datum/species/proc/handle_life(mob/living/carbon/human/H)
@@ -505,7 +549,7 @@
 		regenerate = FALSE
 		H.adjustBruteLoss(1)
 
-	if(regenerate && (H.blood_volume > BLOOD_VOLUME_REGENERATION) && HAS_TRAIT(H, TRAIT_HAS_REGENERATION) && (H.getBruteLoss() || H.getFireLoss()))
+	if(regenerate && (H.get_blood_volume(apply_modifiers = TRUE) > BLOOD_VOLUME_REGENERATION) && HAS_TRAIT(H, TRAIT_HAS_REGENERATION) && (H.getBruteLoss() || H.getFireLoss()))
 		H.heal_overall_damage(0.1, 0.1)
 
 /**
@@ -535,6 +579,38 @@
 		user.do_cpr(target)
 
 /datum/species/proc/grab(mob/living/carbon/human/user, mob/living/carbon/human/target, datum/martial_art/attacker_style)
+	if(user == target)
+		if(user.zone_selected == BODY_ZONE_PRECISE_MOUTH && !user.get_active_hand())
+			var/obj/item/organ/external/hand/active_hand = user.get_organ(user.hand == ACTIVE_HAND_LEFT ? BODY_ZONE_PRECISE_L_HAND : BODY_ZONE_PRECISE_R_HAND)
+			if(!active_hand || !active_hand.is_usable())
+				user.balloon_alert(user, "рука не работает!")
+				return TRUE
+			if(!get_location_accessible(target, BODY_ZONE_PRECISE_MOUTH))
+				user.balloon_alert(user, "ваш рот закрыт!")
+				return TRUE
+			if(HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+				user.balloon_alert(user, "руки заняты!")
+				return TRUE
+
+			user.visible_message(
+				span_notice("[user] подносит пальцы ко рту..."),
+				span_notice("Вы начинаете давить на корень языка.")
+			)
+			if(!do_after(user, 2 SECONDS, target = user))
+				return TRUE
+			user.visible_message(
+				span_warning("[user] начинает давиться!"),
+				span_warning("Вас начинает мутить...")
+			)
+			if(!do_after(user, 3 SECONDS, target = user))
+				return TRUE
+
+			user.vomit()
+			return TRUE
+		else
+			return FALSE
+
+
 	var/message = span_warning("[target.declent_ru(NOMINATIVE)] блокиру[PLUR_ET_YUT(target)] попытку захвата [user.declent_ru(GENITIVE)]!")
 	if(target.check_martial_art_defense(target, user, null, message))
 		return FALSE
@@ -567,7 +643,7 @@
 		user.balloon_alert(user, "кровотечения нет!")
 		return
 
-	user.balloon_alert_to_viewers("зажима[PLUR_ET_YUT(user)] рану на [target_limb.declent_ru(PREPOSITIONAL)]", "зажатие раны на [target_limb.declent_ru(PREPOSITIONAL)]");
+	user.balloon_alert_to_viewers("зажима[PLUR_ET_YUT(user)] рану на [target_limb.declent_ru_base(PREPOSITIONAL)]", "зажатие раны на [target_limb.declent_ru_base(PREPOSITIONAL)]");
 
 	if(user.hand == ACTIVE_HAND_LEFT)
 		user.left_hand_bleed_suppress_lib = target_limb
@@ -580,6 +656,9 @@
 /datum/species/proc/harm(mob/living/carbon/human/user, mob/living/carbon/human/target, datum/martial_art/attacker_style)
 	if(HAS_TRAIT(user, TRAIT_PACIFISM) || GLOB.pacifism_after_gt)
 		to_chat(user, span_warning("Вы не хотите навредить [target.declent_ru(DATIVE)]!"))
+		return FALSE
+
+	if(target != user && handle_zombie_harm(user, target))
 		return FALSE
 
 	//Vampire code
@@ -615,12 +694,12 @@
 	if(attacker_style && attacker_style.harm_act(user, target) == TRUE)
 		return TRUE
 	else
-		var/datum/unarmed_attack/attack = user.dna.species.unarmed
+		var/datum/unarmed_attack/attack = user.get_unarmed_attack()
 		var/attack_species = pick(attack.attack_verb)
 
 		//вносим проверку что это не диона, ведь у дионы свои атаки
 		//вносим проверку на тип атаки, иначе рвущие атаки будут рвать кулаками, а дионы хлестать кулаками.
-		switch(user.dna.species.unarmed_type)
+		switch(attack.type)
 			if(/datum/unarmed_attack/diona) attack_species += ""
 			if(/datum/unarmed_attack/claws) attack_species += "[GEND_A_O_I(user)] когтями"
 			if(/datum/unarmed_attack) attack_species += "[GEND_A_O_I(user)] кулаком"
@@ -635,7 +714,7 @@
 		if(!iscarbon(user))
 			target.LAssailant = null
 		else
-			target.LAssailant = user
+			target.LAssailant = WEAKREF(user)
 
 		target.lastattacker = user.real_name
 		target.lastattackerckey = user.ckey
@@ -648,8 +727,6 @@
 			delta += addition
 
 		var/damage = rand(user.dna.species.punchdamagelow + user.physiology.punch_damage_low, user.dna.species.punchdamagehigh + user.physiology.punch_damage_high) + delta
-		CALCULATE_SKILL_MOD(user, FISTS_DAMAGE_MOD, skill_mod)
-		damage *= skill_mod
 		damage += attack.damage
 		if(!damage)
 			playsound(target.loc, attack.miss_sound, 25, TRUE, -1)
@@ -672,7 +749,7 @@
 		//check user's defense in attacking zone (hands or mouth)
 		for(var/datum/disease/virus/V in target.diseases)
 			var/is_infected = FALSE
-			if(attack.is_bite  && (V.spread_flags > NON_CONTAGIOUS))
+			if(attack.is_bite && (V.spread_flags & ~NON_CONTAGIOUS))
 				//infected blood contacts with mouth, ignore protection & spread_flags
 				is_infected = V.Contract(user, need_protection_check = FALSE)
 			if(!is_infected && (V.spread_flags & CONTACT))
@@ -695,9 +772,9 @@
 				span_userdanger("[user.declent_ru(NOMINATIVE)] ослабля[PLUR_ET_YUT(user)] [target.declent_ru(ACCUSATIVE)]!")
 			)
 			target.apply_effect(4 SECONDS, KNOCKDOWN, armor_block)
-			target.forcesay(GLOB.hit_appends)
+			target.force_say(GLOB.hit_appends)
 		else if(target.body_position == LYING_DOWN)
-			target.forcesay(GLOB.hit_appends)
+			target.force_say(GLOB.hit_appends)
 
 /datum/species/proc/disarm(mob/living/carbon/human/user, mob/living/carbon/human/target, datum/martial_art/attacker_style)
 	if(user == target)
@@ -729,8 +806,7 @@
 			var/obj/item/clothing/gloves/gloves = user.gloves
 			extra_knock_chance = gloves.extra_knock_chance
 	var/knockdown_chance = 5 + extra_knock_chance
-	CALCULATE_SKILL_MOD(user, FISTS_DISARM_MOD, disarm_skill_mod)
-	if(randn <= knockdown_chance * disarm_skill_mod)
+	if(randn <= knockdown_chance)
 		target.apply_effect(4 SECONDS, KNOCKDOWN, target.run_armor_check(affecting, MELEE))
 		playsound(target.loc, 'sound/weapons/thudswoosh.ogg', 50, TRUE, -1)
 		target.visible_message(span_danger("[user.declent_ru(NOMINATIVE)] толка[PLUR_ET_YUT(user)] [target.declent_ru(ACCUSATIVE)]!"))
@@ -738,7 +814,7 @@
 		if(!iscarbon(user))
 			target.LAssailant = null
 		else
-			target.LAssailant = user
+			target.LAssailant = WEAKREF(user)
 		return
 
 	user.do_attack_animation(target, ATTACK_EFFECT_DISARM)
@@ -787,13 +863,13 @@
 				return TRUE
 
 	var/moved = TRUE
-	var/shove_move_chance = 25 * disarm_skill_mod
+	var/shove_move_chance = 25
 	if(target.a_intent == INTENT_HELP || prob(shove_move_chance)) // Chance to move with shove
 		moved = target.Move(shove_to, shove_dir)
 
 	SEND_SIGNAL(target, COMSIG_HUMAN_DISARM_HIT, user, target)
 	if(!moved) //they got pushed into a dense object
-		var/wall_hit_disarm_chance = 75 * disarm_skill_mod
+		var/wall_hit_disarm_chance = 75
 		if(prob(wall_hit_disarm_chance)) // Chance to knockdown on wall hit
 			add_attack_logs(user, target, "Disarmed into a dense object", ATKLOG_ALL)
 			target.visible_message(
@@ -808,7 +884,7 @@
 				target.Stun(0.5 SECONDS)
 	else
 		var/obj/item/I = target.get_active_hand()
-		var/disarm_chance = 40 * disarm_skill_mod
+		var/disarm_chance = 40
 		if(I && prob(disarm_chance)) // Chance to disarm target item
 			target.drop_from_active_hand()
 			add_attack_logs(user, target, "Disarmed object out of hand", ATKLOG_ALL)
@@ -838,6 +914,9 @@
 		H.visible_message(span_warning("[M.declent_ru(NOMINATIVE)] пыта[PLUR_ET_YUT(M)]ся коснуться [H.declent_ru(ACCUSATIVE)]!"))
 		return FALSE
 
+	if(SEND_SIGNAL(M, COMSIG_HUMAN_UNARMED_ATTACK, H) & COMPONENT_CANCEL_ATTACK_CHAIN)
+		return FALSE
+
 	switch(M.a_intent)
 		if(INTENT_HELP)
 			help(M, H, attacker_style)
@@ -860,12 +939,89 @@
 /datum/species/proc/after_equip_job(datum/job/J, mob/living/carbon/human/H, visualsOnly = FALSE)
 	return
 
-/datum/species/proc/can_understand(mob/other)
-	return
-
 // Called in life() when the mob has no client.
 /datum/species/proc/handle_npc(mob/living/carbon/human/H)
 	return
+
+/datum/species/proc/handle_zombie_harm(mob/living/carbon/human/user, mob/living/carbon/human/target)
+	if(!istype(target) || !HAS_TRAIT(user, TRAIT_I_WANT_BRAINS))
+		return FALSE
+	if(user.pulling == target)
+		if(ismachineperson(target))
+			to_chat(user, span_zombie_warning("Мы не чуем мозгов в [target.declent_ru(PREPOSITIONAL)]."))
+			return FALSE
+		if(user.grab_state < GRAB_AGGRESSIVE)
+			to_chat(user, span_zombie_warning("Нужно схватить [target.declent_ru(ACCUSATIVE)] крепче, чтобы укусить!"))
+			return TRUE
+
+		if(HAS_TRAIT(target, TRAIT_PIERCEIMMUNE))
+			to_chat(user, span_zombie_warning("Наш укус не может прокусить [target.declent_ru(ACCUSATIVE)]!"))
+			return FALSE
+
+		user.visible_message(span_danger("[user] яростно куса[PLUR_ET_YUT(user)] [target.declent_ru(ACCUSATIVE)]!"))
+		playsound(user.loc, 'sound/weapons/bite.ogg', 20, TRUE)
+		playsound(user.loc, 'sound/misc/moist_impact.ogg', 50, TRUE)
+		user.do_attack_animation(target, ATTACK_EFFECT_BITE)
+		target.apply_damage(20, BRUTE, user.zone_selected)
+		if(!HAS_TRAIT(user, TRAIT_NON_INFECTIOUS_ZOMBIE))
+			if(!target.HasDisease(/datum/disease/virus/zombie))
+				var/datum/disease/virus/zombie/zombie_virus = new
+				if(zombie_virus.Contract(target))
+					target.Dizzy(10 SECONDS)
+					target.Confused(10 SECONDS)
+
+			for(var/datum/disease/virus/zombie/zombie_virus in target.diseases)
+				zombie_virus.stage = max(rand(3, 4), zombie_virus.stage)
+
+		user.stop_pulling()
+		return TRUE
+
+	if(HAS_TRAIT(target, TRAIT_I_WANT_BRAINS))
+		to_chat(user, span_zombie_warning("Мы не чуем свежих мозгов в [target.declent_ru(PREPOSITIONAL)]."))
+		return FALSE
+
+	var/obj/item/organ/internal/brain/eat_brain = target.get_organ_slot(INTERNAL_ORGAN_BRAIN)
+	if(!eat_brain || ismachineperson(target))
+		to_chat(user, span_zombie_warning("Мы не чуем мозгов в [target.declent_ru(PREPOSITIONAL)]."))
+		return FALSE
+	var/obj/item/organ/external/brain_house = target.get_organ(eat_brain.parent_organ_zone)
+	if(!brain_house)
+		to_chat(user, span_zombie_warning("Мы не чуем мозгов в [target.declent_ru(PREPOSITIONAL)]."))
+		return FALSE
+	if(brain_house.limb_zone != user.zone_selected || !brain_house.open)
+		return FALSE
+	if(target.getarmor(brain_house, MELEE) > 0)
+		to_chat(user, span_zombie_warning("Мозги [target.declent_ru(GENITIVE)] защищены."))
+		return FALSE
+
+	if(target.getBrainLoss() >= 120)
+		to_chat(user, span_zombie_warning("Мозгов больше не осталось..."))
+		return TRUE
+
+	target.custom_pain("О БОЖЕ!!! ОНИ ЕДЯТ МОЙ [uppertext(eat_brain.declent_ru(ACCUSATIVE))]!!")
+	user.visible_message(span_danger("[user] впива[PLUR_ET_YUT(user)]ся когтями в [brain_house.declent_ru(ACCUSATIVE)] [target.declent_ru(GENITIVE)], поедая [eat_brain.declent_ru(ACCUSATIVE)]!"), span_zombie_danger("Мы пируем мозгами [target.declent_ru(GENITIVE)]."))
+	if(!HAS_TRAIT(user, TRAIT_NON_INFECTIOUS_ZOMBIE))
+		if(!target.HasDisease(/datum/disease/virus/zombie))
+			var/datum/disease/virus/zombie/zombie_virus = new
+			zombie_virus.Contract(target)
+
+		for(var/datum/disease/virus/zombie/zombie_virus in target.diseases)
+			zombie_virus.stage = max(5, zombie_virus.stage)
+
+	if(!do_after(user, 1 SECONDS, target))
+		return TRUE
+
+	playsound(user.loc, 'sound/items/eatfood.ogg', 20, TRUE)
+	playsound(user.loc, 'sound/misc/moist_impact.ogg', 50, TRUE)
+	user.do_attack_animation(target, ATTACK_EFFECT_BITE)
+	target.adjustBrainLoss(5)
+	if(target.stat == CONSCIOUS && prob(33))
+		target.emote("scream")
+
+	if(user.nutrition < NUTRITION_LEVEL_FULL - 10)
+		user.set_nutrition(user.nutrition + 10)
+	user.heal_overall_damage(2, 2)
+	return TRUE
 
 //Species unarmed attacks
 
@@ -949,14 +1105,14 @@
 		if(ITEM_SLOT_HAND_LEFT)
 			if(user.l_hand)
 				return FALSE
-			if(!bypass_incapacitated && user.incapacitated())
+			if(!bypass_incapacitated && user.incapacitated)
 				return FALSE
 			return TRUE
 
 		if(ITEM_SLOT_HAND_RIGHT)
 			if(user.r_hand)
 				return FALSE
-			if(!bypass_incapacitated && user.incapacitated())
+			if(!bypass_incapacitated && user.incapacitated)
 				return FALSE
 			return TRUE
 
@@ -1188,11 +1344,15 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 		human.add_sight(eyes.vision_flags)
 		human.nightvision = eyes.see_in_dark
 		human.set_invis_see(eyes.see_invisible)
-		human.lighting_alpha = eyes.lighting_alpha
+		human.lighting_cutoff = eyes.lighting_cutoff
+		human.lighting_color_cutoffs = list(human.lighting_cutoff_red, human.lighting_cutoff_green, human.lighting_cutoff_blue)
+		if(length(eyes.color_cutoffs))
+			human.lighting_color_cutoffs = blend_cutoff_colors(human.lighting_color_cutoffs, eyes.color_cutoffs)
 	else
 		human.nightvision = initial(human.nightvision)
 		human.set_invis_see(initial(human.see_invisible))
-		human.lighting_alpha = initial(human.lighting_alpha)
+		human.lighting_cutoff = initial(human.lighting_cutoff)
+		human.lighting_color_cutoffs = list(human.lighting_cutoff_red, human.lighting_cutoff_green, human.lighting_cutoff_blue)
 
 	if(human.client && human.client.eye != human)
 		var/atom/atom = human.client.eye
@@ -1204,15 +1364,15 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 		if(vamp.get_ability(/datum/vampire_passive/xray))
 			human.add_sight(SEE_TURFS|SEE_MOBS|SEE_OBJS)
 			human.nightvision += 8
-			human.lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+			human.lighting_cutoff = LIGHTING_CUTOFF_HIGH
 		else if(vamp.get_ability(/datum/vampire_passive/full))
 			human.add_sight(SEE_MOBS)
 			human.nightvision += 8
-			human.lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+			human.lighting_cutoff = LIGHTING_CUTOFF_HIGH
 		else if(vamp.get_ability(/datum/vampire_passive/vision))
 			human.add_sight(SEE_MOBS)
 			human.nightvision += 1 // base of 2, 2+1 is 3
-			human.lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE
+			human.lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 
 	for(var/obj/item/organ/internal/cyberimp/eyes/cyber_eyes in human.internal_organs)
 		human.add_sight(cyber_eyes.vision_flags)
@@ -1220,8 +1380,10 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 			human.nightvision = max(human.nightvision, cyber_eyes.see_in_dark)
 		if(cyber_eyes.see_invisible)
 			human.set_invis_see(min(human.see_invisible, cyber_eyes.see_invisible))
-		if(cyber_eyes.lighting_alpha)
-			human.lighting_alpha = min(human.lighting_alpha, cyber_eyes.lighting_alpha)
+		if(cyber_eyes.lighting_cutoff)
+			human.lighting_cutoff = max(human.lighting_cutoff, cyber_eyes.lighting_cutoff)
+		if(length(cyber_eyes.color_cutoffs))
+			human.lighting_color_cutoffs = blend_cutoff_colors(human.lighting_color_cutoffs, cyber_eyes.color_cutoffs)
 
 	// my glasses, I can't see without my glasses
 	if(human.glasses)
@@ -1231,8 +1393,10 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 
 		human.set_invis_see(min(glasses.invis_view, human.see_invisible))
 
-		if(!isnull(glasses.lighting_alpha))
-			human.lighting_alpha = min(glasses.lighting_alpha, human.lighting_alpha)
+		if(!isnull(glasses.lighting_cutoff))
+			human.lighting_cutoff = max(glasses.lighting_cutoff, human.lighting_cutoff)
+		if(length(glasses.color_cutoffs))
+			human.lighting_color_cutoffs = blend_cutoff_colors(human.lighting_color_cutoffs, glasses.color_cutoffs)
 
 	// better living through hat trading
 	if(human.head)
@@ -1241,45 +1405,49 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 			human.add_sight(hat.vision_flags)
 			human.nightvision = max(hat.see_in_dark, human.nightvision)
 
-			if(!isnull(hat.lighting_alpha))
-				human.lighting_alpha = min(hat.lighting_alpha, human.lighting_alpha)
+			if(!isnull(hat.lighting_cutoff))
+				human.lighting_cutoff = max(hat.lighting_cutoff, human.lighting_cutoff)
+			if(length(hat.color_cutoffs))
+				human.lighting_color_cutoffs = blend_cutoff_colors(human.lighting_color_cutoffs, hat.color_cutoffs)
 
 	if(human.vision_type)
 		human.add_sight(human.vision_type.sight_flags)
 		human.nightvision = max(human.nightvision, human.vision_type.see_in_dark)
 
-		if(!isnull(human.vision_type.lighting_alpha))
-			human.lighting_alpha = min(human.vision_type.lighting_alpha, human.lighting_alpha)
+		if(!isnull(human.vision_type.lighting_cutoff))
+			human.lighting_cutoff = max(human.vision_type.lighting_cutoff, human.lighting_cutoff)
+		if(length(human.vision_type.color_cutoffs))
+			human.lighting_color_cutoffs = blend_cutoff_colors(human.lighting_color_cutoffs, human.vision_type.color_cutoffs)
 
 		if(human.vision_type.light_sensitive)
 			human.weakeyes = TRUE
 
 	if(HAS_TRAIT(human, TRAIT_MESON_VISION))
 		human.add_sight(SEE_TURFS)
-		human.lighting_alpha = min(human.lighting_alpha, LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
+		human.lighting_cutoff = max(human.lighting_cutoff, LIGHTING_CUTOFF_MEDIUM)
 
 	if(HAS_TRAIT(human, TRAIT_THERMAL_VISION))
 		human.add_sight(SEE_MOBS)
-		human.lighting_alpha = min(human.lighting_alpha, LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
+		human.lighting_cutoff = max(human.lighting_cutoff, LIGHTING_CUTOFF_MEDIUM)
 
 	if(HAS_TRAIT(human, TRAIT_XRAY_VISION))
 		human.add_sight(SEE_TURFS|SEE_MOBS|SEE_OBJS)
 
 	if(HAS_TRAIT(human, TRAIT_NIGHT_VISION))
 		human.nightvision = max(human.nightvision, 8)
-		human.lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+		human.lighting_cutoff = max(human.lighting_cutoff, LIGHTING_CUTOFF_HIGH)
 
 	if(HAS_TRAIT(human, TRAIT_XRAY))
 		human.add_sight((SEE_TURFS|SEE_MOBS|SEE_OBJS))
 
 	if(HAS_TRAIT(human, TRAIT_MESON_VISION))
 		human.add_sight(SEE_TURFS)
-		human.lighting_alpha = min(human.lighting_alpha, LIGHTING_PLANE_ALPHA_MOSTLY_VISIBLE)
+		human.lighting_cutoff = max(human.lighting_cutoff, LIGHTING_CUTOFF_MEDIUM)
 
 	if(human.has_status_effect(STATUS_EFFECT_SUMMONEDGHOST))
 		human.set_invis_see(SEE_INVISIBLE_OBSERVER)
 
-	human.sync_lighting_plane_alpha()
+	human.sync_lighting_plane_cutoff()
 
 #define MAX_WATER_TEMPERATURE_CHANGE 10
 #define MIN_TEMPERATURE_DIFF 10
@@ -1370,35 +1538,71 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 /datum/species/proc/compressor_grind(location)
 	return
 
+#define RADIATION_BURN_SPLOTCH_DAMAGE 11
+
 /**
  * Species based handling for irradiation
  *
  * Arguments:
  * - [source][/mob/living/carbon/human]: The mob requesting handling
- * - time_since_irradiated: The amount of time since the mob was first irradiated
+ * - stage: The radiation sickness stage the symptoms have reached
  * - seconds_per_tick: The amount of time that has passed since the last tick
  */
-/datum/species/proc/handle_radiation(mob/living/carbon/human/source, time_since_irradiated, seconds_per_tick)
-	if(time_since_irradiated > RAD_MOB_KNOCKDOWN && SPT_PROB(RAD_MOB_KNOCKDOWN_PROB, seconds_per_tick))
+/datum/species/proc/handle_radiation(mob/living/carbon/human/source, stage, seconds_per_tick)
+	if(stage < RADIATION_STAGE_MILD)
+		return
+
+	if(SPT_PROB(2, seconds_per_tick))
+		to_chat(source, span_warning(pick("Вас мутит.", "Во рту стоит привкус металла.", "Кружится голова.")))
+		source.AdjustDizzy(5 SECONDS, bound_upper = 20 SECONDS)
+
+	if(SPT_PROB(stage >= RADIATION_STAGE_SEVERE ? 1 : 0.5, seconds_per_tick))
+		source.vomit(lost_nutrition = 10, mode = stage >= RADIATION_STAGE_SEVERE ? VOMIT_BLOOD : NONE, stun = 2 SECONDS)
+
+	if(stage < RADIATION_STAGE_MODERATE)
+		return
+
+	if(SPT_PROB(3, seconds_per_tick))
+		to_chat(source, span_danger("Вы чувствуете слабость."))
+		source.adjustStaminaLoss(20)
+
+	if(SPT_PROB(5, seconds_per_tick))
+		var/obj/item/organ/external/head/head = source.get_bodypart(BODY_ZONE_HEAD)
+		if(head && head.h_style != "Bald")
+			to_chat(source, span_danger("Волосы начинают выпадать клочьями..."))
+			addtimer(CALLBACK(src, PROC_REF(go_bald), source), 5 SECONDS)
+
+	if(stage < RADIATION_STAGE_SEVERE)
+		return
+
+	var/is_fatal = stage >= RADIATION_STAGE_FATAL
+	if(SPT_PROB(is_fatal ? 6 : 3, seconds_per_tick))
+		var/obj/item/organ/external/affected_limb = source.get_bodypart(source.get_random_valid_zone())
+		source.visible_message(
+			span_boldwarning("[DECLENT_RU_CAP(affected_limb, NOMINATIVE)] [source.declent_ru(GENITIVE)] покрывается волдырями!"),
+			span_boldwarning("[DECLENT_RU_CAP(affected_limb, NOMINATIVE)] пузырится и покрывается волдырями!"),
+		)
+		source.apply_damage(RADIATION_BURN_SPLOTCH_DAMAGE, BURN, affected_limb)
+		playsound(source, SFX_SIZZLE, 50, vary = TRUE)
+
+	if(SPT_PROB(is_fatal ? 10 : 5, seconds_per_tick))
+		source.bleed(is_fatal ? 10 : 5)
+
+	if(SPT_PROB(is_fatal ? 1 : 0.5, seconds_per_tick))
 		if(!source.IsParalyzed())
 			source.emote("collapse")
-		source.Paralyse(RAD_MOB_KNOCKDOWN_AMOUNT)
-		to_chat(source, span_danger("You feel weak."))
+		source.Paralyse(2 SECONDS)
 
-	if(time_since_irradiated > RAD_MOB_VOMIT && SPT_PROB(RAD_MOB_VOMIT_PROB, seconds_per_tick))
-		source.vomit(VOMIT_BLOOD, lost_nutrition = 10)
-
-	if(time_since_irradiated > RAD_MOB_MUTATE && SPT_PROB(RAD_MOB_MUTATE_PROB, seconds_per_tick))
-		to_chat(source, span_danger("You mutate!"))
+	if(SPT_PROB(0.5, seconds_per_tick))
+		to_chat(source, span_danger("Что-то меняется внутри вас!"))
 		randmutb(source)
 		source.emote("gasp")
 		source.check_genes()
 
-	if(time_since_irradiated > RAD_MOB_HAIRLOSS && SPT_PROB(RAD_MOB_HAIRLOSS_PROB, seconds_per_tick))
-		var/obj/item/organ/external/head/head = source.get_bodypart(BODY_ZONE_HEAD)
-		if(!(head.h_style == "Bald")) // && (head?.head_flags & (HEAD_HAIR|HEAD_FACIAL_HAIR)))
-			to_chat(source, span_danger("Your hair starts to fall out in clumps..."))
-			addtimer(CALLBACK(src, PROC_REF(go_bald), source), 5 SECONDS)
+	if(is_fatal && SPT_PROB(5, seconds_per_tick) && length(source.internal_organs))
+		var/obj/item/organ/internal/organ = pick(source.internal_organs)
+		if(!organ.is_robotic())
+			organ.internal_receive_damage(5)
 
 /datum/species/proc/go_bald(mob/living/carbon/human/target)
 	if(QDELETED(target))	//may be called from a timer
@@ -1411,4 +1615,12 @@ It'll return null if the organ doesn't correspond, so include null checks when u
 	head_organ.f_style = "Shaved"
 	head_organ.h_style = "Bald"
 	target.update_hair()
+
+#undef RADIATION_BURN_SPLOTCH_DAMAGE
 	target.update_fhair()
+
+/datum/species/dump_harddel_info()
+	if(harddel_deets_dumped)
+		return
+	harddel_deets_dumped = TRUE
+	return "Gained / Owned: [properly_gained ? "Yes" : "No"]"

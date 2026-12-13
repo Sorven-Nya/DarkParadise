@@ -122,12 +122,6 @@
 	unique_frequency = TRUE
 	max_mod_capacity = 200
 
-/obj/item/gun/energy/kinetic_accelerator/cyborg/attach_modkit(obj/item/borg/upgrade/modkit/MK, mob/user)
-	if(isrobot(loc))
-		var/mob/living/silicon/robot/loc_robot = loc
-		loc_robot.install_upgrade(MK)
-	return MK.install(src, user)
-
 /obj/item/gun/energy/kinetic_accelerator/cyborg/modkit_predeattach(obj/item/borg/upgrade/modkit/MK, mob/living/silicon/robot/owner)
 	if(istype(owner))
 		owner.upgrades -= MK
@@ -144,6 +138,7 @@
 	. = ..()
 	if(!holds_charge)
 		empty()
+	AddElement(/datum/element/empprotection, EMP_PROTECT_ALL)
 
 /obj/item/gun/energy/kinetic_accelerator/shoot_live_shot(mob/living/user, atom/target, pointblank = FALSE, message = TRUE)
 	. = ..()
@@ -185,9 +180,6 @@
 
 	deltimer(recharge_timerid)
 	recharge_timerid = addtimer(CALLBACK(src, PROC_REF(reload)), recharge_time, TIMER_STOPPABLE)
-
-/obj/item/gun/energy/kinetic_accelerator/emp_act(severity)
-	return
 
 /obj/item/gun/energy/kinetic_accelerator/robocharge()
 	return
@@ -617,6 +609,7 @@
 	name = "minebot passthrough"
 	desc = "Модуль улучшения для кинетического акселератора. Позволяет выстрелам проходить сквозь шахтоботов."
 	cost = 0
+	denied_type = /obj/item/borg/upgrade/modkit/human_passthrough
 
 /obj/item/borg/upgrade/modkit/minebot_passthrough/get_ru_names()
 	return alist(
@@ -627,6 +620,25 @@
 		INSTRUMENTAL = "модификацией прохождения сквозь шахтоботов",
 		PREPOSITIONAL = "модификации прохождения сквозь шахтоботов"
 	)
+
+/obj/item/borg/upgrade/modkit/human_passthrough
+	name = "human passthrough"
+	desc = "Модуль улучшения для кинетического акселератора. Позволяет выстрелам проходить сквозь гуманоидов, не задевая союзников."
+	cost = 0
+	denied_type = /obj/item/borg/upgrade/modkit/minebot_passthrough
+
+/obj/item/borg/upgrade/modkit/human_passthrough/get_ru_names()
+	return alist(
+		NOMINATIVE = "модификация прохождения сквозь гуманоидов",
+		GENITIVE = "модификации прохождения сквозь гуманоидов",
+		DATIVE = "модификации прохождения сквозь гуманоидов",
+		ACCUSATIVE = "модификацию прохождения сквозь гуманоидов",
+		INSTRUMENTAL = "модификацией прохождения сквозь гуманоидов",
+		PREPOSITIONAL = "модификации прохождения сквозь гуманоидов"
+	)
+
+/obj/item/borg/upgrade/modkit/human_passthrough/modify_projectile(obj/projectile/kinetic/K)
+	K.ignored_mob_types = typecacheof(/mob/living/carbon/human)
 
 // MARK: Modkit - Hardness
 /obj/item/borg/upgrade/modkit/hardness

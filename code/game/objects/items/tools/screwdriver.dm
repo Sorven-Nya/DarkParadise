@@ -15,8 +15,8 @@
 	throwforce = 5
 	throw_speed = 3
 	throw_range = 5
-	drop_sound = 'sound/items/handling/drop/screwdriver_drop.ogg'
-	pickup_sound = 'sound/items/handling/pickup/screwdriver_pickup.ogg'
+	drop_sound = 'sound/items/handling/tools/screwdriver_drop.ogg'
+	pickup_sound = 'sound/items/handling/tools/screwdriver_pickup.ogg'
 	materials = list(MAT_METAL=75)
 	attack_verb = list("уколол", "тыкнул")
 	hitsound = 'sound/weapons/bladeslice.ogg'
@@ -65,7 +65,7 @@
 		pixel_y = rand(0, 16)
 
 
-	AddElement(/datum/element/surgery_initiator/robo)
+	AddComponent(/datum/component/surgery_initiator/robo)
 	AddElement(/datum/element/falling_hazard, damage = force, hardhat_safety = TRUE, crushes = FALSE, impact_sound = hitsound)
 
 /obj/item/screwdriver/attack(mob/living/target, mob/living/user, params, def_zone, skip_attack_anim = FALSE)

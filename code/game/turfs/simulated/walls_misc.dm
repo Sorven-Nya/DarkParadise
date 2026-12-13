@@ -11,6 +11,15 @@
 	girder_type = /obj/structure/girder/cult
 	var/holy = FALSE
 
+/turf/simulated/wall/ice
+	name = "ice wall"
+	desc = "Стена, покрытая толстым слоем льда."
+	icon = 'icons/turf/walls/icedmetal_wall.dmi'
+	icon_state = "icedmetal_wall-0"
+	base_icon_state = "icedmetal_wall"
+	canSmoothWith = SMOOTH_GROUP_WALLS_ICE
+	smoothing_groups = SMOOTH_GROUP_WALLS_ICE
+
 /turf/simulated/wall/cult_fake
 	name = "runed metal wall"
 	desc = "A cold metal wall engraved with indecipherable symbols. Studying them causes your head remember school. Oh no.."
@@ -64,18 +73,18 @@
 	new sheet_type(get_turf(src), sheet_amount)
 
 /turf/simulated/wall/rust
-	name = "rusted wall"
-	desc = "A rusted metal wall."
-	icon = 'icons/turf/walls/rusty_wall.dmi'
-	icon_state = "rusty_wall-0"
-	base_icon_state = "rusty_wall"
+	WHEN_MAP(color = COLOR_ORANGE_BROWN)
+
+/turf/simulated/wall/rust/Initialize(mapload)
+	. = ..()
+	AddElement(/datum/element/rust)
 
 /turf/simulated/wall/r_wall/rust
-	name = "rusted reinforced wall"
-	desc = "A huge chunk of rusted reinforced metal."
-	icon = 'icons/turf/walls/rusty_reinforced_wall.dmi'
-	icon_state = "rusty_reinforced_wall-0"
-	base_icon_state = "rusty_reinforced_wall"
+	WHEN_MAP(color = COLOR_ORANGE_BROWN)
+
+/turf/simulated/wall/r_wall/rust/Initialize(mapload)
+	. = ..()
+	AddElement(/datum/element/rust)
 
 /turf/simulated/wall/r_wall/coated			//Coated for heat resistance
 	name = "coated reinforced wall"

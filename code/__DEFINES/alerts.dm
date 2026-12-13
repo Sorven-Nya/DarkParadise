@@ -20,6 +20,7 @@
 #define ALERT_GHOST_NEST "ghost_nest"
 
 /** Mob related */
+#define ALERT_AUGURY "augury"
 #define ALERT_BLEEDING "bleeding"
 #define ALERT_BUCKLED "buckled"
 #define ALERT_DIRECTION_LOCK "direction_lock"
@@ -28,6 +29,7 @@
 #define ALERT_IRRADIATED "irradiated"
 #define ALERT_LEGCUFFED "legcuffed"
 #define ALERT_NUTRITION "nutrition"
+#define ALERT_PICKUPABLE_CONTAINER "pickupable_container"
 #define ALERT_UNPOSSESS_OBJECT "unpossess_object"
 
 /** Silicon related */

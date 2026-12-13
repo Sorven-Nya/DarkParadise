@@ -516,13 +516,7 @@ world
 		if(appearance.alpha < 255)
 			flat.Blend(rgb(255, 255, 255, appearance.alpha), ICON_MULTIPLY)
 
-		if(no_anim)
-			//Clean up repeated frames
-			var/icon/cleaned = new /icon()
-			cleaned.Insert(flat, "", SOUTH, 1, 0)
-			return cleaned
-		else
-			return icon(flat, "", SOUTH)
+		return icon(flat, "", SOUTH, no_anim ? TRUE : null)
 	else if(render_icon) // There's no overlays.
 		var/icon/final_icon = icon(icon(curicon, curstate, base_icon_dir), "", SOUTH, no_anim ? TRUE : null)
 
@@ -580,10 +574,10 @@ world
 	mask_icon.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 255,255,255,-255, 1,1,1,1)
 	return mask_icon
 
-/proc/getHologramIcon(icon/holo_icon, safety = TRUE, opacity = 0.5)//If safety is on, a new icon is not created.
+/proc/getHologramIcon(icon/holo_icon, safety = TRUE, opacity = 0.5, holo_color)//If safety is on, a new icon is not created.
 	var/icon/flat_icon = safety ? holo_icon : new(holo_icon)//Has to be a new icon to not constantly change the same icon.
 	var/icon/alpha_mask
-	flat_icon.ColorTone(rgb(125,180,225))//Let's make it bluish.
+	flat_icon.ColorTone(holo_color || COLOR_AI_HOLOGRAM_BLUE)//Let's make it bluish.
 	flat_icon.ChangeOpacity(opacity)//Make it half transparent.
 	if(holo_icon.Height() == 64)
 		alpha_mask = new('icons/mob/ancient_machine.dmi', "scanline2")//Scaline for tall icons.
@@ -1195,6 +1189,8 @@ GLOBAL_LIST_EMPTY(bicon_cache)
 	for(var/x in 1 to width)
 		for(var/y in 1 to height)
 			var/pixel = I.GetPixel(x,height+1-y)
-			if(length(pixel) == 7)
+			if(!pixel)
+				pixel = "#00000000"
+			else if(length(pixel) == 7)
 				pixel += "ff"
 			grid[y][x] = pixel

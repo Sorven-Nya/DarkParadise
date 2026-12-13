@@ -19,6 +19,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	suicidal_hands = TRUE
 
 	obj_flags = IGNORE_HITS
+	scatter_distance = 5
 
 	// Item flags
 	/// Flags only used with items.
@@ -71,6 +72,8 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	var/pickup_sound
 	/// Sound used when dropping the item. May contain a list of sounds to pick from instead of a single path.
 	var/drop_sound
+	var/throw_drop_sound
+	var/sound_vary = FALSE
 	/// Whether or not we use stealthy audio levels for this item's attack sounds
 	var/stealthy_audio = FALSE
 	var/w_class = WEIGHT_CLASS_NORMAL
@@ -142,6 +145,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	/// Flags, that used in breakout do_after
 	var/breakout_flags = DEFAULT_DOAFTER_IGNORE|DA_IGNORE_HELD_ITEM
 
+	var/block_chance = 0
 	var/block_type = ALL
 	/// If you want to have something unrelated to blocking/armour piercing etc. Maybe not needed, but trying to think ahead/allow more freedom
 	var/hit_reaction_chance = 0
@@ -153,7 +157,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	var/datum/snake_fashion/snake_fashion = null
 
 	/// UID of a /mob that threw the item.
-	var/thrownby
+	var/datum/weakref/thrownby = null
 
 	/// So items can have custom embedd values
 	/// Because customisation is king
@@ -171,6 +175,8 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	/// A time in ticks, multiplied by the w_class.
 	var/embedded_unsafe_removal_time = EMBEDDED_UNSAFE_REMOVAL_TIME
 	var/embedded_ignore_throwspeed_threshold = FALSE
+	/// If our item actually embeds into human
+	var/can_actually_embed = TRUE
 
 	/// What kind of tool are we?
 	var/tool_behaviour = NONE
@@ -220,6 +226,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	)
 	var/belt_icon = null
 	var/item_state = null
+	var/alternate_worn_layer
 	///Dimensions of the icon file used when this item is worn, eg: hats.dmi (32x32 sprite, 64x64 sprite, etc.). Allows inhands/worn sprites to be of any size, but still centered on a mob properly
 	var/worn_x_dimension = 32
 	///Dimensions of the icon file used when this item is worn, eg: hats.dmi (32x32 sprite, 64x64 sprite, etc.). Allows inhands/worn sprites to be of any size, but still centered on a mob properly
@@ -327,14 +334,10 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		determine_move_resist()
 
 	add_eatable_component()
-	add_parry_component()
 	scatter_item()
 
-/obj/item/proc/add_parry_component()
-	return
-
 /obj/item/proc/add_eatable_component()
-	AddElement(/datum/element/eatable)
+	return
 
 /obj/item/proc/get_equip_sound()
 	return islist(equip_sound) ? pick(equip_sound) : (equip_sound || SFX_EQUIP)
@@ -467,9 +470,9 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	.[weight_class_to_text(w_class)] = weight_class_to_tooltip(w_class)
 
 	if(siemens_coefficient == 0)
-		.["изолирующий"] = "Сделано из хорошо изолированного материала, блокирующего прохождение любого электрического тока."
+		.["изолирующ[genderize_examine_descriptor("ий", "яя", "ее", "ие")]"] = "Сделано из хорошо изолированного материала, блокирующего прохождение любого электрического тока."
 	else if(siemens_coefficient <= 0.5)
-		.["частично изолирующий"] = "Сделано из плохо изолированного материала, который лишь ослабит, но не заблокирует прохождение электрического тока."
+		.["частично изолирующ[genderize_examine_descriptor("ий", "яя", "ее", "ие")]"] = "Сделано из плохо изолированного материала, который лишь ослабит, но не заблокирует прохождение электрического тока."
 
 /obj/item/examine_descriptor(mob/user)
 	return "предмет"
@@ -532,6 +535,8 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 
 /obj/item/proc/afterattack(atom/target, mob/user, proximity_flag, list/modifiers, status)
 	SEND_SIGNAL(src, COMSIG_ITEM_AFTERATTACK, target, user, proximity_flag, modifiers, status)
+	// Mob-side relay (heretic rune drawing etc.). No-op for mobs without listeners.
+	SEND_SIGNAL(user, COMSIG_MOB_ITEM_AFTERATTACK, target, src, proximity_flag, modifiers, status)
 
 /obj/item/attack_hand(mob/user, pickupfireoverride = FALSE)
 	. = ..()
@@ -569,23 +574,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	//if(anchored)
 	//	return
 
-	if(loc == user)
-		if(!allow_attack_hand_drop(user))
-			return
-
-		// inventory unequip delay
-		if(equip_delay_self > 0 && !user.is_general_slot(user.get_slot_by_item(src)))
-			user.visible_message(
-				span_notice("[user] начинает снимать [declent_ru(ACCUSATIVE)]..."),
-				span_notice("Вы начинаете снимать [declent_ru(ACCUSATIVE)]..."),
-			)
-			if(!do_after(user, equip_delay_self, user, timed_action_flags = (DA_IGNORE_LYING|DA_IGNORE_USER_LOC_CHANGE), max_interact_count = 1, cancel_on_max = TRUE, cancel_message = span_warning("Снятие [declent_ru(GENITIVE)] было прервано!")))
-				return
-
-		if(!user.temporarily_remove_item_from_inventory(src, silent = FALSE))
-			return
-
-	else if(isliving(loc))
+	if(!can_pickup(user))
 		return
 
 	. = pickup(user)
@@ -595,6 +584,31 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		return FALSE
 
 	add_fingerprint(user)
+
+/obj/item/proc/can_pickup(mob/user)
+	if(HAS_TRAIT(user, TRAIT_I_WANT_BRAINS))
+		return FALSE
+
+	if(loc == user)
+		if(!allow_attack_hand_drop(user))
+			return FALSE
+
+		// inventory unequip delay
+		if(equip_delay_self > 0 && !user.is_general_slot(user.get_slot_by_item(src)))
+			user.visible_message(
+				span_notice("[user] начинает снимать [declent_ru(ACCUSATIVE)]..."),
+				span_notice("Вы начинаете снимать [declent_ru(ACCUSATIVE)]..."),
+			)
+			if(!do_after(user, equip_delay_self, user, timed_action_flags = (DA_IGNORE_LYING|DA_IGNORE_USER_LOC_CHANGE), max_interact_count = 1, cancel_on_max = TRUE, cancel_message = span_warning("Снятие [declent_ru(GENITIVE)] было прервано!")))
+				return FALSE
+
+		if(!user.temporarily_remove_item_from_inventory(src, silent = FALSE))
+			return FALSE
+
+	else if(isliving(loc))
+		return FALSE
+
+	return TRUE
 
 /**
  * If we want to stop manual unequipping of item by hands, but only for user himself (almost NODROP)
@@ -692,12 +706,11 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "атаку", final_block_chance = 0, damage = 0, attack_type = ITEM_ATTACK)
 	if(!block_type || !(block_type & attack_type))
 		final_block_chance = 0
-	var/signal_result = SEND_SIGNAL(src, COMSIG_ITEM_HIT_REACT, owner, hitby, damage, attack_type)
-	var/block_successful = (signal_result & COMPONENT_BLOCK_SUCCESSFUL) || prob(final_block_chance)
-	if(block_successful)
-		owner.visible_message(span_danger("[owner] блокиру[PLUR_ET_YUT(owner)] [attack_text] с помощью [declent_ru(GENITIVE)]!"), projectile_message = (attack_type == PROJECTILE_ATTACK))
-		return signal_result || block_successful
-	return HIT_RESULT_FAILED
+	var/signal_result = (SEND_SIGNAL(src, COMSIG_ITEM_HIT_REACT, owner, hitby, damage, attack_type) & COMPONENT_BLOCK_SUCCESSFUL) + prob(final_block_chance)
+	if(signal_result != 0)
+		owner.visible_message(span_danger("[owner] блокиру[PLUR_ET_YUT(owner)] [attack_text] с помощью [declent_ru(GENITIVE)]!"))
+		return signal_result
+	return FALSE
 
 // Generic use proc. Depending on the item, it uses up fuel, charges, sheets, etc.
 // Returns TRUE on success, FALSE on failure.
@@ -709,7 +722,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/refill(mob/user, atom/A, amount)
 	return FALSE
 
-/obj/item/proc/talk_into(mob/M, text, channel=null)
+/obj/item/proc/talk_into(atom/movable/talking_movable, message, channel, list/spans, datum/language/language, list/message_mods)
 	return
 
 /**
@@ -735,7 +748,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		var/chosen_sound = drop_sound
 		if(islist(drop_sound) && length(drop_sound))
 			chosen_sound = pick(drop_sound)
-		playsound(src, chosen_sound, DROP_SOUND_VOLUME, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
+		playsound(src, chosen_sound, DROP_SOUND_VOLUME, sound_vary, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
 	return TRUE
 
 /**
@@ -788,6 +801,9 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/on_give(mob/living/carbon/giver, mob/living/carbon/receiver)
 	return
 
+/obj/item/proc/visual_equipped(mob/user, slot, initial = FALSE)
+	return
+
 /**
  * Called after an item is placed in an equipment slot.
  * Note that hands count as slots.
@@ -814,14 +830,14 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 			var/chosen_sound = equip_sound
 			if(islist(equip_sound) && length(equip_sound))
 				chosen_sound = pick(equip_sound)
-			playsound(src, chosen_sound, EQUIP_SOUND_VOLUME, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
+			playsound(src, chosen_sound, EQUIP_SOUND_VOLUME, sound_vary, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
 		else if(slot & ITEM_SLOT_POCKETS)
 			playsound(src, 'sound/items/handling/equip/generic_equip3.ogg', EQUIP_SOUND_VOLUME, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
 		else if(pickup_sound && (slot & ITEM_SLOT_HANDS))
 			var/chosen_sound = pickup_sound
 			if(islist(pickup_sound) && length(pickup_sound))
 				chosen_sound = pick(pickup_sound)
-			playsound(src, chosen_sound, PICKUP_SOUND_VOLUME, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
+			playsound(src, chosen_sound, PICKUP_SOUND_VOLUME, sound_vary, channel = CHANNEL_INTERACTION_SOUNDS, ignore_walls = FALSE)
 
 	user.update_equipment_speed_mods()
 	SEND_SIGNAL(src, COMSIG_ITEM_EQUIPPED, user, slot)
@@ -870,6 +886,11 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
  * You can easily overriride it for different behavior on other items.
  */
 /obj/item/proc/run_drop_held_item(mob/user)
+	var/mob/living/hider = user
+	var/obj/item/storage/hiding_place = isliving(hider) && hider.is_hiding_in_storage() ? hider.loc.loc : null
+	if(hiding_place?.can_be_inserted(src, stop_messages = TRUE))
+		hiding_place.handle_item_insertion(src)
+		return
 	user.drop_from_active_hand()
 
 /**
@@ -884,6 +905,11 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 * * 'silent' - set to `TRUE` if you want no warning messages on fail.
 */
 /obj/item/proc/equip_to_best_slot(mob/user, force = FALSE, drop_on_fail = FALSE, qdel_on_fail = FALSE, silent = FALSE)
+	var/static/list/wallet_items = typecacheof(list(/obj/item/card, /obj/item/stack/spacecash, /obj/item/coin))
+	if(is_type_in_typecache(src, wallet_items))
+		var/obj/item/storage/wallet/wallet = user.get_item_by_slot(ITEM_SLOT_ID)
+		if(istype(wallet) && wallet.can_be_inserted(src, TRUE))
+			return wallet.handle_item_insertion(src)
 
 	if(user.equip_to_appropriate_slot(src, force, silent = TRUE))
 		return TRUE
@@ -942,6 +968,12 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		return FALSE
 	return TRUE
 
+/obj/item/proc/contains_pickupable_humanoid_holder()
+	for(var/obj/item/holder/holder in get_all_contents())
+		if(holder.held_mob && HAS_TRAIT(holder.held_mob, TRAIT_SMALL_MOB))
+			return TRUE
+	return FALSE
+
 /**
  * Mob 'M' is attempting to equip this item into the slot passed through as 'slot'. Return `TRUE` if it can do this and `FALSE` if it can't.
  * IF this is being done by a mob other than M, it will include the mob equipper, who is trying to equip the item to mob M. equipper will be null otherwise.
@@ -957,11 +989,9 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/mob_can_equip(mob/M, slot, disable_warning = FALSE, bypass_equip_delay_self = FALSE, bypass_obscured = FALSE, bypass_incapacitated = FALSE)
 	return M.can_equip(src, slot, disable_warning, bypass_equip_delay_self, bypass_obscured, bypass_incapacitated)
 
-/obj/item/verb/verb_pickup()
-	set src in oview(1)
-	set name = "Pick up"
+GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", VERB_CATEGORY_HIDDEN)
 
-	if(usr.incapacitated() || !isturf(loc) || !Adjacent(usr))
+	if(usr.incapacitated || !isturf(loc) || !Adjacent(usr))
 		return
 	if(!iscarbon(usr))
 		to_chat(usr, span_warning("Вы не можете поднимать предметы!"))
@@ -982,7 +1012,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
  * This proc determines if and at what% an object will reflect energy projectiles if it's in l_hand,r_hand or wear_suit
  */
 /obj/item/proc/IsReflect(def_zone)
-	return FALSE
+	return REFLECT_NOTHING
 
 /obj/item/proc/get_loc_turf()
 	var/atom/L = loc
@@ -1012,7 +1042,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	if(!iscarbon(user))
 		target.LAssailant = null
 	else
-		target.LAssailant = user
+		target.LAssailant = WEAKREF(user)
 
 	add_fingerprint(user)
 	playsound(loc, hitsound, 30, TRUE, -1)
@@ -1067,7 +1097,9 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	if(QDELETED(hit_atom))
 		return
 
-	SEND_SIGNAL(src, COMSIG_MOVABLE_IMPACT, hit_atom, throwingdatum)
+	var/signal_result = SEND_SIGNAL(src, COMSIG_MOVABLE_IMPACT, hit_atom, throwingdatum)
+	if(signal_result & COMPONENT_MOVABLE_IMPACT_NEVERMIND)
+		return
 
 	var/itempush = TRUE
 	if(w_class < WEIGHT_CLASS_BULKY)
@@ -1098,7 +1130,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 			playsound(living, 'sound/weapons/throwtap.ogg', volume, TRUE, -1)
 
 	else
-		playsound(src, get_drop_sound(), YEET_SOUND_VOLUME, ignore_walls = FALSE)
+		playsound(src, throw_drop_sound || get_drop_sound(), YEET_SOUND_VOLUME, sound_vary, ignore_walls = FALSE)
 
 /obj/item/throw_at(atom/target, range, speed, mob/thrower, spin = TRUE, diagonals_first = FALSE, datum/callback/callback, force, dodgeable)
 	thrownby = thrower?.UID()
@@ -1165,7 +1197,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 			return
 
 		var/mob/living/living_user = user
-		if(istype(living_user) && living_user.incapacitated())
+		if(istype(living_user) && living_user.incapacitated)
 			apply_outline(living_user, COLOR_RED_GRAY) //if they're dead or handcuffed, let's show the outline as red to indicate that they can't interact with that right now
 		else
 			apply_outline(living_user) //if the player's alive and well we send the command with no color set, so it uses the theme's color
@@ -1176,7 +1208,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	remove_outline()
 
 /obj/item/mouse_drop_receive(atom/dropping, mob/user, params)
-	if(!user || user.incapacitated() || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || src == dropping)
+	if(!user || user.incapacitated || HAS_TRAIT(user, TRAIT_HANDS_BLOCKED) || src == dropping)
 		return
 
 	if(loc && dropping.loc == loc && isstorage(loc) && loc.Adjacent(user)) // Are we trying to swap two items in the storage?
@@ -1188,7 +1220,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/apply_outline(mob/user, outline_color = null)
 	if(!(item_flags & (IN_INVENTORY|IN_STORAGE)) || QDELETED(src) || isobserver(user)) //cancel if the item isn't in an inventory, is being deleted, or if the person hovering is a ghost (so that people spectating you don't randomly make your items glow)
 		return
-	var/theme = user.client.prefs.UI_style
+	var/theme = user.client.prefs.read_preference(/datum/preference/choiced/ui_style)
 	if(!outline_color) //if we weren't provided with a color, take the theme's color
 		switch(theme) //yeah it kinda has to be this way
 			if(UI_THEME_MIDNIGHT)
@@ -1351,25 +1383,27 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/is_on_user(mob/living/user)
 	return user = get(src, /mob/living)
 
-/obj/item/proc/do_pickup_animation(atom/target)
+/obj/item/proc/do_pickup_animation(atom/target, turf/source)
 	if(!CONFIG_GET(flag/item_animations_enabled))
 		return
 
-	if(!isturf(loc) || !target)
+	if(!target)
 		return
 
-	if(get_turf(src) == get_turf(target))	// No need for pickup animation if item is on user or on the same turf
-		return
+	if(!source)
+		if(!isturf(loc))
+			return
+		source = loc
 
 	SEND_SIGNAL(src, COMSIG_ITEM_BEFORE_PICKUP_ANIMATION)
 	var/image/transfer_animation = image(icon = src, layer = ABOVE_MOB_LAYER)
-	SET_PLANE(transfer_animation, GAME_PLANE, loc)
+	SET_PLANE(transfer_animation, GAME_PLANE, source)
 	transfer_animation.transform.Scale(0.75)
 	transfer_animation.appearance_flags = APPEARANCE_UI_IGNORE_ALPHA
 
-	var/target_x = target.pixel_x
-	var/target_y = target.pixel_y
-	var/direction = get_dir(get_turf(src), target)
+	var/target_x = target.base_pixel_x + target.base_pixel_w
+	var/target_y = target.base_pixel_y + target.base_pixel_z
+	var/direction = get_dir(source, target)
 
 	if(direction & NORTH)
 		target_y += 32
@@ -1383,7 +1417,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		target_y += 10
 		transfer_animation.pixel_w += 6 * (prob(50) ? 1 : -1)
 
-	var/atom/movable/flick_visual/pickup = src.loc.flick_overlay_view(transfer_animation, 0.4 SECONDS)
+	var/atom/movable/flick_visual/pickup = source.flick_overlay_view(transfer_animation, 0.4 SECONDS)
 	var/matrix/animation_matrix = new(pickup.transform)
 	animation_matrix.Turn(pick(-30, 30))
 	animation_matrix.Scale(0.65)
@@ -1400,8 +1434,8 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 		return
 
 	SEND_SIGNAL(src, COMSIG_ITEM_BEFORE_DROP_ANIMATION)
-	var/from_x = moving_from.pixel_x
-	var/from_y = moving_from.pixel_y
+	var/from_x = moving_from.base_pixel_x
+	var/from_y = moving_from.base_pixel_y
 	var/direction = get_dir(moving_from, get_turf(src))
 
 	if(direction & NORTH)
@@ -1463,7 +1497,11 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 /obj/item/proc/on_thrown(mob/living/carbon/user, atom/target)
 	if((item_flags & ABSTRACT) || HAS_TRAIT(src, TRAIT_NODROP))
 		return
-	user.drop_item_ground(src, silent = TRUE)
+	if(user.is_hiding_in_storage())
+		if(!user.drop_transfer_item_to_loc(src, get_turf(user), silent = TRUE))
+			return
+	else
+		user.drop_item_ground(src, silent = TRUE)
 	if(throwforce && HAS_TRAIT(user, TRAIT_PACIFISM))
 		to_chat(src, span_notice("Вы осторожно опускаете [declent_ru(ACCUSATIVE)] на землю."))
 		return
@@ -1497,8 +1535,7 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	if(!HAS_TRAIT(attacker, TRAIT_MELEE_WEAPON))
 		return final_force
 
-	CALCULATE_SKILL_MOD(attacker, MELEE_DAMAGE_MOD, skill_mod)
-	return final_force * skill_mod
+	return final_force
 
 /// Returns the icon used for overlaying the object on a belt
 /obj/item/proc/get_belt_overlay()
@@ -1542,8 +1579,8 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	. = ..()
 	. += {"
 		<br><font size='1'>
-			DAMTYPE: <font size='1'><a href='byond://?_src_=vars;item_to_tweak=[UID_of(src)];var_tweak=damtype' id='damtype'>[uppertext(damtype)]</a>
-			FORCE: <font size='1'><a href='byond://?_src_=vars;item_to_tweak=[UID_of(src)];var_tweak=force' id='force'>[force]</a>
+			DAMTYPE: <font size='1'><a href='byond://?_src_=vars;[HrefToken()];item_to_tweak=[UID_of(src)];var_tweak=damtype' id='damtype'>[uppertext(damtype)]</a>
+			FORCE: <font size='1'><a href='byond://?_src_=vars;[HrefToken()];item_to_tweak=[UID_of(src)];var_tweak=force' id='force'>[force]</a>
 		</font>
 	"}
 
@@ -1571,3 +1608,6 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/g
 	if(ismob(loc))
 		var/mob/mob_loc = loc
 		mob_loc.update_clothing(slot_flags)
+
+/obj/item/proc/on_human_ebedded(/mob/living/carbon/human/our_target)
+	return

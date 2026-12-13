@@ -158,8 +158,8 @@
 	)
 
 /obj/item/clothing/under/color/grey/glorf/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "the attack", final_block_chance = 0, damage = 0, attack_type = ITEM_ATTACK)
-	owner.forcesay(GLOB.hit_appends)
-	return HIT_RESULT_FAILED
+	owner.force_say(GLOB.hit_appends)
+	return 0
 
 /obj/item/clothing/under/color/orange
 	name = "orange jumpsuit"
@@ -504,6 +504,36 @@
 		ACCUSATIVE = "бордовый комбинезон",
 		INSTRUMENTAL = "бордовым комбинезоном",
 		PREPOSITIONAL = "бордовом комбинезоне",
+	)
+
+/obj/item/clothing/under/color/darkgreen
+	name = "dark green jumpsuit"
+	icon_state = "/obj/item/clothing/under/color/darkgreen"
+	greyscale_colors = "#6fbc22"
+
+/obj/item/clothing/under/color/darkgreen/get_ru_names()
+	return alist(
+		NOMINATIVE = "тёмно-зелёный комбинезон",
+		GENITIVE = "тёмно-зелёного комбинезона",
+		DATIVE = "тёмно-зелёному комбинезону",
+		ACCUSATIVE = "тёмно-зелёный комбинезон",
+		INSTRUMENTAL = "тёмно-зелёным комбинезоном",
+		PREPOSITIONAL = "тёмно-зелёном комбинезоне",
+	)
+
+/obj/item/clothing/under/color/teal
+	name = "teal jumpsuit"
+	icon_state = "/obj/item/clothing/under/color/teal"
+	greyscale_colors = "#77f3b7"
+
+/obj/item/clothing/under/color/teal/get_ru_names()
+	return alist(
+		NOMINATIVE = "бирюзовый комбинезон",
+		GENITIVE = "бирюзового комбинезона",
+		DATIVE = "бирюзовому комбинезону",
+		ACCUSATIVE = "бирюзовый комбинезон",
+		INSTRUMENTAL = "бирюзовым комбинезоном",
+		PREPOSITIONAL = "бирюзовом комбинезоне",
 	)
 
 /obj/item/clothing/under/color/red/jersey

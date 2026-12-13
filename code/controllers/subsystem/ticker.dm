@@ -6,6 +6,7 @@ SUBSYSTEM_DEF(ticker)
 
 	/// Time the game should start, relative to world.time
 	var/round_start_time = 0
+	var/list/round_start_events
 	/// Time that the round started
 	var/time_game_started = 0
 	/// Default timeout for if world.Reboot() doesnt have a time specified
@@ -13,7 +14,11 @@ SUBSYSTEM_DEF(ticker)
 	/// Current status of the game. See code\__DEFINES\game.dm
 	var/current_state = GAME_STATE_STARTUP
 	/// Do we want to force-start as soon as we can
+	#ifdef AUTOSTART_GAME
+	var/force_start = TRUE
+	#else
 	var/force_start = FALSE
+	#endif
 	/// Do we want to force-end as soon as we can
 	var/force_ending = FALSE
 	/// Leave here at FALSE ! setup() will take care of it when needed for Secret mode -walter0o
@@ -92,7 +97,7 @@ SUBSYSTEM_DEF(ticker)
 			var/pregame_timestart = CONFIG_GET(number/pregame_timestart)
 			round_start_time = world.time + (pregame_timestart SECONDS)
 			to_chat(world, span_darkmblue("<b>Добро пожаловать в предыгровое лобби!</b>"))
-			to_chat(world, "Пожалуйста, настройте своего персонажа и выберите опцию <b>\"Готово\"</b>. Игра начнётся через [pregame_timestart] секунд[DECL_SEC_MIN(pregame_timestart)].")
+			to_chat(world, "Пожалуйста, настройте своего персонажа и выберите опцию <b>\"Готово\"</b>. Игра начнётся через [pregame_timestart] секунд[DECL_U_Y_0(pregame_timestart)].")
 			change_state(GAME_STATE_PREGAME)
 			fire() // TG says this is a good idea
 		if(GAME_STATE_PREGAME)
@@ -122,7 +127,7 @@ SUBSYSTEM_DEF(ticker)
 			mode.process_job_tasks()
 
 			if(world.time > next_autotransfer)
-				SSvote.start_vote(new /datum/vote/crew_transfer)
+				SSvote.initiate_vote(/datum/vote/crew_transfer, "Autotransfer", forced = TRUE)
 				next_autotransfer = world.time + CONFIG_GET(number/vote_autotransfer_interval)
 
 			var/game_finished = SSshuttle.emergency?.mode == SHUTTLE_ENDGAME || mode.station_was_nuked
@@ -158,7 +163,7 @@ SUBSYSTEM_DEF(ticker)
 						var/target_map = pick(all_maps)
 						SSmapping.next_map = new target_map
 					if("vote")
-						SSvote.start_vote(new /datum/vote/map)
+						SSvote.initiate_vote(/datum/vote/map, "Map Rotation", forced = TRUE, auto_open_panel = TRUE)
 					else
 						SSmapping.next_map = SSmapping.map_datum
 			if(SSmapping.next_map)
@@ -221,7 +226,7 @@ SUBSYSTEM_DEF(ticker)
 		mode = config.pick_mode(GLOB.master_mode)
 
 	if(!mode.can_start())
-		to_chat(world, "<b>Не удалось начать [mode.name].</b> Для начала режима необходимо [CONFIG_GET(flag/enable_gamemode_player_limit) ? config.mode_required_players[mode.config_tag] : mode.required_enemies] игрок[DECL_CREDIT(CONFIG_GET(flag/enable_gamemode_player_limit) ? config.mode_required_players[mode.config_tag] : mode.required_enemies)]. Возврат в предыгровое лобби.")
+		to_chat(world, "<b>Не удалось начать [mode.name].</b> Для начала режима необходимо [CONFIG_GET(flag/enable_gamemode_player_limit) ? config.mode_required_players[mode.config_tag] : mode.required_enemies] игрок[DECL_0_A_OV(CONFIG_GET(flag/enable_gamemode_player_limit) ? config.mode_required_players[mode.config_tag] : mode.required_enemies)]. Возврат в предыгровое лобби.")
 		mode = null
 		change_state(GAME_STATE_PREGAME)
 		force_start = FALSE
@@ -245,7 +250,7 @@ SUBSYSTEM_DEF(ticker)
 		if(!P.ready)
 			continue
 		// Not set to return if nothing available
-		if(P.client.prefs.alternate_option != RETURN_TO_LOBBY)
+		if(P.client.prefs.read_preference(/datum/preference/choiced/alternate_option) != RETURN_TO_LOBBY)
 			continue
 
 		var/has_antags = (length(P.client.prefs.be_special) > 0)
@@ -316,6 +321,11 @@ SUBSYSTEM_DEF(ticker)
 	GLOB.data_core.manifest() // Create the manifest
 	log_debug("Manifest creation took [stop_watch(watch)]s")
 
+	for(var/datum/callback/callback as anything in round_start_events)
+		callback.InvokeAsync()
+
+	LAZYCLEARLIST(round_start_events)
+
 	SEND_SIGNAL(src, COMSIG_TICKER_ROUND_STARTING, world.time)
 
 	// Update the MC and state to game playing
@@ -364,11 +374,13 @@ SUBSYSTEM_DEF(ticker)
 
 	SSdbcore.SetRoundStart()
 	to_chat(world, span_darkmblue(span_bold("Добро пожаловать на [station_name()], желаем вам приятного пребывания!")))
-	SEND_SOUND(world, sound(
-			SSstation.announcer.get_rand_welcome_sound(),
-			channel = CHANNEL_ANNOUNCER,
-			volume = 40,
-		))
+	var/welcome_sound = SSstation.announcer.get_rand_welcome_sound()
+	for(var/client/client as anything in GLOB.clients)
+		SEND_SOUND(client, sound(
+				welcome_sound,
+				channel = CHANNEL_ANNOUNCER,
+				volume = 100 * client.prefs.get_channel_volume(CHANNEL_ANNOUNCER),
+			))
 
 	if(SSholiday.holidays)
 		to_chat(world, span_darkmblue("и..."))
@@ -392,10 +404,6 @@ SUBSYSTEM_DEF(ticker)
 	// Sets the auto shuttle vote to happen after the config duration
 	next_autotransfer = world.time + CONFIG_GET(number/vote_autotransfer_initial)
 
-	for(var/mob/new_player/N in GLOB.mob_list)
-		if(N.client)
-			SStitle.show_title_screen_to(N.client) // New Title Screen
-
 	#ifdef TEST_RUNNER
 	GLOB.test_runner.RunAll()
 	#endif
@@ -403,7 +411,7 @@ SUBSYSTEM_DEF(ticker)
 	// Do this 10 second after roundstart because of roundstart lag, and make it more visible
 	addtimer(CALLBACK(src, PROC_REF(handle_antagfishing_reporting)), 10 SECONDS)
 	// We delay gliding adjustment with time dilation to stop stuttering on the round start
-	//addtimer(VARSET_CALLBACK(SStime_track, update_gliding, TRUE), 1 MINUTES)
+	addtimer(VARSET_CALLBACK(SStime_track, update_gliding, TRUE), 1 MINUTES)
 	return TRUE
 
 /datum/controller/subsystem/ticker/proc/choose_lobby_music()
@@ -431,7 +439,7 @@ SUBSYSTEM_DEF(ticker)
 
 	// Only resolve metadata here. The audio file is downloaded later, when the
 	// music asset is built on first client login.
-	var/datum/web_sound_info/sound_info = get_web_sound_info(ytdl, selected_lobby_music)
+	var/datum/web_sound_info/sound_info = world.get_web_sound_info(ytdl, selected_lobby_music)
 
 	// Shell work is done, every remaining path marks init complete.
 	login_music_initializated = TRUE
@@ -448,7 +456,7 @@ SUBSYSTEM_DEF(ticker)
 	login_music_data["url"] = sound_info.url
 	login_music_data["link"] = sound_info.webpage_url
 	login_music_data["id"] = sound_info.id
-	login_music_data["path"] = "cache/songs/[sound_info.id].mp3"
+	login_music_data["path"] = "[SONG_CACHE_DIRECTORY]/[sound_info.id].mp3"
 	login_music_data["title_link"] = sound_info.webpage_url ? "<a href=\"[sound_info.webpage_url]\">[sound_info.title]</a>" : sound_info.title
 	// Same metadata keys the now-playing widget reads for admin web sounds.
 	login_music_data["duration"] = DisplayTimeText(sound_info.duration * 1 SECONDS)
@@ -460,10 +468,19 @@ SUBSYSTEM_DEF(ticker)
 
 /datum/controller/subsystem/ticker/proc/station_explosion_cinematic(station_missed = 0, override = null)
 	auto_toggle_ooc(TRUE) // Turn it on
+	if(override == CLOWN_NUKE)
+		switch(station_missed)
+			if(1)
+				play_cinematic(/datum/cinematic/nuke/ops_miss, world)
+			if(2)
+				play_cinematic(/datum/cinematic/nuke/fake, world)
+			else
+				play_cinematic(/datum/cinematic/nuke/clown, world)
+		return
 
 	if(!station_missed)	//nuke kills everyone on z-level 1 to prevent "hurr-durr I survived"
 		for(var/mob/M in GLOB.mob_list)
-			if(M.stat != DEAD && !(issilicon(M) && override == MALF_AI))
+			if(!(issilicon(M) && override == MALF_AI))
 				var/turf/T = get_turf(M)
 				if(T && is_station_level(T.z) && !istype(M.loc, /obj/structure/closet/secure_closet/freezer))
 					M.ghostize()
@@ -634,8 +651,9 @@ SUBSYSTEM_DEF(ticker)
 	if(dronecount)
 		end_of_round_info += "<b>There [dronecount > 1 ? "were" : "was"] [dronecount] industrious maintenance [dronecount > 1 ? "drones" : "drone"] this round.</b>"
 
-	if(length(mode.eventmiscs))
-		for(var/datum/mind/eventmind in mode.eventmiscs)
+	var/list/datum/mind/eventmiscs = get_antag_minds(/datum/antagonist/eventmisc)
+	if(length(eventmiscs))
+		for(var/datum/mind/eventmind in eventmiscs)
 			end_of_round_info += printeventplayer(eventmind)
 			end_of_round_info += printobjectives(eventmind)
 		end_of_round_info += "<br>"
@@ -652,7 +670,8 @@ SUBSYSTEM_DEF(ticker)
 
 	mode.declare_completion()//To declare normal completion.
 
-	end_of_round_info += mode.get_end_of_round_antagonist_statistics()
+	end_of_round_info += antag_report()
+	end_of_round_info += mode.auto_declare_completion_blob()
 
 	// Save the data before end of the round griefing
 	SSpersistent_data.save()
@@ -686,6 +705,31 @@ SUBSYSTEM_DEF(ticker)
 	SSdbcore.SetRoundEnd()
 
 	return TRUE
+
+/datum/controller/subsystem/ticker/proc/antag_report()
+	var/list/reported_antags = list()
+	for(var/datum/antagonist/antag as anything in GLOB.antagonists)
+		if(!antag.owner || !antag.show_in_roundend || antag.get_team())
+			continue
+		reported_antags += antag
+
+	if(!length(reported_antags))
+		return ""
+
+	sortTim(reported_antags, GLOBAL_PROC_REF(cmp_antag_category))
+
+	var/list/report = list()
+	var/datum/antagonist/previous
+	for(var/datum/antagonist/antag as anything in reported_antags)
+		if(!previous || antag.roundend_category != previous.roundend_category)
+			report += previous?.roundend_report_footer()
+			report += antag.roundend_report_header()
+		report += antag.roundend_report()
+		previous = antag
+		CHECK_TICK
+
+	report += previous.roundend_report_footer()
+	return report.Join("<br>")
 
 /// Whether the game has started, including roundend.
 /datum/controller/subsystem/ticker/proc/HasRoundStarted()
@@ -750,7 +794,7 @@ SUBSYSTEM_DEF(ticker)
 		// Use default restart timeout
 		delay = restart_timeout
 
-	to_chat(world, span_boldannounceooc("Перезагрузка мира через [delay/10] секунд[DECL_SEC_MIN(delay/10)]. [reason]"))
+	to_chat(world, span_boldannounceooc("Перезагрузка мира через [delay/10] секунд[DECL_U_Y_0(delay/10)]. [reason]"))
 
 	real_reboot_time = world.time + delay
 	UNTIL(world.time > real_reboot_time) // Hold it here
@@ -778,6 +822,13 @@ SUBSYSTEM_DEF(ticker)
 
 	log_debug("Initiating world reboot from Ticker subsystem...")
 	world.Reboot()
+
+//These callbacks will fire after roundstart key transfer
+/datum/controller/subsystem/ticker/proc/OnRoundstart(datum/callback/cb)
+	if(!HasRoundStarted())
+		LAZYADD(round_start_events, cb)
+	else
+		cb.InvokeAsync()
 
 // Timers invoke this async
 /datum/controller/subsystem/ticker/proc/handle_antagfishing_reporting()

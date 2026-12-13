@@ -14,7 +14,7 @@
 	switch(current_mode)
 		if(NINJA_NIGHTVISION)
 			see_in_dark = 8
-			lighting_alpha = 160
+			lighting_cutoff = LIGHTING_CUTOFF_HIGH
 			flash_protect = FLASH_PROTECTION_SENSITIVE
 			vision_flags &= ~SEE_MOBS
 			icon_state = "[initial(icon_state)]"
@@ -22,19 +22,19 @@
 			balloon_alert(user, "режим — Ночное видение")
 		if(NINJA_THERMALS)
 			see_in_dark = 2
-			lighting_alpha = 220
+			lighting_cutoff = LIGHTING_CUTOFF_MEDIUM
 			flash_protect = FLASH_PROTECTION_SENSITIVE
 			vision_flags |= SEE_MOBS
-			icon_state = "[initial(icon_state)]_red"
-			item_state = "[initial(item_state)]_red"
+			icon_state = "securityhudnight"
+			item_state = "securityhudnight"
 			balloon_alert(user, "режим — Термальное видение")
 		if(NINJA_FLASHPROTECTION)
 			see_in_dark = 2
-			lighting_alpha = null
+			lighting_cutoff = null
 			flash_protect = FLASH_PROTECTION_FLASH
 			vision_flags &= ~SEE_MOBS
-			icon_state = "[initial(icon_state)]_blue"
-			item_state = "[initial(item_state)]_blue"
+			icon_state = "healthhudnight"
+			item_state = "healthhudnight"
 			balloon_alert(user, "режим — Защита от ослепления")
 
 	if(n_mask && istype(user.wear_mask, /obj/item/clothing/mask/gas/space_ninja))

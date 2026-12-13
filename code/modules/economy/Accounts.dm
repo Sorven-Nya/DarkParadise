@@ -12,7 +12,7 @@ GLOBAL_LIST_EMPTY(active_salary_system)
 GLOBAL_VAR_INIT(next_account_number, 0)
 GLOBAL_DATUM(centcomm_account_db, /obj/machinery/computer/account_database) // this being an object hurts me deeply on the inside
 GLOBAL_DATUM(vendor_account, /datum/money_account)
-GLOBAL_LIST_EMPTY(all_money_accounts)
+GLOBAL_LIST_EMPTY(all_money_accounts) // list with money accounts
 GLOBAL_LIST_EMPTY(dna2account)
 
 GLOBAL_DATUM(CC_account, /datum/money_account)
@@ -70,7 +70,7 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 //the current ingame time (hh:mm:ss) can be obtained by calling:
 //station_time_timestamp("hh:mm:ss")
 
-/proc/create_account(new_owner_name = "Default user", starting_funds = 0, obj/machinery/computer/account_database/source_db, datum/job/link_job = /datum/job , salary_active = FALSE)
+/proc/create_account(new_owner_name = "Default user", starting_funds = 0, obj/machinery/computer/account_database/source_db, datum/job/link_job = /datum/job , salary_active = FALSE, salary_source)
 
 	//create a new account
 	var/datum/money_account/M = new()
@@ -79,6 +79,8 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 	M.money = starting_funds
 	M.linked_job = link_job
 	M.salary_payment_active = salary_active
+	if(salary_active)
+		M.payment_process = new(M)
 
 	//create an entry in the account transaction log for when it was created
 	var/datum/transaction/T = new()
@@ -150,9 +152,41 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 
 	var/datum/job/linked_job = /datum/job
 	var/salary_payment_active = FALSE
+	var/photo
+	var/list/subscriptions = list()
+	var/list/possible_resubscriptions = list()
+	var/datum/economy_process/payment/payment_process
+	var/datum/bounty/civilian_bounty
+	var/list/datum/bounty/bounties
+	COOLDOWN_DECLARE(bounty_timer)
 
 /datum/money_account/New()
-	..()
+	set_photo()
+
+/datum/money_account/Destroy(force)
+	QDEL_NULL(payment_process)
+	QDEL_NULL(civilian_bounty)
+	QDEL_LIST(bounties)
+	return ..()
+
+/datum/money_account/proc/set_photo()
+	if(photo)
+		return
+	var/datum/data/record/general_record = GLOB.data_core.find_general_record_by_name(owner_name)
+	if(general_record)
+		photo = general_record.fields["photo-south"]
+
+/datum/money_account/proc/get_account_info()
+	var/list/member = list()
+
+	// if the account doesnt have a photo, or if the photo is updated, refreshed
+	set_photo()
+
+	member["name"] = owner_name
+	member["account_number"] = account_number
+	member["photo"] = photo
+
+	return member
 
 /datum/money_account/proc/addInsurancePoints(amount)
 	insurance += amount
@@ -166,6 +200,39 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 		PM.notify(text, noti)
 		. = TRUE
 
+/datum/money_account/proc/bounty_num()
+	return civilian_bounty?.print_required() || "Н/Д"
+
+/datum/money_account/proc/set_bounty(datum/bounty/new_bounty, obj/item/card/id/id_card)
+	if(civilian_bounty)
+		reset_bounty(id_card)
+	civilian_bounty = new_bounty
+	civilian_bounty.on_selected(id_card)
+
+/datum/money_account/proc/reset_bounty(obj/item/card/id/id_card)
+	if(civilian_bounty)
+		civilian_bounty.on_reset(id_card)
+		civilian_bounty = null
+	COOLDOWN_RESET(src, bounty_timer)
+
+/datum/money_account/proc/get_order_department()
+	var/datum/job/job = linked_job
+	if(!istype(job) || job.department == STATION_DEPARTMENT_SUPPLY || !GLOB.department_accounts[job.department])
+		return
+	return job.department
+
+/datum/money_account/proc/set_suspended(suspended_actual_status)
+	suspended = suspended_actual_status
+	if(suspended)
+		SEND_SIGNAL(src, COMSIG_ACCOUNT_SUSPENDED)
+	else
+		SEND_SIGNAL(src, COMSIG_ACCOUNT_UNSUSPENDED)
+
+/datum/money_account/proc/set_money(changed_money)
+	var/transaction_amount = abs(changed_money - money)
+	money = changed_money
+	SEND_SIGNAL(src, COMSIG_ACCOUNT_MONEY_CHANGED, money, transaction_amount)
+
 /datum/transaction
 	var/target_name = ""
 	var/purpose = ""
@@ -173,6 +240,16 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 	var/date = ""
 	var/time = ""
 	var/source_terminal = ""
+
+/datum/transaction/proc/get_ui_data()
+	return list(
+		"date" = date,
+		"time" = time,
+		"target_name" = target_name,
+		"purpose" = purpose,
+		"amount" = amount,
+		"source_terminal" = source_terminal
+	)
 
 /obj/machinery/computer/account_database/proc/charge_to_account(attempt_account_number, datum/money_account/source, purpose, terminal_id, amount)
 	if(!activated)
@@ -198,6 +275,8 @@ GLOBAL_DATUM(CC_account, /datum/money_account)
 			return D
 
 /proc/get_account_with_name(name_owner)
+	if(!name_owner)
+		return null
 	for(var/datum/money_account/D in GLOB.all_money_accounts)
 		if(D.owner_name == name_owner)
 			return D

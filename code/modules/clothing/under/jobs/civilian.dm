@@ -18,6 +18,23 @@
 	item_state = "caparmor"
 	item_color = "captain"
 
+/obj/item/clothing/under/rank/captain/royal
+	name = "captain's royal uniform"
+	desc = "Королевская униформа капитана. Самое то, чтобы командовать офицерами посреди ядерного вторжения."
+	gender = FEMALE
+	icon_state = "caproyal"
+	item_color = "caproyal"
+
+/obj/item/clothing/under/rank/captain/royal/get_ru_names()
+	return alist(
+		NOMINATIVE = "королевская униформа капитана",
+		GENITIVE = "королевской униформы капитана",
+		DATIVE = "королевской униформе капитана",
+		ACCUSATIVE = "королевскую униформу капитана",
+		INSTRUMENTAL = "королевской униформой капитана",
+		PREPOSITIONAL = "королевской униформе капитана",
+	)
+
 /obj/item/clothing/under/rank/cargo
 	name = "quartermaster's jumpsuit"
 	desc = "It's a jumpsuit worn by the quartermaster. It's specially designed to prevent back injuries caused by pushing paper."
@@ -64,6 +81,22 @@
 	icon_state = "cargotech_new"
 	item_state = "clb_suit"
 	item_color = "cargotech_new"
+
+/obj/item/clothing/under/rank/bitrunner
+	name = "bitrunner's jumpsuit"
+	desc = "Кожаный комбинезон битраннера. Безвкусный, зато в нём не затекает спина за долгую смену в нетподе."
+	icon_state = "bitrunner"
+	item_state = "bl_suit"
+
+/obj/item/clothing/under/rank/bitrunner/get_ru_names()
+	return alist(
+		NOMINATIVE = "комбинезон битраннера",
+		GENITIVE = "комбинезона битраннера",
+		DATIVE = "комбинезону битраннера",
+		ACCUSATIVE = "комбинезон битраннера",
+		INSTRUMENTAL = "комбинезоном битраннера",
+		PREPOSITIONAL = "комбинезоне битраннера",
+	)
 
 /obj/item/clothing/under/rank/chaplain
 	desc = "It's a black jumpsuit, often worn by religious folk."

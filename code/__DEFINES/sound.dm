@@ -1,3 +1,5 @@
+#define SONG_CACHE_DIRECTORY "cache/songs"
+
 //max channel is 1024. Only go lower from here, because byond tends to pick the first availiable channel to play sounds on
 #define CHANNEL_LOBBYMUSIC 1024
 #define CHANNEL_ADMIN 1023
@@ -6,7 +8,7 @@
 #define CHANNEL_HEARTBEAT 1020 //sound channel for heartbeats
 #define CHANNEL_BUZZ 1019
 #define CHANNEL_AMBIENCE 1018
-#define CHANNEL_UNUSED 1017 // МОЛЮ, Если кто-то будет добавлять новый канал. ВОСПОЛЬЗУЙСЯ ЭТИМ! ОН ПУСТОЙ! -BeebBeebBoob
+#define CHANNEL_WEATHER 1017 // Weather ambience (rain, storms). Separated so zone ambience doesn't cut off weather sounds.
 #define CHANNEL_GENERAL 1016 //Sound channel for playsound(), most of the sounds
 #define CHANNEL_JUSTICAR_ARK 1015
 #define CHANNEL_TTS_LOCAL 1014
@@ -118,6 +120,9 @@
 #define SOUND_EFFECT_MEGAPHONE_ROBOT 5
 #define SOUND_EFFECT_MASKFILTER 6
 #define SOUND_EFFECT_RADIO_MASKFILTER 7
+#define SOUND_EFFECT_OLD_VOCODER 8
+
+#define TTS_PARTIAL_SUFFIX ".part"
 
 /**
  * Calculates the volume of a sound based on distance
@@ -212,9 +217,13 @@ GLOBAL_LIST_EMPTY(sfx_datum_by_key)
 #define SFX_KNIFE_SWING "knife_swing"
 #define SFX_RAPIER_SWING "rapier_swing"
 #define SFX_POLAROID_PHOTO_PRINTING "polaroid"
+#define SFX_BLOODCRAWL_EMERGE "bloodcrawl_emerge"
+#define SFX_HEAVYFOOTSTEP "heavy_footstep"
+#define SFX_IM_HERE "im_here"
 // Below is a list copied from TG, most of their defines are empty (without datum and sounds). But there are also those used by us.
 #define SFX_BODYFALL "bodyfall"
 #define SFX_BULLET_MISS "bullet_miss"
+#define SFX_BULLET_MISS_ALT "bullet_miss_alt"
 #define SFX_ENERGY_MISS "energy_miss"
 #define SFX_ARROW_MISS "arrow_miss"
 #define SFX_CAN_OPEN "can_open"
@@ -228,7 +237,6 @@ GLOBAL_LIST_EMPTY(sfx_datum_by_key)
 #define SFX_HULL_CREAKING "hull_creaking"
 #define SFX_HYPERTORUS_CALM "hypertorus_calm"
 #define SFX_HYPERTORUS_MELTING "hypertorus_melting"
-#define SFX_IM_HERE "im_here"
 #define SFX_LAW "law"
 #define SFX_PAGE_TURN "page_turn"
 #define SFX_PUNCH "punch"
@@ -327,3 +335,26 @@ GLOBAL_LIST_EMPTY(sfx_datum_by_key)
 #define SFX_TRAY_DROP "tray_drop"
 #define SFX_MENDER "mender"
 #define SFX_GLITCHED_PDA_RINGTONE "glitched_pda"
+#define SFX_GENERIC_DEVICE_PICKUP "generic_device_pickup"
+#define SFX_GENERIC_DEVICE_DROP "generic_device_drop"
+#define SFX_GLASSES_PICKUP "glasses_pickup"
+#define SFX_GLASSES_DROP "glasses_drop"
+#define SFX_GLASSES_EQUIP "glasses_equip"
+#define SFX_GOGGLES_PICKUP "goggles_pickup"
+#define SFX_GOGGLES_DROP "goggles_drop"
+#define SFX_GOGGLES_EQUIP "goggles_equip"
+#define SFX_HARD_HAT_PICKUP "hard_hat_pickup"
+#define SFX_HARD_HAT_DROP "hard_hat_drop"
+#define SFX_HARD_HAT_EQUIP "hard_hat_equip"
+#define SFX_GAS_MASK_PICKUP "gas_mask_pickup"
+#define SFX_GAS_MASK_DROP "gas_mask_drop"
+#define SFX_GAS_MASK_EQUIP "gas_mask_equip"
+#define SFX_ROLLING_PIN_PICKUP "rolling_pin_pickup"
+#define SFX_ROLLING_PIN_DROP "rolling_pin_drop"
+#define SFX_CUTLERY_PICKUP "generic_cutlery_pickup"
+#define SFX_CUTLERY_DROP "generic_cutlery_drop"
+#define SFX_KNIFE_PICKUP "knife_pickup"
+#define SFX_KNIFE_DROP "knife_drop"
+#define SFX_POTTED_PLANT_PICKUP "potted_plant_pickup"
+#define SFX_POTTED_PLANT_DROP "potted_plant_drop"
+#define SFX_FLAMETHROWER "flamethrower"

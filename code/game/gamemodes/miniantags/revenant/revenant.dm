@@ -20,7 +20,7 @@
 	health =  INFINITY //Revenants don't use health, they use essence instead
 	maxHealth =  INFINITY
 	nightvision = 8
-	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
+	lighting_cutoff = LIGHTING_CUTOFF_HIGH
 	response_help   = "passes through"
 	response_disarm = "swings at"
 	response_harm   = "punches"
@@ -51,6 +51,16 @@
 	var/draining = 0 //If the revenant is draining someone.
 	var/list/drained_mobs //Cannot harvest the same mob twice
 	var/perfectsouls = 0 //How many perfect, regen-cap increasing souls the revenant has.
+	var/list/revenant_spells = list(
+		/datum/action/cooldown/spell/nightvision/revenant,
+		/datum/action/cooldown/spell/pointed/revenant_transmit,
+		/datum/action/cooldown/spell/aoe/revenant/defile,
+		/datum/action/cooldown/spell/aoe/revenant/malfunction,
+		/datum/action/cooldown/spell/aoe/revenant/overload,
+		/datum/action/cooldown/spell/aoe/revenant/blight,
+		/datum/action/cooldown/spell/aoe/revenant/haunt_object,
+		/datum/action/cooldown/spell/aoe/revenant/hallucinations,
+	)
 
 /mob/living/simple_animal/revenant/get_ru_names()
 	return alist(
@@ -81,6 +91,7 @@
 		death()
 	if(essence_regenerating && !inhibited && essence < essence_regen_cap) //While inhibited, essence will not regenerate
 		essence = min(essence_regen_cap, essence+essence_regen_amount)
+		update_spell_icons()
 	if(unreveal_time && world.time >= unreveal_time)
 		unreveal_time = 0
 		revealed = 0
@@ -128,8 +139,21 @@
 	essence = max(0, essence-amount)
 	if(essence == 0)
 		to_chat(src, span_revendanger("Вы чувствуете, как ваша сущность распадается!"))
+	update_spell_icons()
 
-/mob/living/simple_animal/revenant/say(message, verb = "говор[PLUR_IT_YAT(src)]", sanitize = TRUE, ignore_speech_problems = FALSE, ignore_atmospherics = FALSE, ignore_languages = FALSE, ignore_emotes = FALSE)
+/mob/living/simple_animal/revenant/say(
+	message,
+	bubble_type,
+	list/spans = list(),
+	sanitize = TRUE,
+	datum/language/language,
+	ignore_spam = FALSE,
+	forced,
+	filterproof = FALSE,
+	message_range = 7,
+	datum/saymode/saymode,
+	list/message_mods = list(),
+)
 	if(!message)
 		return
 
@@ -196,35 +220,12 @@
 			qdel(src)
 
 /mob/living/simple_animal/revenant/proc/giveObjectivesandGoals()
-			mind.wipe_memory()
-			SEND_SOUND(src, sound('sound/effects/ghost.ogg'))
-			var/list/messages = list()
-			messages.Add(span_deadsay(span_fontsize3(span_bold("Вы — ревенант."))))
-			messages.Add("<b>Ваш некогда обычный дух был наполнен чужеродной энергией и превращён в ревенанта.</b>")
-			messages.Add("<b>Вы не мёртвы, не живы, а где-то посередине. Вы способны на ограниченное взаимодействие с обоими мирами.</b>")
-			messages.Add("<b>Вы неуязвимы и невидимы для всех, кроме других призраков. Большинство способностей раскроют вас, сделав уязвимым.</b>")
-			messages.Add("<b>Чтобы существовать, вы должны высасывать жизненную эссенцию из людей. Эта эссенции — ваш ресурс и здоровье, она питает все ваши способности.</b>")
-			messages.Add("<b><i>Вы не помните ничего из своих прошлых жизней, а также не будете помнить ничего из этой после своей смерти.</i></b>")
-			messages.Add(span_motd("С полной информацией вы можете ознакомиться на вики: <a href=\"[CONFIG_GET(string/wikiurl)]/index.php/Revenant\">Ревенант</a>"))
-			var/datum/objective/revenant/objective = new
-			objective.owner = mind
-			mind.objectives += objective
-			var/datum/objective/revenantFluff/objective2 = new
-			objective2.owner = mind
-			mind.objectives += objective2
-			SSticker.mode.traitors |= mind //Necessary for announcing
-			messages.Add(mind.prepare_announce_objectives(FALSE))
-			to_chat(src, custom_boxed_message("red_box center", messages.Join("<br>")))
+	mind.wipe_memory()
+	mind.add_antag_datum(/datum/antagonist/revenant)
 
 /mob/living/simple_animal/revenant/proc/giveSpells()
-	mind.AddSpell(new /obj/effect/proc_holder/spell/night_vision/revenant(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/revenant_transmit(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/defile(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/malfunction(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/overload(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/blight(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/haunt_object(null))
-	mind.AddSpell(new /obj/effect/proc_holder/spell/aoe/revenant/hallucinations(null))
+	for(var/spell_type in revenant_spells)
+		AddSpell(new spell_type)
 	return TRUE
 
 /mob/living/simple_animal/revenant/dust()
@@ -301,9 +302,10 @@
 		essence_accumulated = max(0, essence_accumulated+essence_amt)
 	if(!silent)
 		if(essence_amt > 0)
-			to_chat(src, span_revennotice("Получено [essence_amt] эссенци[declension_ru(essence_amt,"я","и","и")] от [source]."))
+			to_chat(src, span_revennotice("Получено [essence_amt] эссенци[DECL_YA_I_I(essence_amt)] от [source]."))
 		else
-			to_chat(src, span_revenminor("Потеряно [essence_amt] эссенци[declension_ru(essence_amt,"я","и","и")] из-за [source]."))
+			to_chat(src, span_revenminor("Потеряно [essence_amt] эссенци[DECL_YA_I_I(essence_amt)] из-за [source]."))
+	update_spell_icons()
 	return 1
 
 /mob/living/simple_animal/revenant/proc/reveal(time)
@@ -349,13 +351,17 @@
 	else
 		icon_state = icon_idle
 
+/mob/living/simple_animal/revenant/proc/update_spell_icons()
+	for(var/datum/action/cooldown/spell/aoe/revenant/spell in mob_spell_list)
+		spell.UpdateButtonIcon()
+
 /datum/objective/revenant
 	needs_target = FALSE
 	var/targetAmount = 100
 
 /datum/objective/revenant/New()
 	targetAmount = rand(350,600)
-	explanation_text = "Поглотите [targetAmount] единиц[declension_ru(targetAmount,"e","и","")] эссенции у людей."
+	explanation_text = "Поглотите [targetAmount] единиц[DECL_U_Y_0(targetAmount)] эссенции у людей."
 	..()
 
 /datum/objective/revenant/check_completion()
@@ -495,8 +501,6 @@
 	var/datum/mind/player_mind = new(key_of_revenant)
 	player_mind.active = TRUE
 	player_mind.assigned_role = SPECIAL_ROLE_REVENANT
-	player_mind.special_role = SPECIAL_ROLE_REVENANT
-	SSticker.mode.traitors |= player_mind
 	player_mind.current = new_revenant
 	new_revenant.essence = essence
 	new_revenant.mind = player_mind

@@ -34,6 +34,7 @@
 				/obj/item/canvas/thirtysix_twentyfour = 3,
 				/obj/item/canvas/fortyfive_twentyseven = 3,
 				/obj/item/wallframe/painting/large = 5,
+				/obj/item/clothing/mask/painted = 5,
 			),
 		),
 		list(
@@ -42,7 +43,7 @@
 			"products" = list(
 				///obj/item/chisel = 3,
 				/obj/item/toy/crayon/spraycan = 2,
-				/obj/item/stack/cable_coil/random = 10,
+				/obj/item/stack/pipe_cleaner_coil/random = 10,
 				/obj/item/camera = 4,
 				/obj/item/camera_film = 6,
 				/obj/item/storage/photo_album = 2,
